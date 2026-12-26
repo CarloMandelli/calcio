@@ -1,10 +1,10 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #2 (tester), PR #19, branch card/2
+Card corrente: #3 (sviluppatore), branch card/3
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #1-#17 in ordine di numero; il prototipo finisce con la #11, la #5 si lavora subito dopo la #4
-Card finite: #1 (PR #18, pubblicata)
+Card finite: #1 (PR #18), #2 (PR #19)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira). L'intestazione "bozza da approvare" di docs/spec.md va aggiornata dal product-owner al prossimo intervento.
 - S8 va misurato appena esistono portiere (#5) e barriera (#14): margini di 6-7 punti, soglie da non allargare.
