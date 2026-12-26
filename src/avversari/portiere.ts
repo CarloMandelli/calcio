@@ -143,6 +143,18 @@ export function pianificaPortiere(
   return { zona, ritardo: scelte.ritardo, da, a, inclinazione: Math.atan2(dx, dy) }
 }
 
+/** Il portiere prima del tiro. */
+export function portiereFermo({ posizione }: SceltePortiere): Portiere {
+  return {
+    centro: { ...posizione },
+    capsula: {
+      da: { ...posizione, y: posizione.y - CORPO_DIETRO },
+      a: { ...posizione, y: posizione.y + CORPO_DAVANTI },
+      raggio: RAGGIO_CORPO,
+    },
+  }
+}
+
 /** Il portiere `tempo` secondi dopo la partenza del tiro. */
 export function portiereAl(piano: PianoPortiere, tempo: number): Portiere {
   const t = Math.max(0, tempo - piano.ritardo)
