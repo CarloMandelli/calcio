@@ -139,7 +139,8 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 - `DT = 1/240 s`. Ordine: volo, terreno, portiere, barriera, pali, linea di porta, fine.
 - Il ciclo di disegno accumula il tempo reale ed esegue passi interi; un fotogramma vale al massimo 0,1 s. L'interpolazione serve solo al disegno.
 - Il tiro finisce quando `z ≤ −0,11`: è gol se `|x| < 3,66` e `y < 2,44`. Gol e punto di arrivo si valutano nel punto interpolato in cui il percorso attraversa `z = −0,11`, non a fine passo.
-- Finisce anche, senza gol, se il pallone torna indietro oltre `z = 2`, se è a terra sotto 0,3 m/s o dopo 5 s simulati. In aria la soglia di velocità non vale: un pallone quasi fermo può ancora cadere in porta.
+- Finisce anche, senza gol, se il pallone torna indietro oltre `z = 2`, se è fermo o dopo 5 s simulati.
+- Il pallone è fermo se a fine passo la sua velocità è sotto 0,3 m/s e in quel passo è a terra o ha toccato portiere, barriera, palo o traversa. Un pallone che si appoggia sul portiere è quindi trattenuto: `Parata`, subito. In aria e senza contatti la soglia non vale: un pallone quasi fermo può ancora cadere in porta. Il controllo del gol viene prima.
 - Se non è gol, l'esito è l'ultimo contatto con portiere, palo o barriera; altrimenti `Fuori`.
 
 ## 5. Avversari
@@ -243,7 +244,7 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 | S5.3 | ≥ 10% ciascuna | minimo 12,3% su tutte le combinazioni | codice |
 | S5.5 | almeno una per angolo e una fuori | angoli bassi 37 per lato, **alti 2 per lato**; 154 non segnano | codice |
 | S6.8 | almeno una per zona | 140-189 senza toccare la barriera; in ogni zona almeno una le passa sopra | prototipo |
-| S7.3 | entro 6 s | massimo 5 s, il limite del §4; ci arrivano 65 tiri su 40.040 | codice |
+| S7.3 | entro 6 s | massimo 5 s, il limite del §4; ci arrivano 64 tiri su 40.040 | codice |
 | S8.1 | 65-85% | 69,5% | codice |
 | S8.2 | 40-70% | sinistra 63,8%, centro 52,9%, destra 62,1% | prototipo |
 | S8.3 | ≤ 40% | 33,2% sui seed 1000-1999, 30,2% sui seed 0-999 | codice |
@@ -251,6 +252,7 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
 Altre prove **[V]**:
+- Pallone fermo, codice con la regola del §4: su 231.000 rigori della griglia (300 seed) e 320.000 fuori griglia, il pallone non resta mai in aria sotto 0,3 m/s per più di 0,08 s. Lo stesso vale per 320.000 tiri dalle partenze delle punizioni, con il portiere spostato di 0,3-1,0 m e senza barriera; velocità di tiro e lettura erano quelle dei rigori.
 - Rigori, codice: 4000 comandi a caso fuori griglia non hanno trovato un tiro migliore (69,1%).
 - Punizioni da sinistra e dal centro, prototipo: stessa prova, massimi 59% e 52%.
 - Effetto nel rotolamento, codice: conservarlo o azzerarlo non cambia S8.1 e S8.3; gli angoli bassi passano da 37 a 33 combinazioni per lato.

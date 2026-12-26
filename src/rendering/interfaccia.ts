@@ -127,7 +127,9 @@ export function aggiornaSchermataTiro(
   gioco.style.setProperty('--u', String(u))
   gioco.style.setProperty('--v', String(v))
 
-  const riga = gesti.palloneToccato ? descriviEffetto(u, v) : 'Tocca il pallone'
+  // Dalla carica in poi conta il punto usato, anche se è rimasto quello iniziale
+  const invito = stato.fase === 'mira' && !gesti.palloneToccato
+  const riga = invito ? 'Tocca il pallone' : descriviEffetto(u, v)
   effetto.textContent = riga
   pallone.setAttribute('aria-label', `Pallone da colpire. ${riga}`)
   copia.hidden = !gesti.ditoSulPallone
@@ -152,7 +154,7 @@ function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataTiro, { fase }:
   tira.classList.toggle('in-carica', inCarica && !fuori)
   tira.classList.toggle('dito-fuori', fuori)
   scrittaTira.textContent = fuori ? 'Annulla' : 'Tira'
-  if (fuori) aiutoTira.textContent = 'Rilascia per annullare'
+  if (fuori) aiutoTira.textContent = 'Rilascia per\nannullare'
   else if (inCarica) aiutoTira.textContent = 'Rilascia per tirare'
   else if (fase === 'mira') aiutoTira.textContent = gesti.annullato ? 'Tiro annullato' : 'Tieni premuto'
   else aiutoTira.textContent = ''

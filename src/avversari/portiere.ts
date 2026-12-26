@@ -59,7 +59,12 @@ export type PianoPortiere = {
   inclinazione: number
 }
 
-export type Portiere = { centro: Vec3; capsula: Capsula }
+export type Portiere = {
+  centro: Vec3
+  capsula: Capsula
+  /** Da 0, in piedi, a 1, posizione finale: serve solo al disegno. */
+  posa: number
+}
 
 /** Estrae sempre cinque valori, nello stesso ordine. */
 export function estraiPortiere(casuale: Casuale): SceltePortiere {
@@ -152,6 +157,7 @@ export function portiereFermo({ posizione }: SceltePortiere): Portiere {
       a: { ...posizione, y: posizione.y + CORPO_DAVANTI },
       raggio: RAGGIO_CORPO,
     },
+    posa: 0,
   }
 }
 
@@ -179,6 +185,7 @@ export function portiereAl(piano: PianoPortiere, tempo: number): Portiere {
         a: { ...centro, y: verso(da.y + CORPO_DAVANTI, CIMA_AL_CENTRO) },
         raggio: verso(RAGGIO_CORPO, RAGGIO_AL_CENTRO),
       },
+      posa,
     }
   }
 
@@ -195,5 +202,6 @@ export function portiereAl(piano: PianoPortiere, tempo: number): Portiere {
       a: lungoIlCorpo(verso(CORPO_DAVANTI, CORPO_DAVANTI_TESO)),
       raggio: RAGGIO_CORPO,
     },
+    posa,
   }
 }

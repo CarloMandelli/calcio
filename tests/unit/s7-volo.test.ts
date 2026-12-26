@@ -70,5 +70,7 @@ it('tra un passo e l\'altro pallone e portiere sono sul segmento che unisce le d
         expect(letto[asse], `fotogramma ${i}, ${asse}`).toBeCloseTo(da[asse] + (fino[asse] - da[asse]) * t, 9)
       }
     }
+    const [posaPrima, posaDopo] = [a.portiere!.posa, b.portiere!.posa]
+    expect(portiere!.posa, `fotogramma ${i}, posa`).toBeCloseTo(posaPrima + (posaDopo - posaPrima) * t, 9)
   }
 })

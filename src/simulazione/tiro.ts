@@ -98,8 +98,10 @@ export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null
       avanza(pallone, DT)
       urtaTerreno(pallone, DT)
       passi++
-      if (piano !== null && urtaPortiere(prima, pallone, portiereAl(piano, passi * DT).capsula)) ultimoContatto = 'portiere'
-      else if (urtaPorta(prima, pallone)) ultimoContatto = 'palo'
+      let contatto: Contatto | null = null
+      if (piano !== null && urtaPortiere(prima, pallone, portiereAl(piano, passi * DT).capsula)) contatto = 'portiere'
+      else if (urtaPorta(prima, pallone)) contatto = 'palo'
+      ultimoContatto = contatto ?? ultimoContatto
 
       const { posizione, velocita } = pallone
       if (posizione.z <= -RAGGIO_PALLONE) {
@@ -109,8 +111,9 @@ export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null
         return
       }
       const tornaIndietro = velocita.z > 0 && posizione.z > DISTANZA_RITORNO
-      // Solo a terra: in aria un pallone quasi fermo può ancora cadere in porta.
-      const fermo = posizione.y <= RAGGIO_PALLONE && modulo(velocita) < VELOCITA_FERMO
+      // Solo se è appoggiato a qualcosa: in aria un pallone quasi fermo può ancora cadere in porta.
+      const appoggiato = posizione.y <= RAGGIO_PALLONE || contatto !== null
+      const fermo = appoggiato && modulo(velocita) < VELOCITA_FERMO
       if (tornaIndietro || fermo || passi * DT >= DURATA_MASSIMA) concludi({ ...posizione }, false)
     },
     istantanea: () => ({
@@ -178,6 +181,7 @@ function interpolaIstantanee(a: Istantanea, b: Istantanea, t: number): Istantane
       a: interpola(a.portiere.capsula.a, b.portiere.capsula.a, t),
       raggio: a.portiere.capsula.raggio + (b.portiere.capsula.raggio - a.portiere.capsula.raggio) * t,
     },
+    posa: a.portiere.posa + (b.portiere.posa - a.portiere.posa) * t,
   }
   return { ...b, pallone: { ...b.pallone, posizione: interpola(a.pallone.posizione, b.pallone.posizione, t) }, portiere }
 }

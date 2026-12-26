@@ -311,6 +311,8 @@ h1 {
 #tira .aiuto {
   font-size: 14px;
   text-align: center;
+  /* Rispetta l'a capo del testo. Gli altri ci vanno solo se il carattere di sistema è troppo largo per il pulsante. */
+  white-space: pre-line;
 }
 
 #tira.in-carica .faccia {

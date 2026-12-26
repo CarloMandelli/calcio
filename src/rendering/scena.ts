@@ -1,5 +1,6 @@
 import type { Modalita, Vec3 } from '../comune/tipi'
 import type { Istantanea } from '../simulazione/tiro'
+import { figuraPortiere, type Parte } from './figura-portiere'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
 
 /** Design §4. */
@@ -28,6 +29,8 @@ export type MisureCampo = {
   raggioPallone: number
   distanzaRigore: number
 }
+
+type Portiere = NonNullable<Istantanea['portiere']>
 
 export type Vista = { modalita: Modalita; partenza: Vec3; istantanea: Istantanea }
 
@@ -81,7 +84,7 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   ]
   if (portiere) {
     // Alla stessa profondità dei pali: resta davanti perché l'ordinamento è stabile.
-    elementi.splice(1, 0, { posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere.capsula) })
+    elementi.splice(1, 0, { posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere) })
   }
   elementi.sort((a, b) => p.profondita(b.posizione) - p.profondita(a.posizione))
   for (const { disegna } of elementi) disegna()
@@ -202,59 +205,34 @@ function disegnaPali(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misur
   ctx.stroke()
 }
 
-type Corpo = NonNullable<Istantanea['portiere']>['capsula']
+const COLORI_PORTIERE: Record<Exclude<Parte['nome'], 'divisione'>, string> = {
+  braccio: COLORI.maglia,
+  gambe: COLORI.maglia,
+  pantaloncini: COLORI.bordo,
+  busto: COLORI.maglia,
+  testa: COLORI.testa,
+  guanto: COLORI.guanti,
+  guanti: COLORI.guanti,
+}
 
-/**
- * Figura dentro la capsula della simulazione, orientata come lei.
- * Solo i guanti sporgono, di 0,10 m: di più mostrerebbero contatti che non esistono.
- */
-function disegnaPortiere(ctx: CanvasRenderingContext2D, p: Proiezione, { da, a, raggio }: Corpo): void {
-  const scala = p.scala(da)
-  const base = p.proietta(da)
-  const cima = p.proietta(a)
-  const altezza = Math.hypot(cima.x - base.x, cima.y - base.y) + 2 * raggio * scala
-  const r = raggio * scala
-  const testa = 0.8 * r
-  const guanto = 0.08 * scala
-
+function disegnaPortiere(ctx: CanvasRenderingContext2D, p: Proiezione, portiere: Portiere): void {
   ctx.save()
-  // Origine sotto i piedi, y negative verso la testa
-  ctx.translate(base.x, base.y)
-  ctx.rotate(Math.atan2(cima.x - base.x, base.y - cima.y))
-  ctx.translate(0, r)
   ctx.lineJoin = 'round'
-  ctx.lineCap = 'round'
-
-  const spalle = -(altezza - 1.8 * testa)
-  const mani = { x: r + 0.1 * scala - guanto, y: 0.62 * spalle }
-  for (const lato of [-1, 1]) {
-    ctx.beginPath()
-    ctx.moveTo(lato * 0.6 * r, spalle + 0.6 * r)
-    ctx.lineTo(lato * mani.x, mani.y)
-    ctx.strokeStyle = COLORI.bordo
-    ctx.lineWidth = 0.12 * scala + 2 * BORDO
-    ctx.stroke()
-    ctx.strokeStyle = COLORI.maglia
-    ctx.lineWidth = 0.12 * scala
-    ctx.stroke()
-  }
-
   ctx.strokeStyle = COLORI.bordo
   ctx.lineWidth = BORDO
-
-  // Busto e gambe
-  ctx.beginPath()
-  ctx.roundRect(-r, spalle, 2 * r, -spalle, 0.7 * r)
-  ctx.fillStyle = COLORI.maglia
-  ctx.fill()
-  // Pantaloncini e spazio tra le gambe
-  ctx.fillStyle = COLORI.bordo
-  ctx.fillRect(-r, 0.5 * spalle, 2 * r, -0.16 * spalle)
-  ctx.fillRect(-0.1 * r, 0.4 * spalle, 0.2 * r, -0.4 * spalle)
-  ctx.stroke()
-
-  disco(ctx, { x: 0, y: -(altezza - testa) }, testa, COLORI.testa)
-  for (const lato of [-1, 1]) disco(ctx, { x: lato * mani.x, y: mani.y }, guanto, COLORI.guanti)
+  for (const { nome, contorno } of figuraPortiere(portiere)) {
+    ctx.beginPath()
+    for (const { x, y } of contorno) {
+      const punto = p.proietta({ x, y, z: portiere.centro.z })
+      ctx.lineTo(punto.x, punto.y)
+    }
+    if (nome !== 'divisione') {
+      ctx.closePath()
+      ctx.fillStyle = COLORI_PORTIERE[nome]
+      ctx.fill()
+    }
+    ctx.stroke()
+  }
   ctx.restore()
 }
 
