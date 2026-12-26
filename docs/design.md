@@ -1,0 +1,330 @@
+# Design
+
+Fonti: `docs/spec.md` (approvata il 2026-12-26) e `docs/architettura.md`. Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che serve al prototipo.
+
+## 1. Principi
+
+- La scena sta in alto, i comandi in basso, dove arriva il pollice di entrambe le mani.
+- Un solo gesto alla volta: prima il punto sul pallone, poi la pressione su "Tira".
+- La visuale è dietro al pallone e guarda il centro della porta. Pallone e centro della porta sono quindi sempre sulla stessa verticale: si capisce dove andrebbe un tiro centrale senza un comando di mira.
+- Nessuna informazione è affidata al solo colore.
+
+## 2. Schermate
+
+| Schermata | Quando | Contenuto |
+|---|---|---|
+| Scelta | fase `scelta` | Titolo, domanda, due pulsanti |
+| Tiro **[P]** | fasi `mira`, `carica`, `volo` | Barra, scena, pannello comandi |
+| Esito **[P]** | fase `esito` | Schermata di tiro con riquadro dell'esito |
+| Fine serie | fase `fine` | Risultato, "Rigioca", "Cambia modalità" |
+| Ruota il telefono **[P]** | orientamento orizzontale | Velo sopra la schermata corrente |
+| Apri dal telefono **[P]** | dispositivo non ammesso, all'avvio | Invito, nessun comando di gioco |
+
+### Prototipo (D15)
+- La pagina apre la schermata di tiro in fase `mira`, modalità rigori.
+- La barra in alto mostra solo "Rigore": niente numero del tiro né gol.
+- Nella fase `esito`, "Riprova" prende il posto di "Tira" (sezione 6). Il tiro successivo non parte da solo.
+- Con S1 e S7 completate, "Riprova" sparisce e la barra mostra tiro e gol.
+
+## 3. Struttura della schermata di tiro [P]
+
+Tre fasce in colonna, larghe quanto lo schermo e alte in tutto `100dvh`. Nessuna fascia scorre.
+
+| Fascia | Altezza |
+|---|---|
+| Barra | 48 + area sicura superiore |
+| Scena (canvas) | tutto lo spazio restante |
+| Pannello comandi | secondo la tabella sotto + area sicura inferiore |
+
+Aree sicure: `viewport-fit=cover` nel meta viewport e `env(safe-area-inset-*)` come spazio aggiuntivo. Il margine laterale è `max(16px, area sicura)`. Gli sfondi arrivano ai bordi, testi e comandi no.
+
+### Taglie del pannello
+
+| Taglia | Condizione (viewport) | Pallone Ø | Pannello | Pulsante "Tira", altezza |
+|---|---|---|---|---|
+| Compatta | altezza < 600 | 144 | 200 | 112 |
+| Normale | tutti gli altri casi | 168 | 224 | 136 |
+| Ampia | altezza ≥ 740 e larghezza ≥ 360 | 200 | 256 | 168 |
+
+La taglia compatta serve ai telefoni piccoli con le barre del browser visibili.
+
+### Pannello
+Spazio interno: 12 sopra, 16 sotto, 16 ai lati. Due colonne separate da 16:
+
+- **sinistra**, larga quanto il pallone: riga di testo alta 20, spazio 8, pallone da colpire;
+- **destra**, larga quanto resta: riga di testo alta 20, spazio 8, barra della potenza alta 24, spazio 8, pulsante "Tira" a tutta larghezza.
+
+### Misure di riferimento (aree sicure a zero)
+
+| | 360 × 640 | 390 × 844 |
+|---|---|---|
+| Taglia | normale | ampia |
+| Barra | y 0-48 | y 0-48 |
+| Scena | y 48-416 (360 × 368) | y 48-588 (390 × 540) |
+| Pannello | y 416-640 | y 588-844 |
+| Pallone da colpire | x 16-184, y 456-624 | x 16-216, y 628-828 |
+| Barra della potenza | x 200-344, y 456-480 | x 232-374, y 628-652 |
+| Pulsante "Tira" | x 200-344, y 488-624 | x 232-374, y 660-828 |
+
+### Barra in alto
+Testo 18, grassetto, bianco su `#0E1B2A`. A sinistra "Tiro 2 di 5", a destra "Gol 1". I gol si aggiornano insieme alla comparsa dell'esito. Le due scritte restano visibili in tutte le fasi della serie, esito compreso.
+
+## 4. Scena
+
+### Inquadratura [P]
+Prospettiva con asse orizzontale: i pali restano verticali. La visuale sta dietro al pallone sulla retta che lo unisce al centro della porta.
+
+| Valore | Rigori | Punizioni |
+|---|---|---|
+| `D`, distanza dietro al pallone | 5 m | 9 m |
+| `h`, altezza della visuale | 1,8 m | 3,0 m |
+| `f0`, focale a scala 1 | 612 px | 940 px |
+| `G`, dall'orizzonte al suolo sotto il pallone, a scala 1 | 220 px | 313 px |
+| `A`, altezza minima della scena a scala 1 | 284 px | 340 px |
+
+Con scena `L × H`, partenza `P = (px, pz)` e `R = hypot(px, pz)`:
+
+```
+k  = min(L / 360, H / A)
+f  = f0 · k
+margine = 16 · k + 0,25 · (H − A · k)
+yOrizzonte = H − G · k − margine
+
+e = (−px, −pz) / R          direzione verso il centro porta, componenti (x, z)
+r = ( pz, −px) / R          destra dello schermo
+C = P − D · e               posizione della visuale
+
+profondità = (Q − C) · e    laterale = (Q − C) · r
+schermoX = L / 2 + f · laterale / profondità
+schermoY = yOrizzonte − f · (Q.y − h) / profondità
+```
+
+Nel canvas si ritaglia ciò che ha profondità inferiore a 1 m.
+
+Posizioni attese, y dall'alto della scena, tolleranza 2 px. Punizione di esempio: partenza da `x = 0`, 22 m.
+
+| | Rigore, 360 × 368 | Rigore, 390 × 540 | Punizione, 360 × 368 | Punizione, 390 × 540 |
+|---|---|---|---|---|
+| Orizzonte | 111 | 226 | 32 | 141 |
+| Traversa | 87 | 200 | 49 | 159 |
+| Linea di porta | 180 | 301 | 123 | 240 |
+| Suolo sotto il pallone | 331 | 465 | 345 | 480 |
+| Testa / piedi della barriera | - | - | 94 / 187 | 208 / 309 |
+| Larghezza della porta | 280 | 303 | 222 | 240 |
+
+Leggibilità a scala 1:
+- la porta è larga circa 255 px da 18 m al centro e 169 px nel caso peggiore, 25 m con partenza a 12 m di lato;
+- il portiere in piedi è alto circa 69 px nel rigore e 46-60 px nelle punizioni;
+- il pallone fermo ha un diametro di 27 px nel rigore e 23 px nelle punizioni;
+- la barriera copre solo la parte bassa della porta dal lato del palo vicino. Il portiere fermo resta scoperto: verificato a calcolo su sei partenze, estremi laterali compresi.
+
+### Visuale durante il tiro [P]
+- La visuale **resta ferma** da `mira` a `esito`: niente inseguimento, zoom o scosse. Così la curva si legge e il movimento non disturba.
+- Cambia solo quando si prepara un nuovo tiro, con una dissolvenza di 200 ms.
+- Se il pallone esce dall'inquadratura, un triangolo bianco di 16 px bordato di `#14202E` ne segue la posizione sul bordo della scena, a 8 px dal margine, finché rientra o compare l'esito.
+
+### Elementi, dal più lontano al più vicino
+Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
+
+| Elemento | Aspetto |
+|---|---|
+| Cielo | Sfumatura verticale da `#0F2436` a `#1D4060` |
+| Tribuna | Fascia `#22384D` dall'orizzonte del prato a 5 m di altezza, 12 m dietro la porta, senza scritte né marchi |
+| Prato | Strisce parallele alla porta, larghe 3 m, `#2E7D46` e `#2A7341` |
+| Linee | Bianche: linea di porta, area piccola (18,32 × 5,5 m), area di rigore (40,32 × 16,5 m), dischetto a 11 m |
+| Rete | Linee `#AFC1D4` da 1 px, opacità 0,6, profondità 1,5 m |
+| Pali e traversa | `#FFFFFF`, spessore reale, minimo 3 px |
+| Portiere **[P]** | Maglia `#FFC53D`, guanti bianchi, bordo `#14202E` da 1,5 px |
+| Barriera | Maglia `#14202E`, bordo `#F4F6F8` da 2 px, braccia raccolte, nessun numero |
+| Pallone **[P]** | `#F4F6F8`, bordo `#14202E` da 1,5 px, diametro minimo 8 px |
+| Ombra del pallone **[P]** | Ellisse `#0B2A16`, opacità 0,45, a terra sotto il pallone: fa capire l'altezza |
+| Scia **[P]** | Ultimi 0,4 s di volo, bianca, da opacità 0,6 a 0 |
+
+Il corpo di portiere e giocatori coincide con le capsule della simulazione. Testa, braccia e gambe sono decorative e sporgono al massimo di 0,10 m, per non mostrare contatti che non esistono.
+
+## 5. Punto di impatto [P]
+
+### Aspetto
+- Pallone `#F4F6F8` con pannelli `#C9D2DB`: chiari, perché il segno si veda ovunque.
+- Cerchio tratteggiato da 2 px, `#566B80`, all'80% del raggio: è il limite valido.
+- **Segno**: disco Ø 20 `#D6002A` con anello bianco da 3 px e bordo esterno `#14202E` da 1 px.
+- **Mirino**: due linee, orizzontale e verticale, che passano per il segno e attraversano tutto il pallone. Spesse 2 px, `#D6002A`, con 1 px bianco per lato.
+
+### Gesto
+- L'area di tocco è il quadrato che contiene il pallone. Con `R` raggio del pallone: `u = (x − centroX) / R`, `v = (centroY − y) / R`, poi `puntoValido`.
+- Il segno si sposta subito al tocco e segue il dito, anche se esce dal pallone: in quel caso resta sul bordo valido.
+- Dentro la zona valida il segno sta sotto il dito, senza scostamento (S2.1).
+- Al rilascio il punto resta dov'è. Si può correggere quante volte si vuole.
+- A ogni nuovo tiro torna al centro. Dopo un tiro annullato resta dov'era.
+
+### Vedere il segno sotto il dito
+Due aiuti insieme:
+1. le linee del mirino sporgono oltre il polpastrello;
+2. mentre il dito tocca, compare una **copia del pallone** Ø 72 con segno e cerchio, nella scena, 8 px sopra il pannello e centrata sul pallone da colpire. Sfondo `#0E1B2A` con bordo bianco da 2 px. Sparisce al rilascio e non riceve tocchi.
+
+### Capire l'effetto del punto
+La riga sopra il pallone (14, `#FFFFFF`) descrive la tendenza del tiro, in tempo reale: "Va a sinistra, alto". È un'informazione, non un comando; non promette il punto di arrivo, che dipende anche dalla potenza. Nella scena non si disegnano traiettorie o bersagli.
+
+| Punto scelto | Prima parte |
+|---|---|
+| `u > 0,1` | "Va a sinistra" |
+| `−0,1 ≤ u ≤ 0,1` | "Va al centro" |
+| `u < −0,1` | "Va a destra" |
+
+| Punto scelto | Seconda parte |
+|---|---|
+| `v > 0,2` | "raso" |
+| `−0,2 ≤ v ≤ 0,2` | "basso" |
+| `−0,5 ≤ v < −0,2` | "medio" |
+| `v < −0,5` | "alto" |
+
+Finché il pallone non è stato toccato almeno una volta dal caricamento della pagina, la riga mostra "Tocca il pallone".
+
+## 6. "Tira" e potenza [P]
+
+### Indicatore
+- Barra orizzontale alta 24, raggio 6, fondo `#1B2E42`, bordo `#7F95AB` da 1 px. Si riempie da sinistra a destra.
+- Il primo 10% è a righe diagonali `#7F95AB`, chiuso da una tacca bianca da 2 px: è la zona di annullo. Un'altra tacca `#7F95AB` da 1 px sta al 50%.
+- Il riempimento è `#FFC53D` dal 10% in su, `#AFC1D4` sotto. Nessuna zona "ideale" evidenziata.
+- La riga sopra la barra mostra il valore intero. Sta sopra il pulsante, quindi il pollice non la copre.
+
+### Stati
+
+| Stato | Fase | Riga | Barra | Pulsante |
+|---|---|---|---|---|
+| Inattivo | `mira` | "Potenza" | vuota | Fondo `#FFC53D`, testo `#0E1B2A`: "Tira" (28, grassetto) e "Tieni premuto" (14) |
+| In carica | `carica`, ≥ 10% | "Potenza 64%" | piena fino al valore | Fondo `#FFE08A`, bordo interno bianco da 4 px: "Tira" e "Rilascia per tirare" |
+| Zona di annullo | `carica`, < 10% | "6%: annulla" | riempimento `#AFC1D4` | Come "In carica" |
+| Dito fuori | `carica`, dito fuori dal rettangolo | come sopra | continua a muoversi | Fondo `#0E1B2A`, bordo tratteggiato `#FFC53D` da 3 px, testo bianco: "Annulla" e "Rilascia per annullare" |
+| Annullato | `mira`, per 1,2 s | "Potenza" | vuota | Come "Inattivo", con "Tiro annullato" al posto di "Tieni premuto" |
+| Tiro in corso | `volo` | "Potenza 64%" | ferma sul valore usato | Disattivato: fondo `#1B2E42`, bordo `#7F95AB` da 1 px, testo `#C5D3E0`: "Tira" |
+| Esito | `esito` | come "Tiro in corso" | come "Tiro in corso" | Disattivato; nel prototipo è sostituito da "Riprova" |
+
+- Se il dito rientra nel pulsante prima del rilascio, si torna a "In carica" e il rilascio tira.
+- Durante lo stato "Annullato" il pulsante funziona già: una nuova pressione avvia la carica.
+- Il pulsante non cambia mai posizione o dimensione, nemmeno alla pressione: il suo rettangolo decide l'annullo.
+- Da `carica` a `esito` il pallone da colpire non risponde. In `volo` ed `esito` segno e potenza usati restano visibili, per imparare dal tiro.
+- Raggio degli angoli 16. L'intero rettangolo è sensibile, angoli compresi.
+- "Riprova" occupa lo stesso rettangolo di "Tira": fondo `#FFC53D`, testo `#0E1B2A`, 24, grassetto. Risponde a un tocco normale.
+
+## 7. Esito [P, tranne "Barriera"]
+
+Riquadro nella scena, sul prato davanti alla porta: 16 px dai lati, 12 px sopra il pannello, alto 104. Non copre porta, portiere o barriera. Fondo `#0E1B2A`, raggio 16, spazio interno 12.
+
+A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo 28 grassetto bianco e frase 16 `#C5D3E0`, al massimo su due righe.
+
+| Esito | Titolo | Frase | Icona | Fondo icona | Segnale nella scena |
+|---|---|---|---|---|---|
+| Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete ondeggia per 400 ms |
+| Parata | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
+| Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa in `#FFC53D` |
+| Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px sulla barriera |
+| Fuori | "Fuori" | "Il pallone non è entrato in porta." | Freccia che passa accanto alla porta | `#AFC1D4` | Nessuno |
+
+- Il riquadro compare insieme a `data-esito`, con una dissolvenza di 150 ms.
+- Pallone, portiere e barriera restano fermi nell'ultima posizione.
+- Nella serie il riquadro sparisce quando si prepara il tiro successivo, dopo 2 s. Dopo il quinto tiro, allo stesso momento compare la fine serie.
+- Nel prototipo resta fino a "Riprova".
+- `data-esito` contiene il valore del tipo `Esito` ("Gol"); il punto esclamativo è solo nel titolo.
+
+## 8. Altre schermate
+
+### Scelta della modalità
+Fondo `#0E1B2A`, tutto in colonna:
+- in alto, a 32 px: titolo "Punizioni e rigori", 32, grassetto, bianco;
+- al centro, nello spazio che resta: disegno di porta e pallone, decorativo, alto al massimo 200;
+- in basso: domanda "Cosa vuoi calciare?" (20, `#FFFFFF`), spazio 16, due pulsanti a tutta larghezza alti 112 separati da 16, margine inferiore 24.
+
+| Pulsante | Titolo (24, grassetto) | Descrizione (16) |
+|---|---|---|
+| Primo | "Punizioni" | "Da 18 a 25 metri, con barriera e portiere" |
+| Secondo | "Rigori" | "Dal dischetto, contro il portiere" |
+
+Hanno lo stesso peso visivo: fondo `#1B2E42`, bordo `#FFC53D` da 2 px, raggio 16, testi bianco e `#C5D3E0`. Alla pressione il fondo diventa `#2A435C`. A 360 × 640 i pulsanti stanno a y 376-488 e 504-616.
+
+### Fine serie
+Fondo `#0E1B2A`, tutta la schermata, barra compresa:
+- al centro dello spazio sopra i pulsanti: "Serie finita" (24, titolo della pagina), "3 su 5" (72, grassetto), modalità giocata "Rigori" o "Punizioni" (18, `#C5D3E0`);
+- in basso, a tutta larghezza, alti 56, separati da 12, margine inferiore 24: "Rigioca" (fondo `#FFC53D`, testo `#0E1B2A`) e "Cambia modalità" (fondo `#1B2E42`, bordo `#7F95AB` da 1 px, testo bianco), entrambi 20 grassetto.
+
+### Ruota il telefono [P]
+Velo opaco `#0E1B2A` su tutto lo schermo; sotto, nessun comando risponde. Al centro, leggibile anche con 320 px di altezza:
+- icona di un telefono con freccia curva, 64 px;
+- "Ruota il telefono" (28, grassetto, bianco);
+- "Si gioca in verticale. La partita resta com'è." (18, `#C5D3E0`).
+
+Tornando in verticale il velo sparisce senza conferme. Se la rotazione avviene durante la carica, al ritorno il pulsante è "Inattivo".
+
+### Apri dal telefono [P, indirizzo escluso]
+Fondo `#0E1B2A`, colonna centrata larga al massimo 560, margini 24. Nessun canvas né pulsante.
+- "Apri il gioco dal telefono" (32, grassetto, bianco);
+- "Questo gioco funziona solo su smartphone. Scrivi questo indirizzo nel browser del telefono:" (18, `#C5D3E0`);
+- indirizzo in un riquadro `#1B2E42`, raggio 12, spazio interno 16, testo 24 bianco a spaziatura fissa, selezionabile, che va a capo invece di uscire dal riquadro.
+
+L'indirizzo è quello della pagina aperta, completo di `https://` e senza parametri: `location.origin + location.pathname`. Nel prototipo, se l'indirizzo non è ancora pronto, il secondo testo è solo "Questo gioco funziona solo su smartphone.".
+
+## 9. Accessibilità
+
+### Tocco
+- Ogni pulsante misura almeno 44 × 44; il più piccolo previsto è alto 56. Tra due aree sensibili ci sono almeno 12 px.
+- Nella schermata di gioco `touch-action: none` e `user-select: none` ovunque, `-webkit-touch-callout: none` e `-webkit-tap-highlight-color: transparent` sui comandi, `overscroll-behavior: none` sulla pagina.
+- Su "Apri dal telefono" zoom e selezione restano attivi.
+
+### Contrasti
+Minimo 4,5:1 per i testi e 3:1 per segni e bordi che servono a capire. Valori calcolati:
+
+| Coppia | Contrasto |
+|---|---|
+| Bianco su `#0E1B2A` | 17,4 |
+| `#C5D3E0` su `#0E1B2A` / su `#1B2E42` | 11,4 / 9,1 |
+| `#0E1B2A` su `#FFC53D` | 11,0 |
+| Icone di esito `#0E1B2A` sul fondo meno contrastato (`#FF9F5A`) | 8,6 |
+| `#7F95AB` su `#0E1B2A` / su `#1B2E42` | 5,6 / 4,5 |
+| Segno `#D6002A` sul pallone / sui pannelli grigi | 5,0 / 3,5 |
+| Linee bianche sul prato chiaro | 5,1 |
+| Portiere `#FFC53D` / barriera `#14202E` sul prato chiaro | 3,2 / 3,4 |
+
+### Movimento ridotto
+Con `prefers-reduced-motion: reduce` si tolgono scia, onda della rete e tutte le dissolvenze: i cambi sono immediati. Restano pallone, portiere, barriera e barra della potenza, perché sono il gioco. Nessun elemento lampeggia.
+
+### Etichette
+Identificativi e nomi accessibili, utili anche ai test:
+
+| Elemento | `id` | Ruolo e nome |
+|---|---|---|
+| Pallone da colpire | `pallone` | `img`, "Pallone da colpire" seguito dalla riga dell'effetto |
+| Segno (elemento centrato sul punto) | `segno` | nascosto alle tecnologie assistive |
+| Riga dell'effetto | `effetto` | testo |
+| Barra della potenza | `potenza` | `meter`, "Potenza", valore 0-100 |
+| Pulsante | `tira` | `button`, nome fisso "Tira" |
+| "Riprova" | `riprova` | `button`, "Riprova" |
+| Riquadro dell'esito | `esito` | `status`, sempre presente nel DOM, riempito alla comparsa |
+| Canvas | `scena` | `img`, "Porta con portiere" o "Porta con portiere e barriera" |
+| Scelte | `punizioni`, `rigori` | `button`, nome uguale al titolo; la descrizione è collegata con `aria-describedby` |
+| Fine serie | `rigioca`, `cambia-modalita` | `button`, nome uguale al testo |
+
+- Pagina con `lang="it"` e titolo "Punizioni e rigori". Ogni schermata ha un solo `h1`; in quella di tiro è nascosto alla vista: "Rigori" o "Punizioni".
+- "Tira" usa l'attributo `disabled` in `volo` ed `esito`.
+- Focus visibile: contorno bianco da 3 px a 3 px di distanza. Al cambio di schermata il focus va al titolo.
+- Limite noto: scegliere il punto e dosare la potenza richiede vista e tocco. Il gioco con lettore di schermo non è garantito e la spec non lo chiede.
+
+## 10. Stile
+
+- Caratteri di sistema: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; per l'indirizzo `ui-monospace, Menlo, monospace`. Interlinea 1,25.
+- Cifre della potenza con `font-variant-numeric: tabular-nums`, per non far ballare il testo.
+- Icone e disegni: SVG scritti nel codice, tratto pieno, senza sfumature. Nessuna immagine, font o risorsa esterna (D14).
+- Nessun logo, marchio, stemma, nome di squadra o di giocatore.
+- Colori come variabili CSS in `stile.css`; i valori della scena in un solo punto di `rendering`.
+
+## 11. Controlli per il tester
+
+| Controllo | Criterio |
+|---|---|
+| A 360 × 640 e 390 × 844 le posizioni sono quelle della sezione 3 (tolleranza 2 px) e la pagina non scorre | S9.4 |
+| Il centro di `#segno` dista al massimo 4 px dal tocco dentro la zona valida; fuori sta a 0,8 · R dal centro | S2.1, S2.2 |
+| Il rettangolo di `#tira` è identico in `mira`, `carica` e `volo` | S3.3 |
+| Rilascio sotto il 10% o fuori: compare "Tiro annullato", il numero del tiro non cambia | S3.3 |
+| Ogni esito mostra titolo, frase e icona della sezione 7 | S7.2 |
+| Il velo di rotazione copre i comandi e al ritorno barra e gol sono invariati | S9.3 |
+| L'invito mostra l'indirizzo della pagina senza parametri | S9.2 |
+| Su un telefono reale: segno leggibile sotto il pollice, comandi raggiungibili con una mano, barriera e portiere distinguibili da 25 m | manuale |
