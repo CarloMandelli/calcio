@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #2 (sviluppatore), branch card/2
+Card corrente: #2 (tester), PR #19, branch card/2
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #1-#17 in ordine di numero; il prototipo finisce con la #11, la #5 si lavora subito dopo la #4
