@@ -1,4 +1,11 @@
-import { pianificaPortiere, portiereAl, type PianoPortiere, type Portiere } from '../avversari/portiere'
+import {
+  pianificaPortiere,
+  portiereAl,
+  prevediArrivo,
+  type ArrivoPrevisto,
+  type PianoPortiere,
+  type Portiere,
+} from '../avversari/portiere'
 import type { Comando, Esito, Vec3 } from '../comune/tipi'
 import { interpola, modulo } from '../comune/vettori'
 import { urtaPorta, urtaPortiere, urtaTerreno } from '../fisica/contatti'
@@ -38,11 +45,21 @@ export type Tiro = {
   istantanea(): Istantanea
 }
 
-export type OpzioniTiro = { portiere: boolean }
+export type OpzioniTiro = {
+  portiere: boolean
+  /** Risultato di `prevediArrivoTiro` per la stessa partenza e lo stesso comando, per non ricalcolarlo a ogni seed. */
+  arrivoPrevisto?: ArrivoPrevisto
+}
+
+/** Arrivo senza ostacoli: dipende da modalità, partenza e comando, non dal seed. */
+export function prevediArrivoTiro(s: Scenario, c: Comando): ArrivoPrevisto {
+  return prevediArrivo(lancia(s.modalita, s.partenza, c))
+}
 
 export function creaTiro(s: Scenario, c: Comando, opzioni: OpzioniTiro = { portiere: true }): Tiro {
   const pallone = lancia(s.modalita, s.partenza, c)
-  return creaTiroDaPallone(pallone, opzioni.portiere ? pianificaPortiere(s.modalita, s.portiere, pallone) : null)
+  const piano = opzioni.portiere ? pianificaPortiere(s.modalita, s.portiere, pallone, opzioni.arrivoPrevisto) : null
+  return creaTiroDaPallone(pallone, piano)
 }
 
 /** Tiro con un pallone già in moto, senza passare dal comando. */
