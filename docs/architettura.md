@@ -116,11 +116,11 @@ Più il tiro è forte, meno si allarga: serve a non rendere imparabili gli angol
 ### Volo
 - `g = 9,81`, massa 0,43 kg, raggio 0,11 m, aria 1,2 kg/m³, `K = ½ · ρ · π r² / m`.
 - Resistenza: `−K · 0,25 · |v| · v`.
-- Effetto (Magnus): modulo `K · Cl · |v|²`, direzione `ω × v`, `Cl = min(0,30; r|ω|/|v|)`. L'effetto resta costante in volo.
+- Effetto (Magnus): modulo `K · Cl · |v|²`, direzione `ω × v`, `Cl = min(0,30; r|ω|/|v|)`. L'effetto resta costante in volo e nel rotolamento: cala solo negli urti, secondo la tabella dei contatti.
 - Integrazione al punto medio: accelerazione → velocità a metà passo → posizione → accelerazione a metà passo → velocità.
 
 ### Contatti
-Pallone come sfera, ostacoli come capsule (segmento con raggio). Si corregge la compenetrazione, poi la velocità. Gli avversari sono trattati come fermi nell'urto, quindi l'energia non aumenta.
+Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari sono trattati come fermi nell'urto, nella posizione di fine passo, quindi l'energia non aumenta.
 
 | Superficie | Restituzione normale | Componente tangente | Effetto dopo |
 |---|---|---|---|
@@ -130,12 +130,16 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Si corregge la 
 | Barriera | 0,30 | × 0,3 | 0 |
 
 - Attrito: la velocità tangente cala di `μ · (1 + e) · |vn|`, senza invertirsi.
-- Terreno: con velocità normale sotto 0,3 m/s il pallone rotola e rallenta di 0,6 m/s².
+- Terreno: il pallone torna ad altezza 0,11 m e rimbalza. Con velocità normale sotto 0,3 m/s rotola e rallenta di 0,6 m/s².
+- Pali, traversa e portiere: si cerca il primo tocco lungo il tratto percorso nel passo. Il pallone torna in quel punto e lì si calcola il rimbalzo; il resto del passo si perde. A 30 m/s un passo è lungo 12,5 cm: controllare solo la posizione finale farebbe sfuggire i tocchi di striscio.
+- Portiere e palo toccati nello stesso passo: vale solo il contatto che avviene prima lungo il percorso.
+- Portiere che, muovendosi, finisce sul pallone: lo sposta solo lungo z, dal lato della linea in cui si trova il centro del pallone. Portiere e pali stanno nel piano della porta, quindi così il pallone non entra in un palo o nel terreno e non guadagna quota. Se il pallone si sta già allontanando, velocità ed effetto non cambiano, ma il tocco conta per l'esito; se però nello stesso passo tocca anche un palo, vale il palo.
 
 ### Passo ed esito
 - `DT = 1/240 s`. Ordine: volo, terreno, portiere, barriera, pali, linea di porta, fine.
 - Il ciclo di disegno accumula il tempo reale ed esegue passi interi; un fotogramma vale al massimo 0,1 s. L'interpolazione serve solo al disegno.
-- Il tiro finisce quando `z ≤ −0,11`: è gol se `|x| < 3,66` e `y < 2,44`. Finisce anche se il pallone torna indietro oltre `z = 2`, se è sotto 0,3 m/s o dopo 5 s simulati.
+- Il tiro finisce quando `z ≤ −0,11`: è gol se `|x| < 3,66` e `y < 2,44`. Gol e punto di arrivo si valutano nel punto interpolato in cui il percorso attraversa `z = −0,11`, non a fine passo.
+- Finisce anche, senza gol, se il pallone torna indietro oltre `z = 2`, se è a terra sotto 0,3 m/s o dopo 5 s simulati. In aria la soglia di velocità non vale: un pallone quasi fermo può ancora cadere in porta.
 - Se non è gol, l'esito è l'ultimo contatto con portiere, palo o barriera; altrimenti `Fuori`.
 
 ## 5. Avversari
@@ -144,12 +148,12 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Si corregge la 
 "Corpo" in S5.2 e S5.4 significa il suo **centro**, a 0,95 m di altezza da fermo; mani e braccia possono essere più veloci.
 
 1. Rigori: parte da `x = 0`. Punizioni: tra 0,3 e 1,0 m dal centro, dal lato opposto al palo coperto.
-2. Alla partenza la simulazione calcola il punto di arrivo del pallone senza ostacoli. Zona: centro se `|x| ≤ 1,0`, altrimenti sinistra o destra.
+2. Alla partenza la simulazione calcola punto e tempo di arrivo del pallone alla linea `z = 0`, con il terreno ma senza ostacoli. Se non ci arriva, usa la posizione finale entro 5 s. Zona: centro se `|x| ≤ 1,0`, altrimenti sinistra o destra.
 3. Con probabilità `L` legge la zona giusta, altrimenti sceglie a caso una delle tre. Rigori: `L` sale da 0 a 0,55 quando il tempo di volo va da 0,42 a 0,72 s. Punizioni: `L = 0,40`.
 4. Zona giusta: mira al punto di arrivo con errore gaussiano di 0,15 m per asse, limitato a `|x| ≤ 3,8` e `0,15 ≤ y ≤ 2,5`. Zona sbagliata: `(±2,0; 0,9)` o il centro.
-5. Ritardo uniforme 0,05-0,15 s, poi accelerazione 40 m/s² fino a 6 m/s.
-6. Tuffo laterale: il centro va verso il bersaglio e si ferma a 1,26 m. Capsula di raggio 0,20 m che in 0,2 s ruota da verticale verso il bersaglio: 0,8 m dietro il centro, da 0,95 a 1,40 m davanti. Centro mai sotto 0,20 m, estremi mai sotto 0,15 m.
-7. Centro: si sposta solo di lato. Capsula verticale di raggio 0,30 m, da 0,1 a 1,6 m, che sale a 2,3 m.
+5. Ritardo uniforme 0,05-0,15 s, poi il centro va in linea retta alla posizione finale, con accelerazione 40 m/s² fino a 6 m/s, e lì si ferma.
+6. Tuffo laterale: il centro va verso il bersaglio e si ferma a 1,26 m **dal bersaglio**, che le mani raggiungono. Se il bersaglio è già a portata di mani, il centro si sposta comunque di 0,3 m verso di esso, così il movimento richiesto da S5.2 c'è sempre. Capsula di raggio 0,20 m che in 0,2 s ruota da verticale verso il bersaglio: 0,8 m dietro il centro, da 0,95 a 1,40 m davanti. Centro mai sotto 0,20 m, estremi mai sotto 0,15 m.
+7. Centro: il corpo si sposta di lato fino alla `x` del bersaglio e sale da 0,95 a 1,20 m, metà della capsula a braccia alzate. La salita fa muovere anche chi non deve spostarsi di lato (S5.2). La capsula resta verticale e in 0,2 s passa da quella in piedi (raggio 0,20 m, da 0,15 a 1,90 m) a quella finale (raggio 0,30 m, da 0,10 a 2,30 m).
 
 ### Barriera
 - Centro a 9,15 m dal pallone verso il palo più vicino; giocatori a 0,50 m l'uno dall'altro, perpendicolari a quella direzione. Zona centrale: palo scelto dal seed.
@@ -164,7 +168,7 @@ Zona con probabilità 1/3 ciascuna; distanza uniforme 18-25 m; `x` uniforme in �
 - Generatore `mulberry32` in `comune/casuale.ts`, con rimescolamento del seed, perché i test usano seed consecutivi.
 - `?seed=<intero 0-4294967295>` fissa il seed della serie. Se manca o non è valido si usa `crypto.getRandomValues`.
 - Seed di ogni tiro = `mescola(seedSerie, indice)`, con indice che cresce anche dopo "Riprova", "Rigioca" e "Cambia modalità". Un tiro annullato non lo fa crescere.
-- `creaScenario` estrae **subito** tutti i valori casuali, comprese le scelte del portiere, in ordine fisso e in numero costante. La potenza e il punto non cambiano quindi le estrazioni.
+- `creaScenario` estrae **subito** tutti i valori casuali, comprese le scelte del portiere, in ordine fisso e in numero costante. La potenza e il punto non cambiano quindi le estrazioni. Il portiere ne usa cinque: lettura, zona casuale, due per l'errore di mira, ritardo.
 - Unit test: seed passato a `creaScenario`. E2E: `?seed=`.
 
 ## 7. Input, rendering e piattaforma
@@ -195,7 +199,7 @@ La misura è completa ma evita simulazioni inutili, **senza cambiare il massimo 
 4. a parità di gol vince la prima nell'ordine della griglia;
 5. rimisurare la migliore sui seed 1000-1999. La soglia si applica a questa seconda misura.
 
-Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per test.
+Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per test. Per gli altri unit test il limite è 30 s.
 
 **[V]** Sul computer locale, in sequenza: 311.000 simulazioni in circa 20 s contro 616.000 in circa 41 s senza abbandono, con gli stessi massimi. **[S]** In CI, in parallelo, meno di un minuto.
 
@@ -226,27 +230,31 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 
 ## 10. Verifica delle soglie
 
-**[V]** Un prototipo usa e getta con le formule e i parametri delle sezioni 4 e 5 rispetta insieme le soglie provate. I coefficienti sono valori di partenza plausibili, non misure reali. Nel codice vero le percentuali possono spostarsi di qualche punto: il prototipo estrae i valori casuali in un ordine diverso da quello della sezione 6.
+**[V]** Le soglie provate sono rispettate. "Codice" indica una misura su `src/`, con i parametri delle sezioni 4 e 5; "prototipo" una prova usa e getta con le stesse formule, da ripetere sul codice quando esisteranno le punizioni. Il prototipo azzerava l'effetto nel rotolamento ed estraeva i valori casuali in un altro ordine: le sue percentuali possono spostarsi di qualche punto. I coefficienti sono valori plausibili, non misure reali.
 
-| Criterio | Soglia | Ottenuto |
-|---|---|---|
-| S4.2 | entro 1% | errore trascurabile (circa 10⁻¹³ m) |
-| S4.3 | più lento con aria | 19,8 contro 23,0 m/s |
-| S4.4 | mai decrescente | 0; 1,3; 2,5; 3,8; 5; 11,3; 17,5; 23,8; 30° |
-| S4.5 | speculare entro 1 cm | differenza 0 |
-| S4.6 | ≥ 0,5 m; ≤ 0,05 m | 2,11 m; 0 m |
-| S5.3 | ≥ 10% ciascuna | minimo 14,3% su tutte le combinazioni |
-| S5.5 | almeno una per angolo e una fuori | angoli bassi 33 per lato, **alti 2 per lato**; 154 non segnano |
-| S6.8 | almeno una per zona | 140-189 senza toccare la barriera; in ogni zona almeno una le passa sopra |
-| S7.3 | entro 6 s | massimo 4,2 s su 40.000 tiri |
-| S8.1 | 65-85% | 71,6% |
-| S8.2 | 40-70% | sinistra 63,8%, centro 52,9%, destra 62,1% |
-| S8.3 | ≤ 40% | 33,9% |
+| Criterio | Soglia | Ottenuto | Fonte |
+|---|---|---|---|
+| S4.2 | entro 1% | errore trascurabile (circa 10⁻¹³ m) | prototipo |
+| S4.3 | più lento con aria | 19,8 contro 23,0 m/s | prototipo |
+| S4.4 | mai decrescente | 0; 1,3; 2,5; 3,8; 5; 11,3; 17,5; 23,8; 30° | prototipo |
+| S4.5 | speculare entro 1 cm | differenza 0 | prototipo |
+| S4.6 | ≥ 0,5 m; ≤ 0,05 m | 2,11 m; 0 m | prototipo |
+| S5.2 | si muove entro 0,3 s | a 0,3 s il centro si è spostato di almeno 0,25 m | codice |
+| S5.3 | ≥ 10% ciascuna | minimo 12,3% su tutte le combinazioni | codice |
+| S5.5 | almeno una per angolo e una fuori | angoli bassi 37 per lato, **alti 2 per lato**; 154 non segnano | codice |
+| S6.8 | almeno una per zona | 140-189 senza toccare la barriera; in ogni zona almeno una le passa sopra | prototipo |
+| S7.3 | entro 6 s | massimo 5 s, il limite del §4; ci arrivano 65 tiri su 40.040 | codice |
+| S8.1 | 65-85% | 69,5% | codice |
+| S8.2 | 40-70% | sinistra 63,8%, centro 52,9%, destra 62,1% | prototipo |
+| S8.3 | ≤ 40% | 33,2% sui seed 1000-1999, 30,2% sui seed 0-999 | codice |
+
+S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
 Altre prove **[V]**:
-- 4000 comandi a caso fuori griglia per ciascuno di tre scenari (rigori, sinistra, centro) non hanno trovato tiri migliori: massimi 72%, 59% e 52%.
-- Stessi risultati con Node 24 e 26.
-- Tra 240 e 960 Hz il punto di arrivo cambia di meno di 1 mm in volo e di circa 2,5 mm dopo i rimbalzi.
+- Rigori, codice: 4000 comandi a caso fuori griglia non hanno trovato un tiro migliore (69,1%).
+- Punizioni da sinistra e dal centro, prototipo: stessa prova, massimi 59% e 52%.
+- Effetto nel rotolamento, codice: conservarlo o azzerarlo non cambia S8.1 e S8.3; gli angoli bassi passano da 37 a 33 combinazioni per lato.
+- Passo, codice: tra 240 e 960 Hz, a porta vuota e senza tocchi di palo, il punto di arrivo cambia in mediana di 0,02 mm. Dopo i rimbalzi può cambiare di più: 36 mm al 99° percentile, 89 mm al massimo. Nessun esito cambia. `DT` è fisso e non dipende dai fotogrammi, quindi S4.8 non ne risente; cambiarlo richiede di rimisurare S8.
 
 Non provati: distribuzione delle partenze (S6.1), comandi e schermate reali, prestazioni su telefono, tempi in CI.
 
@@ -256,4 +264,4 @@ Lo sviluppatore verifica S8 appena portiere o barriera cambiano. Ordine di inter
 2. errore di mira del portiere;
 3. ritardo, entro S5.2.
 
-Non toccare le velocità di S3.5 né aggiungere errore al tiro. Margini stretti: S8.3 (6 punti), S8.2 ai lati (6 punti), S8.1 verso il basso (7 punti), S5.5 negli angoli alti.
+Non toccare le velocità di S3.5 né aggiungere errore al tiro. Margini stretti: S5.3 (2 punti), S8.1 verso il basso (4 punti), S8.2 ai lati (6 punti), S8.3 (7 punti), S5.5 negli angoli alti. Alzare `L` abbassa S5.3 e S8.1.
