@@ -143,7 +143,70 @@ Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
 
 Alle misure di riferimento le linee laterali delle due aree restano fuori inquadratura. Nel rigore si vedono la linea di porta, quella frontale dell'area piccola e il dischetto; la linea frontale dell'area di rigore è dietro la visuale. Nelle punizioni si vede anche quest'ultima, mentre il dischetto può restare fuori se si parte di lato. Va bene così: l'inquadratura non si allarga per mostrarle.
 
-Il corpo di portiere e giocatori coincide con le capsule della simulazione. Testa, braccia e gambe sono decorative e sporgono al massimo di 0,10 m, per non mostrare contatti che non esistono.
+Le figure di portiere e giocatori coincidono con le capsule della simulazione. Nessuna parte sporge più di 0,10 m, per non mostrare contatti che non esistono.
+
+### Figura del portiere [P]
+La stessa costruzione vale in piedi, nel tuffo e al centro. Si disegna lungo l'asse della capsula, da `da` (piedi) ad `a` (testa o mani), larga `2 · raggio`. `posa` va da 0 (in piedi) a 1 (posizione finale) in 0,2 s ed è quella della simulazione. Misure in metri, `s` è la distanza dalla base lungo l'asse:
+
+```
+cosθ   = (a.y − da.y) / |a − da|
+taglio = cosθ > 0 ? max(0, raggio − da.y / cosθ) : 0     la figura non scende sotto terra
+base   = da, arretrata di raggio − taglio
+L      = |a − da| + 2 · raggio − taglio                  base → punta della capsula
+H      = L − 0,45 · posa                                 base → cima della testa
+p      = min(1, 2 · posa)                                salita delle braccia, finita in 0,1 s
+```
+
+| Parte | Lungo l'asse | Di lato |
+|---|---|---|
+| Gambe | da 0 a 0,30 H, divise da una linea scura | tutta la larghezza |
+| Pantaloncini | da 0,30 H a 0,43 H | tutta la larghezza |
+| Busto | da 0,43 H a H − 0,29 | tutta la larghezza |
+| Testa | centro a H − 0,16, raggio 0,16 | sull'asse |
+| Braccia, spesse 0,12 | dalla spalla, a 0,80 H, alla mano | spalla a ±(raggio − 0,08) |
+| Mano, `p = 0` | 0,54 H | ±(raggio + 0,02) |
+| Mano, `p = 1` | L − raggio | ±(raggio − 0,08) |
+| Guanti, `p < 1` | un disco di raggio 0,08 su ogni mano | come la mano |
+| Guanti, `p = 1` | da L − raggio − 0,06 a L: è la punta arrotondata della capsula, divisa a metà da una linea scura | tutta la larghezza |
+
+- Per `p` tra 0 e 1 la mano va in linea retta tra le due posizioni: scorre vicino al corpo. Le braccia non ruotano verso l'esterno, perché uscirebbero dalla capsula.
+- Ordine di disegno: braccia, gambe e busto, testa, guanti.
+- Tra la testa e i guanti si vedono le maniche. Lo spazio vuoto è sempre più piccolo del pallone.
+
+Misure che ne risultano:
+
+| | In piedi | Tuffo laterale | Al centro |
+|---|---|---|---|
+| L | 2,10 | 2,60 | 2,60 |
+| H | 2,10 | 2,15 | 2,15 |
+| Larghezza | 0,40 | 0,40 | 0,60 |
+| Guanti | ai fianchi, a 1,13 | da 2,34 a 2,60 | da 2,24 a 2,60, sopra la testa |
+
+Vicino a terra la simulazione accorcia la capsula del tuffo: L e H si accorciano con lei e i guanti restano in punta.
+
+### Fine del tiro [P]
+Quando la simulazione finisce, esito e riquadro compaiono subito. Il pallone completa il movimento **solo nel disegno**, mentre il riquadro è già visibile. Decide la situazione finale, non l'esito:
+
+| Situazione finale | Esiti possibili | Il pallone |
+|---|---|---|
+| A. Gol | Gol | arriva alla rete, si ferma contro di essa e cade a terra |
+| B. Oltre la linea (`z ≤ −0,11`), senza gol | Fuori, Palo, Parata, Barriera | prosegue oltre la porta |
+| C. Torna in campo (`z > 2` e velocità z positiva) | Palo, Parata, Barriera | prosegue verso chi calcia e cade a terra |
+| D. Tutti gli altri casi | tutti tranne Gol | resta dov'è: non deve sembrare che entri dopo l'esito |
+
+Movimento in A, B e C, con posizione e velocità dell'ultima istantanea e `t` in secondi dalla fine, fino a 1,5:
+
+```
+x, z = iniziale + velocità · (t − t² / 3)                rallenta e si ferma a 1,5 s
+y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a terra non rimbalza
+```
+
+- **A.** Il centro del pallone resta entro `z ≥ −1,39`, `|x| ≤ 3,61`, `y ≤ 2,39`; se parte già oltre un limite di lato o in alto, il limite è la posizione di partenza. Al fondo si fermano x e z, a un fianco solo x. Al tetto la velocità verticale diventa 0 e il pallone ricade.
+- **B.** Un tiro fuori non deve sembrare un gol: il pallone non si disegna quando il suo centro, sullo schermo, cade nel rettangolo della porta, bordi esterni di pali e traversa compresi. Per l'ombra vale la stessa regola con il centro dell'ombra. Il pallone sparisce anche oltre la tribuna (`z < −12`) o se a 1,5 s è ancora in aria.
+- **C.** Non si disegna a meno di 1 m di profondità dalla visuale.
+- La scia segue il pallone finché è disegnato e si spegne da sola. Dopo 1,9 s la scena è ferma.
+- Portiere e barriera restano nell'ultima posizione della simulazione.
+- "Riprova" funziona da subito e interrompe il movimento.
 
 ## 5. Punto di impatto [P]
 
@@ -181,7 +244,7 @@ La riga sopra il pallone (14, `#FFFFFF`) descrive la tendenza del tiro, in tempo
 | `−0,5 ≤ v < −0,2` | "medio" |
 | `v < −0,5` | "alto" |
 
-Finché il pallone non è stato toccato almeno una volta dal caricamento della pagina, la riga mostra "Tocca il pallone".
+In fase `mira`, finché il pallone non è stato toccato almeno una volta dal caricamento della pagina, la riga mostra "Tocca il pallone". In `carica`, `volo` ed `esito` descrive sempre il punto usato, anche se il pallone non è mai stato toccato: con il punto al centro è "Va al centro, basso". Dopo un annullo o "Riprova", se il pallone non è ancora stato toccato, l'invito torna.
 
 ## 6. "Tira" e potenza [P]
 
@@ -207,6 +270,7 @@ Finché il pallone non è stato toccato almeno una volta dal caricamento della p
 - Durante lo stato "Annullato" il pulsante funziona già: una nuova pressione avvia la carica.
 - Il pulsante non cambia mai posizione o dimensione, nemmeno alla pressione: il suo rettangolo decide l'annullo.
 - Da `carica` a `esito` il pallone da colpire non risponde. In `volo` ed `esito` segno e potenza usati restano visibili, per imparare dal tiro.
+- "Rilascia per annullare" sta sempre su due righe, "Rilascia per" e "annullare", centrate: su una riga toccherebbe il bordo tratteggiato. Gli altri testi del pulsante stanno su una riga.
 - Raggio degli angoli 16. L'intero rettangolo è sensibile, angoli compresi.
 - "Riprova" occupa lo stesso rettangolo di "Tira": fondo `#FFC53D`, testo `#0E1B2A`, 24, grassetto. Risponde a un tocco normale.
 
@@ -218,14 +282,14 @@ A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo
 
 | Esito | Titolo | Frase | Icona | Fondo icona | Segnale nella scena |
 |---|---|---|---|---|---|
-| Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete ondeggia per 400 ms |
+| Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete ondeggia per 400 ms da quando il pallone la tocca; se non ci arriva, resta ferma |
 | Parata | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
 | Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa in `#FFC53D` |
 | Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px sulla barriera |
 | Fuori | "Fuori" | "Il pallone non è entrato in porta." | Freccia che passa accanto alla porta | `#AFC1D4` | Nessuno |
 
 - Il riquadro compare insieme a `data-esito`, con una dissolvenza di 150 ms.
-- Pallone, portiere e barriera restano fermi nell'ultima posizione.
+- Il pallone completa il movimento come in "Fine del tiro" (sezione 4); portiere e barriera restano fermi.
 - Nella serie il riquadro sparisce quando si prepara il tiro successivo, dopo 2 s. Dopo il quinto tiro, allo stesso momento compare la fine serie.
 - Nel prototipo resta fino a "Riprova".
 - `data-esito` contiene il valore del tipo `Esito` ("Gol"); il punto esclamativo è solo nel titolo.
@@ -293,7 +357,7 @@ Minimo 4,5:1 per i testi e 3:1 per segni e bordi che servono a capire. Valori ca
 La testa ha quasi la stessa luminosità della maglia: a separarle è il bordo scuro. Pantaloncini e maglia della barriera, scuri, sul prato scuro scendono a 2,8: li rendono leggibili le parti gialle vicine e il bordo chiaro, che quindi non si possono togliere.
 
 ### Movimento ridotto
-Con `prefers-reduced-motion: reduce` si tolgono scia, onda della rete e tutte le dissolvenze: i cambi sono immediati. Restano pallone, portiere, barriera e barra della potenza, perché sono il gioco. Nessun elemento lampeggia.
+Con `prefers-reduced-motion: reduce` si tolgono scia, onda della rete e tutte le dissolvenze: i cambi sono immediati. Restano pallone, fine del tiro compresa, portiere, barriera e barra della potenza, perché sono il gioco. Nessun elemento lampeggia.
 
 ### Etichette
 Identificativi e nomi accessibili, utili anche ai test:
@@ -332,6 +396,15 @@ Identificativi e nomi accessibili, utili anche ai test:
 | Il centro di `#segno` dista al massimo 4 px dal tocco dentro la zona valida; fuori sta a 0,8 · R dal centro | S2.1, S2.2 |
 | Il rettangolo di `#tira` è identico in `mira`, `carica` e `volo` | S3.3 |
 | Rilascio sotto il 10% o fuori: compare "Tiro annullato", il numero del tiro non cambia | S3.3 |
+| Con il dito fuori, "Rilascia per annullare" occupa due righe e non tocca il bordo, a 320 × 568, 360 × 640, 390 × 844 e 430 × 932 | S3.3 |
+| Tirando senza toccare il pallone, `#effetto` mostra "Tocca il pallone" in `mira` e "Va al centro, basso" in `carica`, `volo` ed `esito`; il nome accessibile di `#pallone` coincide | S2.3 |
+| Con `posa = 1`, nel tuffo e al centro: bianco `#FFFFFF` in `a`, spostandosi di lato di `raggio / 2`; colore della testa a H − 0,16 dalla base. Scegliere un tiro in cui il pallone non copre questi punti | S5 |
+| Per ogni `posa` nessuna parte del portiere esce dalla capsula di oltre 0,10 m | S5 |
+| `data-esito` e riquadro compaiono alla fine della simulazione, senza aspettare il movimento finale del pallone | S7.3 |
+| Gol: 1,5 s dopo l'esito il pallone è a terra dentro la porta, mai oltre `z = −1,39` | S7.1 |
+| Oltre la linea senza gol: dopo l'esito il pallone non è mai disegnato dentro il rettangolo della porta | S7.2 |
+| Situazione D: dopo l'esito il pallone non si muove | S7.2 |
+| Da 2 s dopo l'esito, nel prototipo, due immagini della scena sono identiche | S7.3 |
 | Ogni esito mostra titolo, frase e icona della sezione 7 | S7.2 |
 | Il velo di rotazione copre i comandi e al ritorno barra e gol sono invariati | S9.3 |
 | L'invito mostra l'indirizzo della pagina senza parametri | S9.2 |
