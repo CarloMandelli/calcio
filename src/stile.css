@@ -2,6 +2,11 @@
   --fondo: #0e1b2a;
   --testo: #ffffff;
   --testo-secondario: #c5d3e0;
+  --pallone: #f4f6f8;
+  --pallone-pannelli: #c9d2db;
+  --limite: #566b80;
+  --segno: #d6002a;
+  --contorno: #14202e;
 }
 
 * {
@@ -38,6 +43,7 @@ h1 {
 
 #gioco {
   --pannello: 224px;
+  --lato-pallone: 168px;
   --margine-sinistro: max(16px, env(safe-area-inset-left));
   --margine-destro: max(16px, env(safe-area-inset-right));
 
@@ -57,12 +63,14 @@ h1 {
 @media (max-height: 599.98px) {
   #gioco {
     --pannello: 200px;
+    --lato-pallone: 144px;
   }
 }
 
 @media (min-height: 740px) and (min-width: 360px) {
   #gioco {
     --pannello: 256px;
+    --lato-pallone: 200px;
   }
 }
 
@@ -86,6 +94,139 @@ h1 {
 
 #pannello {
   padding: 12px var(--margine-destro) calc(16px + env(safe-area-inset-bottom)) var(--margine-sinistro);
+}
+
+#colonna-pallone {
+  width: var(--lato-pallone);
+}
+
+#effetto {
+  height: 20px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* Quadrato: è tutto sensibile al tocco, angoli compresi. */
+#pallone {
+  position: relative;
+  height: var(--lato-pallone);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#pallone * {
+  pointer-events: none;
+}
+
+#pallone svg,
+#copia-pallone svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sfera {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.pallone-fondo {
+  fill: var(--pallone);
+}
+
+.pallone-pannelli {
+  fill: var(--pallone-pannelli);
+}
+
+.pallone-cuciture {
+  fill: none;
+  stroke: var(--pallone-pannelli);
+  stroke-width: 3;
+}
+
+.pallone-limite {
+  fill: none;
+  stroke: var(--limite);
+  stroke-width: 2px;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.segno,
+.mirino-orizzontale,
+.mirino-verticale {
+  position: absolute;
+  left: calc(50% + var(--u) * 50%);
+  top: calc(50% - var(--v) * 50%);
+  transform: translate(-50%, -50%);
+}
+
+.segno {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--segno);
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 0 4px var(--contorno);
+}
+
+/* 2 px rossi con 1 px bianco per lato, da un bordo all'altro del pallone. */
+.mirino-orizzontale,
+.mirino-verticale {
+  background: var(--segno);
+}
+
+.mirino-orizzontale {
+  left: 50%;
+  width: 100%;
+  height: 4px;
+  border: solid #ffffff;
+  border-width: 1px 0;
+}
+
+.mirino-verticale {
+  top: 50%;
+  width: 4px;
+  height: 100%;
+  border: solid #ffffff;
+  border-width: 0 1px;
+}
+
+/* Copia sopra il dito: pallone da 72 px in un riquadro tondo, 8 px sopra il pannello. */
+#copia-pallone {
+  position: absolute;
+  bottom: calc(var(--pannello) + env(safe-area-inset-bottom) + 8px);
+  left: calc(var(--margine-sinistro) + var(--lato-pallone) / 2);
+  padding: 4px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--fondo);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#copia-pallone[hidden] {
+  display: none;
+}
+
+#copia-pallone > div {
+  position: relative;
+  width: 72px;
+  height: 72px;
+}
+
+#copia-pallone .segno {
+  width: 12px;
+  height: 12px;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 3px var(--contorno);
 }
 
 #invito-telefono {
