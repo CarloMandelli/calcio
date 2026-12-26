@@ -1,0 +1,114 @@
+# Specifica: minigioco punizioni e rigori
+
+Stato: bozza da approvare. Fonte: `docs/brief.md`.
+
+**Come leggerla**
+- **[P]**: il criterio fa parte del primo traguardo, il prototipo.
+- **(Dnn)**: scelta del product owner che il brief non dice, motivata in `docs/decisioni.md`. Sono i punti da valutare in approvazione.
+- Verifica: **U** = unit test a seed fisso, **E** = Playwright su viewport smartphone, **M** = controllo manuale.
+
+## Il gioco in breve
+L'utente sceglie punizioni o rigori e calcia una serie di 5 tiri (D01). Per ogni tiro tocca il pallone nel punto da colpire, poi tiene premuto "Tira" per caricare la potenza e rilascia. Ogni gol vale 1 punto.
+
+## Storie e criteri di accettazione
+
+### S1. Scelta della modalità
+Come giocatore voglio scegliere tra punizioni e rigori, per giocare quello che preferisco.
+1. All'avvio compaiono due scelte, "Punizioni" e "Rigori"; nessun tiro è possibile prima della scelta. (E)
+2. Un solo tocco su una scelta apre il primo tiro di quella modalità. (E)
+3. Ricaricando la pagina si torna alla scelta e la serie in corso si perde (D02). (E)
+
+### S2. Punto di impatto
+Come tiratore voglio scegliere dove colpire il pallone, per decidere direzione, altezza ed effetto.
+1. **[P]** Toccando o trascinando sul pallone ingrandito, un segno indica il punto scelto, a non più di 4 px CSS dal dito. (E)
+2. **[P]** Il punto valido sta entro l'80% del raggio del pallone; un tocco più esterno è riportato al bordo valido più vicino (D03). (U)
+3. **[P]** All'inizio di ogni tiro il punto è al centro; si può cambiare finché non si preme "Tira" (D03). (E)
+4. **[P]** Non esiste un comando di mira separato: il tiro è orientato verso il centro della porta e il punto di impatto ne determina la deviazione (D04). (U)
+
+### S3. Potenza e tiro
+Come tiratore voglio dosare la potenza, per scegliere tra forza e precisione.
+1. **[P]** Tenendo premuto "Tira" la potenza sale linearmente da 0 a 100% in 1,2 s, poi scende a 0 in 1,2 s e ricomincia; un indicatore la mostra in tempo reale (D05). (U per la curva, E per l'indicatore)
+2. **[P]** Al rilascio parte il tiro con la potenza di quell'istante. (E)
+3. **[P]** Se si rilascia sotto il 10%, o con il dito fuori dal pulsante, il tiro non parte e non viene conteggiato (D05). (E)
+4. **[P]** Dalla partenza del tiro alla comparsa dell'esito i comandi non hanno effetto. (E)
+5. **[P]** La potenza dal 10 al 100% corrisponde linearmente a una velocità iniziale di 12-30 m/s nei rigori; **nelle punizioni** (non nel prototipo) di 15-32 m/s (D06). (U)
+
+### S4. Fisica del pallone
+Come giocatore voglio una traiettoria credibile, per imparare a controllare il tiro.
+1. **[P]** Misure regolamentari: porta 7,32 × 2,44 m, raggio del pallone 0,11 m, rigore da 11 m. (U)
+2. **[P]** Con aria ed effetto disattivati, il volo coincide con la parabola teorica entro l'1%. (U)
+3. **[P]** Con l'aria attiva, a parità di condizioni iniziali, il pallone arriva alla linea di porta più lento che senza aria. (U)
+4. **[P]** A parità di potenza, più il punto è basso più l'angolo di partenza è alto; colpendo nella metà superiore il pallone resta basso. L'angolo non decresce mai scendendo dall'alto in basso su 9 punti equidistanti. (U)
+5. **[P]** Colpendo a destra il pallone va a sinistra e curva a sinistra; colpendo a sinistra avviene l'opposto, in modo speculare entro 1 cm. (U)
+6. A 25 m/s su 20 m, un colpo al bordo laterale valido devia di almeno 0,5 m rispetto allo stesso tiro senza effetto; un colpo centrale di non più di 0,05 m. (U)
+7. **[P]** Il pallone rimbalza su terreno, pali e traversa e dopo ogni rimbalzo la sua energia non aumenta. (U)
+8. **[P]** Stesso seed e stessi comandi danno lo stesso esito; aggiornando il disegno a 30 o 60 fotogrammi al secondo, il punto di arrivo cambia al massimo di 1 cm. (U)
+9. Il tiro in sé non ha errore casuale: il seed influenza solo posizione di partenza, barriera e portiere (D07). (U)
+
+### S5. Rigori
+Come tiratore voglio sfidare il portiere dal dischetto.
+1. **[P]** Prima del tiro il portiere è sulla linea, al centro della porta (tolleranza 0,1 m). (U)
+2. **[P]** Il portiere non si sposta prima del tiro e inizia a muoversi entro 0,3 s dalla partenza (D08). (U)
+3. **[P]** Su 300 seed con lo stesso tiro, sinistra, centro e destra sono scelti almeno il 10% delle volte ciascuno (D08). (U)
+4. **[P]** Il corpo del portiere non supera mai 6 m/s (D08). (U)
+5. **[P]** Per ciascuno dei quattro angoli della porta (riquadri di 1 × 1 m) esiste almeno una combinazione di punto e potenza che, senza portiere, segna in quel riquadro; ne esiste almeno una che manda fuori. (U)
+
+### S6. Punizioni
+Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
+1. La partenza è a sinistra, al centro o a destra. Su 300 seed ogni zona esce tra il 25 e il 42% delle volte. (U)
+2. Il pallone è a 18-25 m dalla linea di porta; rispetto al centro della porta, la zona centrale va da -3 a +3 m, quelle laterali da 6 a 12 m (D09). (U)
+3. La barriera è a 9,15 m dal pallone, sulla linea tra il pallone e il palo più vicino; nella zona centrale il palo è scelto dal seed. Ha 3 giocatori nelle zone laterali e 4 al centro, alti 1,80 m (D10). (U)
+4. Il portiere parte nella metà di porta non coperta dalla barriera, entro 1,5 m dal centro (D10). (U)
+5. Barriera e portiere sono visibili e fermi prima del tiro. (U, E)
+6. Alla partenza del tiro la barriera salta entro 0,3 s, con altezza di 0,3-0,5 m scelta dal seed; il pallone può passarle sotto (D10). (U)
+7. Alla partenza del tiro il portiere si muove con i limiti di S5.2 e S5.4. (U)
+8. Per ogni zona di partenza, a 22 m, esiste almeno una combinazione che supera la barriera e, senza portiere, segna. (U)
+
+### S7. Esito, punteggio e serie
+Come giocatore voglio sapere com'è andata, per provare a migliorare.
+1. **[P]** È gol solo se tutto il pallone supera la linea tra i pali e sotto la traversa, anche dopo un tocco di palo, portiere o barriera. (U)
+2. **[P]** Se non è gol, l'esito dipende dall'ultimo contatto: "Parata" (portiere), "Palo" (palo o traversa), "Barriera", altrimenti "Fuori" (D11). (U)
+3. **[P]** L'esito compare entro 6 s dalla partenza del tiro; non esistono ribattute (D11). (U, E)
+4. Una serie è di 5 tiri; ogni gol vale 1 punto, ogni altro esito 0 (D01). (E)
+5. Durante la serie sono sempre visibili numero del tiro ("Tiro 2 di 5") e gol segnati. (E)
+6. Il tiro successivo si prepara da solo 2 s dopo la comparsa dell'esito (tolleranza 0,5 s) (D01). (E)
+7. Dopo il quinto tiro compaiono il risultato ("3 su 5") e le scelte "Rigioca" (stessa modalità, punteggio a zero) e "Cambia modalità" (D02). (E)
+
+### S8. Difficoltà
+Come giocatore voglio una sfida equilibrata: un buon tiro spesso segna, ma nessun tiro segna sempre.
+
+C'è un solo livello, uguale per tutta la serie (D12). **Metodo di misura**: si prova una griglia di 9 × 9 punti validi e potenze dal 10 al 100% a passi di 10, con 200 seed per combinazione; la combinazione migliore si rimisura su altri 1000 seed.
+1. Rigori: la combinazione migliore segna tra il 65 e l'85% delle volte. (U)
+2. Punizioni: per ciascuna zona, con pallone fermo a 22 m dalla linea e a -9, 0 e +9 m dal centro, la combinazione migliore segna tra il 40 e il 70% delle volte. (U)
+3. Rigori: un tiro con punto al centro e potenza del 30% segna al massimo il 40% delle volte su 1000 seed. (U)
+
+### S9. Solo smartphone
+Come visitatore da desktop voglio capire che il gioco va aperto dal telefono.
+1. **[P]** Il gioco si avvia se il puntatore principale è il tocco e il lato corto dello schermo è al massimo di 500 px CSS; altrimenti, tablet compresi, compare l'invito ad aprirlo dal telefono e nessun comando di gioco (D13). (E)
+2. L'invito mostra l'indirizzo della pagina in forma leggibile. (E)
+3. **[P]** Si gioca in verticale. In orizzontale compare l'invito a ruotare il telefono; tornando in verticale prima del tiro la partita riprende con lo stesso punteggio (D13). (E)
+4. **[P]** A 360 × 640 e 390 × 844 px CSS tutti i comandi sono visibili senza scorrere, e pulsanti e scelte misurano almeno 44 × 44 px. (E)
+5. **[P]** Trascinare o tenere premuto sui comandi non provoca scorrimento, zoom o selezione di testo. (E, M)
+6. Il gioco funziona nelle ultime due versioni principali di Safari per iOS e Chrome per Android (D13). (E con i motori WebKit e Chromium, M su un telefono reale)
+
+### S10. Pubblicazione
+Come utente voglio aprire il gioco da un indirizzo pubblico.
+1. **[P]** L'indirizzo GitHub Pages del repository risponde 200 in HTTPS e, su viewport smartphone, permette di completare un tiro. (E)
+2. **[P]** Tutte le risorse si caricano da quell'indirizzo senza errori 404 né errori in console. (E)
+3. **[P]** Durante il gioco non parte alcuna richiesta verso altri domini (D14). (E)
+
+## Primo traguardo: prototipo
+Un rigore giocabile e pubblicato su Pages. Comprende tutti e soli i criteri **[P]**, con due comportamenti provvisori (D15):
+- la pagina apre direttamente un rigore, senza scelta della modalità;
+- dopo l'esito compare "Riprova", che prepara un nuovo rigore, senza punteggio né serie. (E)
+
+I due comportamenti spariscono quando sono completate S1 e S7.
+
+## Fuori ambito
+Il brief non li chiede; aggiungerli richiede l'approvazione dell'utente.
+- Giocare come portiere, multigiocatore, squadre o tornei.
+- Livelli di difficoltà selezionabili, ribattute, tempo limite per tirare.
+- Record salvati, classifiche, account, statistiche d'uso.
+- Audio e vibrazione, installazione come app, uso senza rete.
+- Lingue diverse dall'italiano.
+- Versione giocabile su desktop o tablet.
