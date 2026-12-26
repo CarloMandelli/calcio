@@ -30,3 +30,23 @@ export const MASSA_PALLONE = 0.43
 export const DENSITA_ARIA = 1.2
 export const COEFFICIENTE_RESISTENZA = 0.25
 export const COEFFICIENTE_MAGNUS_MASSIMO = 0.3
+
+// Contatti
+export const RAGGIO_PALO = 0.06
+export type Superficie = { restituzione: number; attrito: number }
+export const TERRENO: Superficie = { restituzione: 0.6, attrito: 0.3 }
+export const PALO: Superficie = { restituzione: 0.7, attrito: 0.2 }
+/** Quota di effetto che resta dopo un rimbalzo su terreno, pali o traversa. */
+export const EFFETTO_DOPO_RIMBALZO = 0.7
+/** Sotto questa velocità verticale, in m/s, il pallone non rimbalza più sul terreno: rotola. */
+export const VELOCITA_ROTOLAMENTO = 0.3
+export const DECELERAZIONE_ROTOLAMENTO = 0.6
+
+// Passo e fine del tiro
+export const DT = 1 / 240
+/** Tempo reale massimo, in s, che un fotogramma può far avanzare. */
+export const FOTOGRAMMA_MASSIMO = 0.1
+export const DURATA_MASSIMA = 5
+export const VELOCITA_FERMO = 0.3
+/** Distanza dalla porta, in m, oltre la quale un pallone che torna indietro chiude il tiro. */
+export const DISTANZA_RITORNO = 2
