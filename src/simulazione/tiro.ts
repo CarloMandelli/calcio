@@ -1,0 +1,110 @@
+import type { Comando, Esito, Vec3 } from '../comune/tipi'
+import { interpola, modulo } from '../comune/vettori'
+import { urtaPorta, urtaTerreno } from '../fisica/contatti'
+import {
+  ALTEZZA_PORTA,
+  DISTANZA_RITORNO,
+  DT,
+  DURATA_MASSIMA,
+  FOTOGRAMMA_MASSIMO,
+  LARGHEZZA_PORTA,
+  RAGGIO_PALLONE,
+  VELOCITA_FERMO,
+} from '../fisica/costanti'
+import { lancia } from '../fisica/lancio'
+import { avanza, type Pallone } from '../fisica/pallone'
+import type { Scenario } from './scenario'
+
+export type Contatto = 'palo'
+
+export type Istantanea = {
+  /** Secondi simulati dalla partenza. */
+  tempo: number
+  pallone: Pallone
+  ultimoContatto: Contatto | null
+  esito: Esito | null
+  /** A tiro finito, dove il pallone ha superato del tutto la linea o, se non l'ha fatto, dove si trova. */
+  arrivo: Vec3 | null
+}
+
+export type Tiro = {
+  /** Avanza di `DT`; a tiro finito non fa nulla. */
+  passo(): void
+  istantanea(): Istantanea
+}
+
+export function creaTiro(s: Scenario, c: Comando): Tiro {
+  return creaTiroDaPallone(lancia(s.modalita, s.partenza, c))
+}
+
+/** Tiro con un pallone già in moto, senza passare dal comando. */
+export function creaTiroDaPallone(iniziale: Pallone): Tiro {
+  const pallone = { ...iniziale }
+  let passi = 0
+  let ultimoContatto: Contatto | null = null
+  let esito: Esito | null = null
+  let arrivo: Vec3 | null = null
+
+  function concludi(punto: Vec3, gol: boolean) {
+    arrivo = punto
+    esito = gol ? 'Gol' : ultimoContatto === 'palo' ? 'Palo' : 'Fuori'
+  }
+
+  return {
+    passo() {
+      if (esito !== null) return
+      const prima = { ...pallone }
+      avanza(pallone, DT)
+      urtaTerreno(pallone, DT)
+      if (urtaPorta(prima, pallone)) ultimoContatto = 'palo'
+      passi++
+
+      const { posizione, velocita } = pallone
+      if (posizione.z <= -RAGGIO_PALLONE) {
+        const t = (prima.posizione.z + RAGGIO_PALLONE) / (prima.posizione.z - posizione.z)
+        const punto = interpola(prima.posizione, posizione, t)
+        concludi(punto, Math.abs(punto.x) < LARGHEZZA_PORTA / 2 && punto.y < ALTEZZA_PORTA)
+        return
+      }
+      const tornaIndietro = velocita.z > 0 && posizione.z > DISTANZA_RITORNO
+      // Solo a terra: in aria un pallone quasi fermo può ancora cadere in porta.
+      const fermo = posizione.y <= RAGGIO_PALLONE && modulo(velocita) < VELOCITA_FERMO
+      if (tornaIndietro || fermo || passi * DT >= DURATA_MASSIMA) concludi({ ...posizione }, false)
+    },
+    istantanea: () => ({
+      tempo: passi * DT,
+      pallone: {
+        posizione: { ...pallone.posizione },
+        velocita: { ...pallone.velocita },
+        effetto: { ...pallone.effetto },
+      },
+      ultimoContatto,
+      esito,
+      arrivo: arrivo && { ...arrivo },
+    }),
+  }
+}
+
+/**
+ * Esegue i passi interi contenuti nel tempo reale di un fotogramma più il residuo del precedente.
+ * Restituisce il nuovo residuo, sempre minore di `DT`.
+ */
+export function avanzaFotogramma(tiro: Tiro, residuo: number, secondi: number): number {
+  let tempo = residuo + Math.min(secondi, FOTOGRAMMA_MASSIMO)
+  while (tempo >= DT) {
+    tiro.passo()
+    tempo -= DT
+  }
+  return tempo
+}
+
+export type Risultato = { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: Contatto | null }
+
+export function simulaTiro(s: Scenario, c: Comando): Risultato {
+  const tiro = creaTiro(s, c)
+  for (;;) {
+    tiro.passo()
+    const { esito, tempo, arrivo, ultimoContatto } = tiro.istantanea()
+    if (esito !== null && arrivo !== null) return { esito, tempo, arrivo, ultimoContatto }
+  }
+}
