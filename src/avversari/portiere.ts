@@ -78,8 +78,10 @@ export function estraiPortiere(casuale: Casuale): SceltePortiere {
   }
 }
 
+export type ArrivoPrevisto = { punto: Vec3; tempo: number }
+
 /** Dove e quando il pallone arriva alla linea di porta senza ostacoli o, se non ci arriva, dove si trova alla fine. */
-function prevediArrivo(iniziale: Readonly<Pallone>): { punto: Vec3; tempo: number } {
+export function prevediArrivo(iniziale: Readonly<Pallone>): ArrivoPrevisto {
   const p = { ...iniziale }
   let tempo = 0
   while (p.posizione.z > 0 && tempo < DURATA_MASSIMA) {
@@ -104,8 +106,14 @@ function zonaDi(x: number): Zona {
   return x < 0 ? 'sinistra' : 'destra'
 }
 
-export function pianificaPortiere(modalita: Modalita, scelte: SceltePortiere, pallone: Readonly<Pallone>): PianoPortiere {
-  const { punto, tempo } = prevediArrivo(pallone)
+/** `arrivo` si può passare se è già noto per lo stesso pallone: non dipende dalle scelte del portiere. */
+export function pianificaPortiere(
+  modalita: Modalita,
+  scelte: SceltePortiere,
+  pallone: Readonly<Pallone>,
+  arrivo: ArrivoPrevisto = prevediArrivo(pallone),
+): PianoPortiere {
+  const { punto, tempo } = arrivo
   const zonaGiusta = zonaDi(punto.x)
   const { tempoMinimo, tempoMassimo, massima } = LETTURA[modalita]
   const probabilita = massima * limita((tempo - tempoMinimo) / (tempoMassimo - tempoMinimo), 0, 1)
