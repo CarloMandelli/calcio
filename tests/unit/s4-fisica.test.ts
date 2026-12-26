@@ -107,3 +107,29 @@ describe('S4.5 effetto laterale', () => {
     })
   })
 })
+
+describe('Effetto verticale: segno e asse (architettura §3 e §4)', () => {
+  const casi = [-9, 0, 9].flatMap((x) =>
+    ([[0, 0.8], [0, -0.8], [0.5, 0.5], [-0.5, -0.5]] as const).map(([u, v]) => ({ x, u, v })),
+  )
+
+  it.each(casi)('ruota attorno all\'orizzontale perpendicolare al tiro (partenza x $x, u $u, v $v)', ({ x, u, v }) => {
+    const { velocita, effetto } = lancia('rigori', { ...PARTENZA_RIGORE, x }, { u, v, potenza: 0.55 })
+    const orizzontale = Math.hypot(velocita.x, velocita.z)
+    // Destra di chi guarda lungo la direzione del tiro: (cos az; 0; sin az).
+    const destra = { x: -velocita.z / orizzontale, z: velocita.x / orizzontale }
+    const attesa = (0.12 * (-v / 0.8) * 21) / 0.11
+    expect(effetto.x).toBeCloseTo(attesa * destra.x, 9)
+    expect(effetto.z).toBeCloseTo(attesa * destra.z, 9)
+  })
+
+  it.each(POTENZE)('colpendo in alto il pallone scende di più, in basso di meno (potenza %f)', (potenza) => {
+    const guadagno = (v: number) => {
+      const quota = (effetto: boolean) =>
+        volaFinoAllaLinea(lancia('rigori', PARTENZA_RIGORE, { u: 0, v, potenza }, { effetto })).arrivo.posizione.y
+      return quota(true) - quota(false)
+    }
+    expect(guadagno(0.8)).toBeLessThan(-0.05)
+    expect(guadagno(-0.8)).toBeGreaterThan(0.05)
+  })
+})
