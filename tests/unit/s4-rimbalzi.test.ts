@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Vec3 } from '../../src/comune/tipi'
 import { COEFFICIENTE_RESISTENZA, PARTENZA_RIGORE } from '../../src/fisica/costanti'
-import { urtaPorta, urtaTerreno } from '../../src/fisica/contatti'
+import { urtaPorta, urtaPortiere, urtaTerreno } from '../../src/fisica/contatti'
 import { lancia } from '../../src/fisica/lancio'
 import type { Pallone } from '../../src/fisica/pallone'
 import { creaScenario } from '../../src/simulazione/scenario'
@@ -34,12 +34,16 @@ describe('S4.7 rimbalzi', () => {
   it('l\'energia non aumenta in nessun passo di nessun tiro della griglia', () => {
     let terreno = 0
     let pali = 0
-    for (const c of comandiGriglia()) {
-      const visto = osserva(creaTiro(SCENARIO, c))
-      expect(visto.aumento, JSON.stringify(c)).toBeLessThanOrEqual(1e-9)
-      terreno += visto.terreno
-      if (visto.finale.ultimoContatto === 'palo') pali++
-    }
+    let portieri = 0
+    for (const portiere of [true, false])
+      for (const c of comandiGriglia()) {
+        const visto = osserva(creaTiro(SCENARIO, c, { portiere }))
+        expect(visto.aumento, JSON.stringify(c)).toBeLessThanOrEqual(1e-9)
+        terreno += visto.terreno
+        if (visto.finale.ultimoContatto === 'palo') pali++
+        if (visto.finale.ultimoContatto === 'portiere') portieri++
+      }
+    expect(portieri).toBeGreaterThan(0)
     expect(terreno).toBeGreaterThan(0)
     expect(pali).toBeGreaterThan(0)
   })
@@ -132,6 +136,30 @@ describe('Coefficienti dell\'architettura §4', () => {
     expect(p.velocita.y).toBeCloseTo(1.6, 9)
     expect(p.effetto.y).toBeCloseTo(7, 9)
     expect(p.posizione.z).toBeCloseTo(0.17, 9)
+  })
+})
+
+describe('Portiere, coefficienti dell\'architettura §4', () => {
+  const corpo = { da: { x: 0, y: 0.15, z: 0 }, a: { x: 0, y: 1.9, z: 0 }, raggio: 0.2 }
+
+  it('restituzione 0,30, velocità tangente × 0,2, effetto azzerato', () => {
+    const prima = { posizione: { x: 0, y: 1, z: 0.35 }, velocita: { x: 0, y: 5, z: -10 }, effetto: { x: 1, y: 10, z: 2 } }
+    const p = { ...prima, posizione: { x: 0, y: 1.02, z: 0.3 } }
+    expect(urtaPortiere(prima, p, corpo)).toBe(true)
+    expect(p.velocita.z).toBeCloseTo(3, 9)
+    expect(p.velocita.y).toBeCloseTo(1, 9)
+    expect(p.effetto).toEqual(FERMO)
+    expect(p.posizione.z).toBeCloseTo(0.31, 9)
+  })
+
+  it('un pallone raggiunto dal portiere mentre si allontana è toccato, ma non accelera né sale', () => {
+    const prima = { posizione: { x: 0.1, y: 1, z: -0.05 }, velocita: { x: 0, y: 0, z: -4 }, effetto: FERMO }
+    const p = { ...prima, posizione: { x: 0.1, y: 1, z: -0.07 } }
+    expect(urtaPortiere(prima, p, corpo)).toBe(true)
+    expect(p.velocita).toEqual(prima.velocita)
+    expect(p.posizione.y).toBe(1)
+    expect(Math.hypot(p.posizione.x, p.posizione.z)).toBeCloseTo(0.31, 9)
+    expect(p.posizione.z).toBeLessThan(0)
   })
 })
 

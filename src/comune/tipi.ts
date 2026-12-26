@@ -5,4 +5,4 @@ export type Modalita = 'rigori'
 /** Punto di impatto in frazioni del raggio (u a destra, v in alto) e potenza 0-1. */
 export type Comando = { u: number; v: number; potenza: number }
 
-export type Esito = 'Gol' | 'Palo' | 'Fuori'
+export type Esito = 'Gol' | 'Parata' | 'Palo' | 'Fuori'
