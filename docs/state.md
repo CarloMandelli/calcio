@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #8 (sviluppatore), branch card/8
+Card corrente: #8 (tester), PR #25, branch card/8; in parallelo designer (design.md: braccia nel tuffo, fine del tiro, testi) e architetto (architettura.md: pallone appoggiato al portiere)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #1-#17 in ordine di numero; il prototipo finisce con la #11, la #5 si lavora subito dopo la #4
