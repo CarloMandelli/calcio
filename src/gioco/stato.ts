@@ -1,6 +1,7 @@
 import { mescola } from '../comune/casuale'
 import type { Comando, Esito, Modalita } from '../comune/tipi'
 import { creaScenario, type Scenario } from '../simulazione/scenario'
+import { siAnnulla } from './potenza'
 
 export type Fase = 'mira' | 'carica' | 'volo' | 'esito'
 
@@ -17,12 +18,19 @@ export type StatoGioco = {
   scenario: Scenario
 }
 
-export type EventoGioco = {
+export type EventoGioco =
   /** Scelta del punto di impatto, già riportato entro la zona valida. */
-  tipo: 'punto'
-  u: number
-  v: number
-}
+  | { tipo: 'punto'; u: number; v: number }
+  /** "Tira" premuto. */
+  | { tipo: 'premi' }
+  /** La potenza raggiunta mentre "Tira" è premuto. */
+  | { tipo: 'potenza'; potenza: number }
+  /** "Tira" rilasciato, con il dito sul pulsante oppure no. */
+  | { tipo: 'rilascia'; potenza: number; dentro: boolean }
+  /** La pressione è finita senza un rilascio. */
+  | { tipo: 'interrompi' }
+  /** Il tiro è finito. */
+  | { tipo: 'concludi'; esito: Esito }
 
 /** Prototipo (D15): si parte da un rigore pronto da tirare. */
 export function statoIniziale(seedSerie: number): StatoGioco {
@@ -40,6 +48,26 @@ export function statoIniziale(seedSerie: number): StatoGioco {
 }
 
 export function riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco {
-  if (stato.fase !== 'mira') return stato
-  return { ...stato, comando: { ...stato.comando, u: evento.u, v: evento.v } }
+  switch (evento.tipo) {
+    case 'punto':
+      if (stato.fase !== 'mira') return stato
+      return { ...stato, comando: { ...stato.comando, u: evento.u, v: evento.v } }
+    case 'premi':
+      return stato.fase === 'mira' ? conPotenza(stato, 'carica', 0) : stato
+    case 'potenza':
+      return stato.fase === 'carica' ? conPotenza(stato, 'carica', evento.potenza) : stato
+    case 'rilascia':
+      if (stato.fase !== 'carica') return stato
+      return evento.dentro && !siAnnulla(evento.potenza)
+        ? conPotenza(stato, 'volo', evento.potenza)
+        : conPotenza(stato, 'mira', 0)
+    case 'interrompi':
+      return stato.fase === 'carica' ? conPotenza(stato, 'mira', 0) : stato
+    case 'concludi':
+      return stato.fase === 'volo' ? { ...stato, fase: 'esito', esito: evento.esito } : stato
+  }
+}
+
+function conPotenza(stato: StatoGioco, fase: Fase, potenza: number): StatoGioco {
+  return { ...stato, fase, comando: { ...stato.comando, potenza } }
 }

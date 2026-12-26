@@ -61,8 +61,10 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   if (!ctx || larghezza === 0 || altezza === 0) return
 
   const densita = Math.min(window.devicePixelRatio, DENSITA_MASSIMA)
-  canvas.width = Math.round(larghezza * densita)
-  canvas.height = Math.round(altezza * densita)
+  const pixel = { width: Math.round(larghezza * densita), height: Math.round(altezza * densita) }
+  // Assegnare la misura ricrea il canvas: durante il volo accadrebbe a ogni fotogramma.
+  if (canvas.width !== pixel.width) canvas.width = pixel.width
+  if (canvas.height !== pixel.height) canvas.height = pixel.height
   ctx.setTransform(canvas.width / larghezza, 0, 0, canvas.height / altezza, 0, 0)
 
   const p = creaProiezione(vista.modalita, vista.partenza, larghezza, altezza)

@@ -39,9 +39,11 @@ test('D15 la pagina apre un rigore in fase mira, senza scelta', async ({ page })
   await expect(page.locator('#barra')).toHaveText('Rigore')
   await expect(page.getByRole('heading', { level: 1, name: 'Rigori', exact: true })).toHaveCount(1)
   await expect(page.getByRole('img', { name: 'Porta con portiere', exact: true })).toBeVisible()
-  await expect(page.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('button')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Tira', exact: true })).toBeEnabled()
   await expect(page.locator('#pannello').getByRole('img')).toHaveCount(1)
-  await expect(page.locator('#pannello')).toHaveText('Tocca il pallone')
+  await expect(page.locator('#pannello p')).toHaveText(['Tocca il pallone', 'Potenza'])
+  await expect(page.locator('#tira')).toHaveText('TiraTieni premuto')
 })
 
 test('lo stesso seed prepara lo stesso tiro', async ({ page }) => {

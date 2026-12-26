@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { riduci, statoIniziale, type EventoGioco, type Fase, type StatoGioco } from '../../src/gioco/stato'
+
+const mira = riduci(statoIniziale(42), { tipo: 'punto', u: 0.3, v: -0.4 })
+const inFase = (fase: Fase, potenza = 0): StatoGioco => ({ ...mira, fase, comando: { ...mira.comando, potenza } })
+
+const EVENTI: EventoGioco[] = [
+  { tipo: 'punto', u: -0.5, v: 0.1 },
+  { tipo: 'premi' },
+  { tipo: 'potenza', potenza: 0.9 },
+  { tipo: 'rilascia', potenza: 0.9, dentro: true },
+  { tipo: 'rilascia', potenza: 0.9, dentro: false },
+  { tipo: 'interrompi' },
+  { tipo: 'concludi', esito: 'Gol' },
+]
+
+describe('S3 fasi del tiro', () => {
+  it('premendo "Tira" si passa alla carica, che segue la potenza', () => {
+    const carica = riduci(mira, { tipo: 'premi' })
+    expect(carica).toEqual(inFase('carica'))
+    expect(riduci(carica, { tipo: 'potenza', potenza: 0.7 })).toEqual(inFase('carica', 0.7))
+  })
+
+  it('S3.2 al rilascio parte il tiro con la potenza del rilascio, non con l\'ultima mostrata', () => {
+    expect(riduci(inFase('carica', 0.63), { tipo: 'rilascia', potenza: 0.64, dentro: true })).toEqual(inFase('volo', 0.64))
+    expect(riduci(inFase('carica', 0.09), { tipo: 'rilascia', potenza: 0.1, dentro: true })).toEqual(inFase('volo', 0.1))
+  })
+
+  it.each<[string, EventoGioco]>([
+    ['sotto il 10%', { tipo: 'rilascia', potenza: 0.0999, dentro: true }],
+    ['con il dito fuori', { tipo: 'rilascia', potenza: 0.9, dentro: false }],
+    ['per interruzione', { tipo: 'interrompi' }],
+  ])('S3.3 S2.3 annullo %s: si torna a mirare lo stesso tiro con lo stesso punto', (_, evento) => {
+    const annullato = riduci(inFase('carica', 0.5), evento)
+    expect(annullato).toEqual(mira)
+    expect(annullato.scenario).toBe(mira.scenario)
+    expect(riduci(annullato, { tipo: 'punto', u: 0.1, v: 0.2 }).comando).toEqual({ u: 0.1, v: 0.2, potenza: 0 })
+  })
+
+  it('il tiro finisce con il suo esito e conserva punto, potenza e numero', () => {
+    expect(riduci(inFase('volo', 0.64), { tipo: 'concludi', esito: 'Parata' })).toEqual({ ...inFase('esito', 0.64), esito: 'Parata' })
+  })
+
+  it.each<[Fase, EventoGioco['tipo'][]]>([
+    ['mira', ['punto', 'premi']],
+    ['carica', ['potenza', 'rilascia', 'interrompi']],
+    ['volo', ['concludi']],
+    ['esito', []],
+  ])('S3.4 in fase %s hanno effetto solo %j', (fase, ammessi) => {
+    const stato = inFase(fase, 0.5)
+    for (const evento of EVENTI) {
+      const cambia = riduci(stato, evento) !== stato
+      expect(cambia, JSON.stringify(evento)).toBe(ammessi.includes(evento.tipo))
+    }
+  })
+})

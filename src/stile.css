@@ -7,6 +7,11 @@
   --limite: #566b80;
   --segno: #d6002a;
   --contorno: #14202e;
+  --riquadro: #1b2e42;
+  --bordo-tenue: #7f95ab;
+  --accento: #ffc53d;
+  --accento-premuto: #ffe08a;
+  --potenza-bassa: #afc1d4;
 }
 
 * {
@@ -93,14 +98,19 @@ h1 {
 }
 
 #pannello {
+  display: grid;
+  grid-template-columns: var(--lato-pallone) minmax(0, 1fr);
+  column-gap: 16px;
   padding: 12px var(--margine-destro) calc(16px + env(safe-area-inset-bottom)) var(--margine-sinistro);
 }
 
-#colonna-pallone {
-  width: var(--lato-pallone);
+#colonna-tira {
+  display: flex;
+  flex-direction: column;
 }
 
-#effetto {
+#effetto,
+#riga-potenza {
   height: 20px;
   margin: 0 0 8px;
   font-size: 14px;
@@ -196,6 +206,128 @@ h1 {
   height: 100%;
   border: solid #ffffff;
   border-width: 0 1px;
+}
+
+#riga-potenza {
+  font-variant-numeric: tabular-nums;
+}
+
+#potenza {
+  position: relative;
+  flex: none;
+  height: 24px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--bordo-tenue);
+  border-radius: 6px;
+  background: var(--riquadro);
+}
+
+/* Zona di annullo: il primo 10%, a righe. */
+#potenza::before {
+  position: absolute;
+  inset: 0 90% 0 0;
+  background: repeating-linear-gradient(135deg, var(--bordo-tenue) 0 2px, transparent 2px 5px);
+  content: '';
+}
+
+#potenza .riempimento {
+  position: absolute;
+  inset: 0;
+  background: var(--accento);
+  transform: scaleX(var(--potenza));
+  transform-origin: left;
+}
+
+#potenza.annulla .riempimento {
+  background: var(--potenza-bassa);
+}
+
+#potenza .tacca-annullo,
+#potenza .tacca-meta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+#potenza .tacca-annullo {
+  left: 10%;
+  width: 2px;
+  background: #ffffff;
+}
+
+#potenza .tacca-meta {
+  left: 50%;
+  width: 1px;
+  background: var(--bordo-tenue);
+}
+
+/* Il rettangolo decide l'annullo: non cambia mai e non ha angoli arrotondati, che non sentirebbero il tocco. */
+#tira {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fondo);
+  font: inherit;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#tira:focus-visible {
+  outline: none;
+}
+
+#tira:focus-visible .faccia {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+#tira .faccia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 4px;
+  border-radius: 16px;
+  background: var(--accento);
+  pointer-events: none;
+}
+
+#tira .scritta {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+#tira .aiuto {
+  font-size: 14px;
+  text-align: center;
+}
+
+#tira.in-carica .faccia {
+  border: 4px solid #ffffff;
+  background: var(--accento-premuto);
+}
+
+#tira.dito-fuori .faccia {
+  border: 3px dashed var(--accento);
+  background: var(--fondo);
+  color: var(--testo);
+}
+
+#tira:disabled .faccia {
+  border: 1px solid var(--bordo-tenue);
+  background: var(--riquadro);
+  color: var(--testo-secondario);
 }
 
 /* Copia sopra il dito: pallone da 72 px in un riquadro tondo, 8 px sopra il pannello. */
