@@ -4,7 +4,7 @@ import { simulaTiro } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
 
 describe('S5.5 angoli della porta senza portiere', () => {
-  const risultati = comandiGriglia().map((c) => simulaTiro(creaScenario('rigori', 1), c))
+  const risultati = comandiGriglia().map((c) => simulaTiro(creaScenario('rigori', 1), c, { portiere: false }))
 
   // Porta 7,32 × 2,44 m: riquadri di 1 × 1 m.
   it.each([

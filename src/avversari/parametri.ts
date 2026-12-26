@@ -1,0 +1,45 @@
+import type { Modalita } from '../comune/tipi'
+
+// Portiere: lunghezze in m, tempi in s
+
+/** Altezza del centro del corpo da fermo. */
+export const ALTEZZA_CENTRO = 0.95
+/** Oltre questa distanza dal centro della porta il pallone va in una zona laterale. */
+export const LIMITE_ZONA_CENTRALE = 1
+
+/** La probabilità di leggere la zona sale da 0 a `massima` tra i due tempi di volo. */
+export const LETTURA: Record<Modalita, { tempoMinimo: number; tempoMassimo: number; massima: number }> = {
+  rigori: { tempoMinimo: 0.42, tempoMassimo: 0.72, massima: 0.55 },
+}
+
+/** Deviazione standard dell'errore di mira, per asse. */
+export const ERRORE_MIRA = 0.15
+export const BERSAGLIO_X_MASSIMO = 3.8
+export const BERSAGLIO_Y_MINIMO = 0.15
+export const BERSAGLIO_Y_MASSIMO = 2.5
+/** Dove si tuffa quando sceglie il lato sbagliato. */
+export const BERSAGLIO_LATO_SBAGLIATO = { x: 2, y: 0.9 }
+
+export const RITARDO_MINIMO = 0.05
+export const RITARDO_MASSIMO = 0.15
+export const ACCELERAZIONE_PORTIERE = 40
+export const VELOCITA_PORTIERE = 6
+/** Tempo per passare dalla posizione in piedi a quella finale. */
+export const DURATA_POSA = 0.2
+
+// Capsula in piedi e nel tuffo laterale: distanze dal centro lungo il corpo
+export const RAGGIO_CORPO = 0.2
+export const CORPO_DIETRO = 0.8
+export const CORPO_DAVANTI = 0.95
+export const CORPO_DAVANTI_TESO = 1.4
+/** Il centro si ferma a questa distanza dal bersaglio: lo raggiungono le mani. */
+export const DISTANZA_DAL_BERSAGLIO = 1.26
+/** Con un bersaglio già a portata di mani il centro si sposta comunque, come chiede S5.2. */
+export const SPOSTAMENTO_MINIMO = 0.3
+export const ALTEZZA_MINIMA_CENTRO = 0.2
+export const ALTEZZA_MINIMA_ESTREMI = 0.15
+
+// Capsula verticale di chi resta al centro, a braccia alzate
+export const RAGGIO_AL_CENTRO = 0.3
+export const BASE_AL_CENTRO = 0.1
+export const CIMA_AL_CENTRO = 2.3

@@ -77,6 +77,36 @@ describe('S4.7 e S7.1 due contatti ravvicinati', () => {
       expect(controlla(tiro, `quota ${quota}`).esito).toBe('Palo')
     }
   })
+
+  it('terreno e palo nello stesso passo: il pallone conserva la risalita dal terreno', () => {
+    for (const quota of [0.111, 0.115, 0.12, 0.13]) {
+      const tiro = creaTiroDaPallone({
+        posizione: { x: 3.72, y: quota, z: 0.175 },
+        velocita: { x: 0, y: -8, z: -6 },
+        effetto: { x: 0, y: 0, z: 0 },
+      })
+      let cima = 0
+      tiro.passo()
+      expect(tiro.istantanea().ultimoContatto).toBe('palo')
+      for (let i = 0; i < 120; i++) {
+        tiro.passo()
+        cima = Math.max(cima, tiro.istantanea().pallone.posizione.y)
+      }
+      // Riparte a 4,8 m/s; l'attrito del palo ne toglie al massimo 0,2 · 1,7 · 6 = 2: restano almeno 2,8 m/s, cioè 0,4 m.
+      expect(cima, `quota ${quota}`).toBeGreaterThan(0.11 + 0.35)
+    }
+  })
+
+  it('un pallone fermato dall\'attrito del terreno contro il palo non ci entra', () => {
+    controlla(
+      creaTiroDaPallone({
+        posizione: { x: 3.613, y: 0.614, z: 0.303 },
+        velocita: { x: 2.916, y: -18.883, z: -5.492 },
+        effetto: { x: -35.6, y: -1.3, z: -23.7 },
+      }),
+      'attrito',
+    )
+  })
 })
 
 describe('S7.1, S7.2 e S7.3 fuori dalla griglia', () => {
@@ -84,13 +114,19 @@ describe('S7.1, S7.2 e S7.3 fuori dalla griglia', () => {
     const tra = casuale(11)
     const scenario = creaScenario('rigori', 1)
     let golDopoPalo = 0
+    let parate = 0
     for (let i = 0; i < 4000; i++) {
       const comando = { ...puntoValido(tra(-0.8, 0.8), tra(-0.8, 0.8)), potenza: tra(0.1, 1) }
-      const { esito, ultimoContatto, tempo } = controlla(creaTiro(scenario, comando), JSON.stringify(comando))
-      if (esito !== 'Gol') expect(esito).toBe(ultimoContatto === 'palo' ? 'Palo' : 'Fuori')
+      const { esito, ultimoContatto, tempo } = controlla(
+        creaTiro(scenario, comando, { portiere: i % 2 === 0 }),
+        JSON.stringify(comando),
+      )
+      if (esito === 'Parata') parate++
+      if (esito !== 'Gol') expect(ultimoContatto).toBe({ Parata: 'portiere', Palo: 'palo', Fuori: null }[esito!])
       else if (ultimoContatto === 'palo') golDopoPalo++
       expect(tempo).toBeLessThanOrEqual(6)
     }
     expect(golDopoPalo).toBeGreaterThan(0)
+    expect(parate).toBeGreaterThan(0)
   })
 })

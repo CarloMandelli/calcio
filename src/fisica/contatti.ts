@@ -6,6 +6,7 @@ import {
   EFFETTO_DOPO_RIMBALZO,
   LARGHEZZA_PORTA,
   PALO,
+  PORTIERE,
   RAGGIO_PALLONE,
   RAGGIO_PALO,
   TERRENO,
@@ -15,7 +16,7 @@ import {
 import type { Pallone } from './pallone'
 
 /** Segmento con raggio. */
-type Capsula = { da: Vec3; a: Vec3; raggio: number }
+export type Capsula = { da: Vec3; a: Vec3; raggio: number }
 
 // Le misure della porta sono interne: gli assi stanno un raggio più in fuori.
 const ASSE_X = LARGHEZZA_PORTA / 2 + RAGGIO_PALO
@@ -89,27 +90,92 @@ export function urtaTerreno(p: Pallone, dt: number): void {
   p.velocita = { x: x * resta, y: 0, z: z * resta }
 }
 
+/** Primo tocco di pali o traversa sul tratto `da`-`a`. */
+function primoToccoPorta(da: Vec3, a: Vec3): { t: number; capsula: Capsula } | null {
+  let primo: { t: number; capsula: Capsula } | null = null
+  for (const capsula of PORTA) {
+    const t = istanteContatto(da, a, capsula)
+    if (t !== null && (primo === null || t < primo.t)) primo = { t, capsula }
+  }
+  return primo
+}
+
+/** Velocità alla frazione `t` del passo che ha portato il pallone da `prima` a `p`. */
+function velocitaAlTocco(prima: Readonly<Pallone>, p: Readonly<Pallone>, t: number): Vec3 {
+  // Un rimbalzo sul terreno inverte la velocità di colpo: una media tra prima e dopo perderebbe la risalita.
+  const rimbalzato = p.posizione.y <= RAGGIO_PALLONE && prima.velocita.y < 0 && p.velocita.y >= 0
+  return rimbalzato ? p.velocita : interpola(prima.velocita, p.velocita, t)
+}
+
+function versoreDallAsse(posizione: Vec3, c: Capsula): Vec3 {
+  const distacco = distaccoDallAsse(posizione, c)
+  return sommaScalata({ x: 0, y: 0, z: 0 }, distacco, 1 / modulo(distacco))
+}
+
+/**
+ * Porta fuori dal portiere un pallone che gli è finito dentro perché il portiere si è mosso.
+ * La spinta è solo lungo z: portiere e pali stanno nel piano della porta, quindi così il pallone
+ * non finisce in un palo o nel terreno e non guadagna quota, cioè energia.
+ */
+function separaDalPortiere(posizione: Vec3, c: Capsula): Vec3 {
+  const { x, y, z } = distaccoDallAsse(posizione, c)
+  const nelPiano = Math.hypot(x, y)
+  const soglia = RAGGIO_PALLONE + c.raggio
+  if (Math.hypot(nelPiano, z) >= soglia) return posizione
+  const distanza = Math.sqrt(soglia ** 2 - nelPiano ** 2)
+  return { ...posizione, z: c.da.z + (z < 0 ? -distanza : distanza) }
+}
+
+/**
+ * Tocco del portiere, considerato fermo nella posizione di fine passo.
+ * Se nello stesso passo il pallone tocca prima un palo non fa nulla: tocca a `urtaPorta`.
+ */
+export function urtaPortiere(prima: Readonly<Pallone>, p: Pallone, capsula: Capsula): boolean {
+  const t = istanteContatto(prima.posizione, p.posizione, capsula)
+  if (t === null) return false
+  const palo = primoToccoPorta(prima.posizione, p.posizione)
+  if (palo !== null && palo.t < t) return false
+
+  const alTocco = interpola(prima.posizione, p.posizione, t)
+  const posizione = separaDalPortiere(alTocco, capsula)
+  const velocita = velocitaAlTocco(prima, p, t)
+  const normale = versoreDallAsse(posizione, capsula)
+  const vn = prodottoScalare(velocita, normale)
+  if (vn >= 0) {
+    // Il pallone si allontana già: conta come tocco solo se è il portiere ad averlo raggiunto.
+    if (posizione === alTocco || palo !== null) return false
+    p.posizione = separaDalPortiere(p.posizione, capsula)
+    return true
+  }
+
+  const tangente = sommaScalata(velocita, normale, -vn)
+  p.posizione = posizione
+  p.velocita = sommaScalata(
+    sommaScalata({ x: 0, y: 0, z: 0 }, tangente, PORTIERE.tangenteResidua),
+    normale,
+    -PORTIERE.restituzione * vn,
+  )
+  p.effetto = { x: 0, y: 0, z: 0 }
+  return true
+}
+
 /**
  * Rimbalzo su pali e traversa nel passo che ha portato il pallone da `prima` a `p`.
  * Riporta il pallone all'istante del tocco invece di spingerlo fuori dal palo: a 30 m/s un passo
  * è lungo 12,5 cm, quindi un tocco di striscio sfuggirebbe e la spinta aggiungerebbe energia.
  */
 export function urtaPorta(prima: Readonly<Pallone>, p: Pallone): boolean {
-  let primo: { t: number; capsula: Capsula } | null = null
-  for (const capsula of PORTA) {
-    const t = istanteContatto(prima.posizione, p.posizione, capsula)
-    if (t !== null && (primo === null || t < primo.t)) primo = { t, capsula }
-  }
+  const primo = primoToccoPorta(prima.posizione, p.posizione)
   if (primo === null) return false
 
   const posizione = interpola(prima.posizione, p.posizione, primo.t)
-  const velocita = interpola(prima.velocita, p.velocita, primo.t)
-  const distacco = distaccoDallAsse(posizione, primo.capsula)
-  const normale = sommaScalata({ x: 0, y: 0, z: 0 }, distacco, 1 / modulo(distacco))
-  if (prodottoScalare(velocita, normale) >= 0) return false
+  const velocita = velocitaAlTocco(prima, p, primo.t)
+  const normale = versoreDallAsse(posizione, primo.capsula)
+  if (prodottoScalare(sommaScalata(p.posizione, prima.posizione, -1), normale) >= 0) return false
 
   p.posizione = posizione
   p.velocita = velocita
-  rimbalza(p, normale, PALO)
+  // L'attrito di un rimbalzo a terra nello stesso passo può aver già fermato il pallone contro il palo.
+  if (prodottoScalare(velocita, normale) < 0) rimbalza(p, normale, PALO)
   return true
 }

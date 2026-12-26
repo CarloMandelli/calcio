@@ -36,6 +36,8 @@ export const RAGGIO_PALO = 0.06
 export type Superficie = { restituzione: number; attrito: number }
 export const TERRENO: Superficie = { restituzione: 0.6, attrito: 0.3 }
 export const PALO: Superficie = { restituzione: 0.7, attrito: 0.2 }
+/** Avversari: al posto dell'attrito resta una quota fissa della velocità tangente. */
+export const PORTIERE = { restituzione: 0.3, tangenteResidua: 0.2 }
 /** Quota di effetto che resta dopo un rimbalzo su terreno, pali o traversa. */
 export const EFFETTO_DOPO_RIMBALZO = 0.7
 /** Sotto questa velocità verticale, in m/s, il pallone non rimbalza più sul terreno: rotola. */

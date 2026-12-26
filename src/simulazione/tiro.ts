@@ -1,6 +1,7 @@
+import { pianificaPortiere, portiereAl, type PianoPortiere, type Portiere } from '../avversari/portiere'
 import type { Comando, Esito, Vec3 } from '../comune/tipi'
 import { interpola, modulo } from '../comune/vettori'
-import { urtaPorta, urtaTerreno } from '../fisica/contatti'
+import { urtaPorta, urtaPortiere, urtaTerreno } from '../fisica/contatti'
 import {
   ALTEZZA_PORTA,
   DISTANZA_RITORNO,
@@ -15,12 +16,16 @@ import { lancia } from '../fisica/lancio'
 import { avanza, type Pallone } from '../fisica/pallone'
 import type { Scenario } from './scenario'
 
-export type Contatto = 'palo'
+export type Contatto = 'portiere' | 'palo'
+
+const ESITO_CONTATTO: Record<Contatto, Esito> = { portiere: 'Parata', palo: 'Palo' }
 
 export type Istantanea = {
   /** Secondi simulati dalla partenza. */
   tempo: number
   pallone: Pallone
+  /** null se il tiro è a porta vuota. */
+  portiere: Portiere | null
   ultimoContatto: Contatto | null
   esito: Esito | null
   /** A tiro finito, dove il pallone ha superato del tutto la linea o, se non l'ha fatto, dove si trova. */
@@ -33,12 +38,15 @@ export type Tiro = {
   istantanea(): Istantanea
 }
 
-export function creaTiro(s: Scenario, c: Comando): Tiro {
-  return creaTiroDaPallone(lancia(s.modalita, s.partenza, c))
+export type OpzioniTiro = { portiere: boolean }
+
+export function creaTiro(s: Scenario, c: Comando, opzioni: OpzioniTiro = { portiere: true }): Tiro {
+  const pallone = lancia(s.modalita, s.partenza, c)
+  return creaTiroDaPallone(pallone, opzioni.portiere ? pianificaPortiere(s.modalita, s.portiere, pallone) : null)
 }
 
 /** Tiro con un pallone già in moto, senza passare dal comando. */
-export function creaTiroDaPallone(iniziale: Pallone): Tiro {
+export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null = null): Tiro {
   const pallone = { ...iniziale }
   let passi = 0
   let ultimoContatto: Contatto | null = null
@@ -47,7 +55,7 @@ export function creaTiroDaPallone(iniziale: Pallone): Tiro {
 
   function concludi(punto: Vec3, gol: boolean) {
     arrivo = punto
-    esito = gol ? 'Gol' : ultimoContatto === 'palo' ? 'Palo' : 'Fuori'
+    esito = gol ? 'Gol' : ultimoContatto === null ? 'Fuori' : ESITO_CONTATTO[ultimoContatto]
   }
 
   return {
@@ -56,8 +64,9 @@ export function creaTiroDaPallone(iniziale: Pallone): Tiro {
       const prima = { ...pallone }
       avanza(pallone, DT)
       urtaTerreno(pallone, DT)
-      if (urtaPorta(prima, pallone)) ultimoContatto = 'palo'
       passi++
+      if (piano !== null && urtaPortiere(prima, pallone, portiereAl(piano, passi * DT).capsula)) ultimoContatto = 'portiere'
+      else if (urtaPorta(prima, pallone)) ultimoContatto = 'palo'
 
       const { posizione, velocita } = pallone
       if (posizione.z <= -RAGGIO_PALLONE) {
@@ -78,6 +87,7 @@ export function creaTiroDaPallone(iniziale: Pallone): Tiro {
         velocita: { ...pallone.velocita },
         effetto: { ...pallone.effetto },
       },
+      portiere: piano && portiereAl(piano, passi * DT),
       ultimoContatto,
       esito,
       arrivo: arrivo && { ...arrivo },
@@ -100,8 +110,8 @@ export function avanzaFotogramma(tiro: Tiro, residuo: number, secondi: number): 
 
 export type Risultato = { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: Contatto | null }
 
-export function simulaTiro(s: Scenario, c: Comando): Risultato {
-  const tiro = creaTiro(s, c)
+export function simulaTiro(s: Scenario, c: Comando, opzioni?: OpzioniTiro): Risultato {
+  const tiro = creaTiro(s, c, opzioni)
   for (;;) {
     tiro.passo()
     const { esito, tempo, arrivo, ultimoContatto } = tiro.istantanea()
