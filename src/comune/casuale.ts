@@ -19,3 +19,17 @@ export function creaCasuale(seed: number): Casuale {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+const SEED_MASSIMO = 4294967295
+
+/** Seed del tiro numero `indice` (da 0) di una serie. */
+export function mescola(seedSerie: number, indice: number): number {
+  return rimescola((rimescola(seedSerie) + indice) >>> 0)
+}
+
+/** Legge un seed scritto come intero tra 0 e 4294967295; null se manca o non è valido. */
+export function leggiSeed(testo: string | null): number | null {
+  if (testo === null || !/^\d+$/.test(testo)) return null
+  const seed = Number(testo)
+  return seed <= SEED_MASSIMO ? seed : null
+}

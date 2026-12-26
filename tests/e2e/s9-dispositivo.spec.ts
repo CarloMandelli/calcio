@@ -8,7 +8,7 @@ function schermo(width: number, height: number) {
 
 async function verificaAvvio(page: Page) {
   await page.goto('./')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Punizioni e rigori')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rigori')
   await expect(page.locator('#gioco')).toBeVisible()
   await expect(page.getByText('Apri il gioco dal telefono')).toHaveCount(0)
 }

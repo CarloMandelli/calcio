@@ -1,6 +1,7 @@
 import {
   pianificaPortiere,
   portiereAl,
+  portiereFermo,
   prevediArrivo,
   type ArrivoPrevisto,
   type PianoPortiere,
@@ -49,6 +50,19 @@ export type OpzioniTiro = {
   portiere: boolean
   /** Risultato di `prevediArrivoTiro` per la stessa partenza e lo stesso comando, per non ricalcolarlo a ogni seed. */
   arrivoPrevisto?: ArrivoPrevisto
+}
+
+/** Pallone e portiere fermi, prima del tiro. */
+export function istantaneaIniziale(s: Scenario): Istantanea {
+  const fermo = { x: 0, y: 0, z: 0 }
+  return {
+    tempo: 0,
+    pallone: { posizione: { ...s.partenza }, velocita: { ...fermo }, effetto: { ...fermo } },
+    portiere: portiereFermo(s.portiere),
+    ultimoContatto: null,
+    esito: null,
+    arrivo: null,
+  }
 }
 
 /** Arrivo senza ostacoli: dipende da modalità, partenza e comando, non dal seed. */
