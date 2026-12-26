@@ -172,6 +172,85 @@ test('S3.3 uscendo il pulsante avvisa, la carica continua e rientrando si può t
   await attesoVolo(page, 75)
 })
 
+for (const [width, height] of [[320, 568], [360, 640], [390, 844], [430, 932]] as const) {
+  test.describe(`${width} × ${height}`, () => {
+    test.use({ viewport: { width, height }, screen: { width, height } })
+
+    test('S3.3 con il dito fuori l\'avviso sta su due righe, gli altri su una, senza toccare il bordo', async ({ page }) => {
+      await apriFermo(page)
+      const fermo = await rettangolo(page, '#tira')
+      /** Righe dell'avviso come sono disegnate e il loro spazio minimo dal bordo, in px. */
+      const avviso = () =>
+        page.locator('#tira').evaluate((e) => {
+          const testo = e.querySelector('.aiuto')!.firstChild as Text
+          const righe = new Map<number, string>()
+          const faccia = e.querySelector('.faccia')!
+          const f = faccia.getBoundingClientRect()
+          const bordo = parseFloat(getComputedStyle(faccia).borderLeftWidth)
+          let spazio = Infinity
+          const intervallo = document.createRange()
+          for (let i = 0; i < testo.length; i++) {
+            intervallo.setStart(testo, i)
+            intervallo.setEnd(testo, i + 1)
+            const r = intervallo.getBoundingClientRect()
+            if (r.width === 0) continue
+            righe.set(Math.round(r.top), (righe.get(Math.round(r.top)) ?? '') + testo.data[i])
+            spazio = Math.min(spazio, r.left - f.left - bordo, f.right - bordo - r.right, f.bottom - bordo - r.bottom)
+          }
+          return { righe: [...righe.values()], spazio }
+        })
+      const controlla = async (...righe: string[]) => {
+        const letto = await avviso()
+        expect(letto.righe.map((r) => r.trim())).toEqual(righe)
+        expect(letto.spazio, righe.join(' ')).toBeGreaterThanOrEqual(1)
+        expect(await rettangolo(page, '#tira')).toEqual(fermo)
+      }
+      await controlla('Tieni premuto')
+      const { d, dentro } = await suTira(page)
+      await d.appoggia(dentro)
+      await controlla('Rilascia per tirare')
+      await page.clock.runFor(600)
+      await d.sposta({ x: 5, y: 5 })
+      await controlla('Rilascia per', 'annullare')
+      await d.alza({ x: 5, y: 5 })
+      await controlla('Tiro annullato')
+    })
+  })
+}
+
+test('S2.3 senza aver toccato il pallone la riga invita a farlo in mira e descrive il punto usato dal tiro in poi', async ({ page }) => {
+  await apriFermo(page)
+  const attesa = async (fase: string, riga: string) => {
+    expect((await dati(page)).fase).toBe(fase)
+    await expect(page.locator('#effetto')).toHaveText(riga)
+    await expect(page.locator('#pallone')).toHaveAttribute('aria-label', `Pallone da colpire. ${riga}`)
+  }
+  await attesa('mira', 'Tocca il pallone')
+  const { d, dentro } = await suTira(page)
+  await d.appoggia(dentro)
+  await attesa('carica', 'Va al centro, basso')
+  await page.clock.runFor(60)
+  await d.alza(dentro)
+  await attesa('mira', 'Tocca il pallone')
+
+  await d.appoggia(dentro)
+  await page.clock.runFor(600)
+  await attesa('carica', 'Va al centro, basso')
+  await d.alza(dentro)
+  await attesa('volo', 'Va al centro, basso')
+  await page.clock.runFor(6000)
+  await attesa('esito', 'Va al centro, basso')
+})
+
+test('S7.3 un pallone che si ferma sul portiere è subito una parata', async ({ page }) => {
+  await apriFermo(page, 3748714503)
+  await scegliPunto(page, 0.4, -0.6)
+  await tira(page, 360)
+  await attesoVolo(page, 30)
+  await page.clock.runFor(2000)
+  expect(await dati(page)).toMatchObject({ fase: 'esito', esito: 'Parata' })
+})
+
 test('gli angoli di "Tira" sentono il tocco', async ({ page }) => {
   await page.goto('./?seed=42')
   const r = await rettangolo(page, '#tira')

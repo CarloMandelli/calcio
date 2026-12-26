@@ -311,6 +311,8 @@ h1 {
 #tira .aiuto {
   font-size: 14px;
   text-align: center;
+  /* Si va a capo solo dove lo dice il testo: "Rilascia per annullare" toccherebbe il bordo. */
+  white-space: pre;
 }
 
 #tira.in-carica .faccia {
