@@ -25,13 +25,25 @@ function distanzaDallaPorta(p: Vec3): number {
 
 const energia = ({ posizione, velocita: v }: Pallone) => (v.x ** 2 + v.y ** 2 + v.z ** 2) / 2 + 9.81 * posizione.y
 
+/** Di quanto il pallone è dentro il corpo del portiere; negativo se è fuori. */
+function dentroIlPortiere({ pallone, portiere }: Istantanea): number {
+  const { da, a, raggio } = portiere!.capsula
+  return raggio + 0.11 - distanzaDaSegmento(pallone.posizione, da, a)
+}
+
 /** Esegue il tiro controllando ogni passo; restituisce la fine e i contatti in ordine, senza ripetizioni di seguito. */
 function controlla(tiro: Tiro, caso: string): { fine: Istantanea; contatti: Contatto[] } {
   const contatti: Contatto[] = []
   let prima = tiro.istantanea()
+  let sovrapposti = 0
   while (prima.esito === null) {
     tiro.passo()
     const dopo = tiro.istantanea()
+    // Se nello stesso passo c'è anche un palo vale solo il palo (§4): il portiere, a 6 m/s, può
+    // coprire il pallone di 2,5 cm, ma al passo dopo deve essere di nuovo fuori.
+    const dentro = dentroIlPortiere(dopo)
+    sovrapposti = dentro > 1e-3 ? sovrapposti + 1 : 0
+    if (dentro > 0.026 || sovrapposti > 1) throw new Error(`il pallone entra nel portiere: ${caso}`)
     if (energia(dopo.pallone) > energia(prima.pallone) + 1e-9) throw new Error(`l'energia aumenta: ${caso}`)
     if (dopo.pallone.posizione.y < 0.11 - 1e-9) throw new Error(`il pallone entra nel terreno: ${caso}`)
     if (distanzaDallaPorta(dopo.pallone.posizione) < 0.168) throw new Error(`il pallone entra nel palo: ${caso}`)

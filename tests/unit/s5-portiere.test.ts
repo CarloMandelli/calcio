@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { estraiPortiere, pianificaPortiere, portiereAl, type SceltePortiere } from '../../src/avversari/portiere'
 import type { Comando, Vec3 } from '../../src/comune/tipi'
+import { lancia } from '../../src/fisica/lancio'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro, type Istantanea } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
@@ -81,6 +82,29 @@ describe('S5.3 zona scelta', () => {
       for (const seed of SEED) conta[zonaVista(dopoLaScelta(seed, c))]++
       for (const [zona, volte] of Object.entries(conta))
         expect(volte, `${zona} con ${JSON.stringify(c)}`).toBeGreaterThanOrEqual(30)
+    }
+  })
+
+  it('su tutti i 770 tiri della griglia ogni zona esce almeno 30 volte su 300 seed', () => {
+    const scelte = SEED.map((seed) => creaScenario('rigori', seed).portiere).sort((a, b) => a.lettura - b.lettura)
+    for (const c of comandiGriglia()) {
+      const { partenza } = creaScenario('rigori', 0)
+      const pallone = lancia('rigori', partenza, c)
+      const zona = (s: SceltePortiere) => pianificaPortiere('rigori', s, pallone).zona
+      // Con lettura 0 e 1 si ricavano la zona letta e quella a caso; poi basta trovare, per bisezione
+      // sulle letture ordinate, quanti seed leggono il tiro: simularli tutti richiederebbe molto di più.
+      const lette = zona({ ...scelte[0]!, lettura: 0, zonaCasuale: 'centro' })
+      const altra = lette === 'sinistra' ? 'destra' : 'sinistra'
+      let [leggono, fine] = [0, scelte.length]
+      while (leggono < fine) {
+        const meta = (leggono + fine) >> 1
+        if (zona({ ...scelte[meta]!, zonaCasuale: altra }) === lette) leggono = meta + 1
+        else fine = meta
+      }
+      const conta = { sinistra: 0, centro: 0, destra: 0 }
+      scelte.forEach((s, i) => conta[i < leggono ? lette : s.zonaCasuale]++)
+      for (const [nome, volte] of Object.entries(conta))
+        expect(volte, `${nome} con ${JSON.stringify(c)}`).toBeGreaterThanOrEqual(30)
     }
   })
 
