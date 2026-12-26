@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #4 (sviluppatore), branch card/4
+Card corrente: #4 (architetto conferma le scelte su §5, poi tester), PR #21, branch card/4
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #1-#17 in ordine di numero; il prototipo finisce con la #11, la #5 si lavora subito dopo la #4
@@ -11,5 +11,5 @@ Note:
 - Titolo provvisorio "Punizioni e rigori"; fine serie 2 s dopo il quinto esito.
 - #11 e #17 si chiudono solo dopo la suite E2E sul sito pubblicato; S9.5 e S9.6 su telefono reale spettano all'utente.
 - Da valutare con l'utente quando le punizioni saranno giocabili: il tiro migliore è rasoterra accanto alla barriera, non sopra; leggibilità di porta e portiere da lontano.
-- Difetti minori aperti dalla #3 (src/fisica/contatti.ts), non bloccanti: terreno e palo nello stesso passo fanno perdere la risalita (2 tiri su 100.000); pallone quasi fermo sopra la traversa affonda lentamente (mai visto con comandi reali).
+- Difetto minore aperto dalla #3 (src/fisica/contatti.ts), non bloccante: pallone quasi fermo sopra la traversa affonda lentamente (mai visto con comandi reali). Quello su terreno e palo nello stesso passo è corretto nella PR #21.
 - Per l'architetto: precisare in §4 se l'effetto cala durante il rotolamento. Nel codice resta, nel prototipo spariva: 37 combinazioni negli angoli bassi invece di 33.
