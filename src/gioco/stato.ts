@@ -17,6 +17,13 @@ export type StatoGioco = {
   scenario: Scenario
 }
 
+export type EventoGioco = {
+  /** Scelta del punto di impatto, già riportato entro la zona valida. */
+  tipo: 'punto'
+  u: number
+  v: number
+}
+
 /** Prototipo (D15): si parte da un rigore pronto da tirare. */
 export function statoIniziale(seedSerie: number): StatoGioco {
   const modalita = 'rigori'
@@ -30,4 +37,9 @@ export function statoIniziale(seedSerie: number): StatoGioco {
     comando: { u: 0, v: 0, potenza: 0 },
     scenario: creaScenario(modalita, mescola(seedSerie, 0)),
   }
+}
+
+export function riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco {
+  if (stato.fase !== 'mira') return stato
+  return { ...stato, comando: { ...stato.comando, u: evento.u, v: evento.v } }
 }

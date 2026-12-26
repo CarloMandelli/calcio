@@ -114,9 +114,9 @@ Posizioni attese, y dall'alto della scena, tolleranza 2 px. Punizione di esempio
 
 Leggibilità a scala 1:
 - la porta è larga circa 255 px da 18 m al centro e 169 px nel caso peggiore, 25 m con partenza a 12 m di lato;
-- il portiere in piedi è alto circa 69 px nel rigore e 46-60 px nelle punizioni;
+- il portiere in piedi arriva a 2,10 m, come la sua capsula: dal suolo alla testa sono circa 80 px nel rigore e 53-73 px nelle punizioni;
 - il pallone fermo ha un diametro di 27 px nel rigore e 23 px nelle punizioni;
-- la barriera copre solo la parte bassa della porta dal lato del palo vicino. Il portiere fermo resta scoperto: verificato a calcolo su sei partenze, estremi laterali compresi.
+- la barriera copre solo la parte bassa della porta dal lato del palo scelto. Il portiere fermo resta scoperto per intero, guanti compresi, perché sta di fianco alla barriera: la sua altezza non conta. Tra le due sagome restano almeno 10 px circa; il caso più stretto è la partenza a 25 m e 3 m di lato, con la barriera sul palo più lontano e il portiere a 0,3 m dal centro.
 
 ### Visuale durante il tiro [P]
 - La visuale **resta ferma** da `mira` a `esito`: niente inseguimento, zoom o scosse. Così la curva si legge e il movimento non disturba.
@@ -131,14 +131,17 @@ Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
 | Cielo | Sfumatura verticale da `#0F2436` a `#1D4060` |
 | Tribuna | Fascia `#22384D` dall'orizzonte del prato a 5 m di altezza, 12 m dietro la porta, senza scritte né marchi |
 | Prato | Strisce parallele alla porta, larghe 3 m, `#2E7D46` e `#2A7341` |
-| Linee | Bianche: linea di porta, area piccola (18,32 × 5,5 m), area di rigore (40,32 × 16,5 m), dischetto a 11 m |
+| Linee | Bianche, larghe 0,12 m: linea di porta, area piccola (18,32 × 5,5 m), area di rigore (40,32 × 16,5 m) |
+| Dischetto | Cerchio bianco a terra a 11 m, raggio 0,15 m: più largo del pallone, così ne resta visibile un anello attorno all'ombra |
 | Rete | Linee `#AFC1D4` da 1 px, opacità 0,6, profondità 1,5 m |
 | Pali e traversa | `#FFFFFF`, spessore reale, minimo 3 px |
-| Portiere **[P]** | Maglia `#FFC53D`, guanti bianchi, bordo `#14202E` da 1,5 px |
+| Portiere **[P]** | Maglia, maniche e calzettoni (tutta la gamba) `#FFC53D`, testa `#FFD9B8`, pantaloncini `#14202E`, guanti bianchi; bordo `#14202E` da 1,5 px attorno a ogni parte |
 | Barriera | Maglia `#14202E`, bordo `#F4F6F8` da 2 px, braccia raccolte, nessun numero |
 | Pallone **[P]** | `#F4F6F8`, bordo `#14202E` da 1,5 px, diametro minimo 8 px |
 | Ombra del pallone **[P]** | Ellisse `#0B2A16`, opacità 0,45, a terra sotto il pallone: fa capire l'altezza |
 | Scia **[P]** | Ultimi 0,4 s di volo, bianca, da opacità 0,6 a 0 |
+
+Alle misure di riferimento le linee laterali delle due aree restano fuori inquadratura. Nel rigore si vedono la linea di porta, quella frontale dell'area piccola e il dischetto; la linea frontale dell'area di rigore è dietro la visuale. Nelle punizioni si vede anche quest'ultima, mentre il dischetto può restare fuori se si parte di lato. Va bene così: l'inquadratura non si allarga per mostrarle.
 
 Il corpo di portiere e giocatori coincide con le capsule della simulazione. Testa, braccia e gambe sono decorative e sporgono al massimo di 0,10 m, per non mostrare contatti che non esistono.
 
@@ -282,7 +285,12 @@ Minimo 4,5:1 per i testi e 3:1 per segni e bordi che servono a capire. Valori ca
 | `#7F95AB` su `#0E1B2A` / su `#1B2E42` | 5,6 / 4,5 |
 | Segno `#D6002A` sul pallone / sui pannelli grigi | 5,0 / 3,5 |
 | Linee bianche sul prato chiaro | 5,1 |
-| Portiere `#FFC53D` / barriera `#14202E` sul prato chiaro | 3,2 / 3,4 |
+| Maglia e calzettoni del portiere `#FFC53D` sul prato chiaro | 3,2 |
+| Testa del portiere `#FFD9B8` sul prato chiaro / sulla tribuna | 3,8 / 9,1 |
+| Pantaloncini `#14202E` su maglia e calzettoni | 10,4 |
+| Bordo della barriera `#F4F6F8` sul prato chiaro | 4,7 |
+
+La testa ha quasi la stessa luminosità della maglia: a separarle è il bordo scuro. Pantaloncini e maglia della barriera, scuri, sul prato scuro scendono a 2,8: li rendono leggibili le parti gialle vicine e il bordo chiaro, che quindi non si possono togliere.
 
 ### Movimento ridotto
 Con `prefers-reduced-motion: reduce` si tolgono scia, onda della rete e tutte le dissolvenze: i cambi sono immediati. Restano pallone, portiere, barriera e barra della potenza, perché sono il gioco. Nessun elemento lampeggia.

@@ -13,6 +13,7 @@ export const COLORI = {
   rete: '#AFC1D4',
   pali: '#FFFFFF',
   maglia: '#FFC53D',
+  testa: '#FFD9B8',
   guanti: '#FFFFFF',
   pallone: '#F4F6F8',
   bordo: '#14202E',
@@ -250,7 +251,7 @@ function disegnaPortiere(ctx: CanvasRenderingContext2D, p: Proiezione, { da, a, 
   ctx.fillRect(-0.1 * r, 0.4 * spalle, 0.2 * r, -0.4 * spalle)
   ctx.stroke()
 
-  disco(ctx, { x: 0, y: -(altezza - testa) }, testa, COLORI.maglia)
+  disco(ctx, { x: 0, y: -(altezza - testa) }, testa, COLORI.testa)
   for (const lato of [-1, 1]) disco(ctx, { x: lato * mani.x, y: mani.y }, guanto, COLORI.guanti)
   ctx.restore()
 }
