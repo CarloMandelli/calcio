@@ -3,7 +3,7 @@
 ## Preparazione (una volta)
 1. Installa Claude Code, Node 24 e GitHub CLI.
 2. Copia tutti i file (anche le cartelle nascoste `.claude` e `.github`) nel repository clonato, poi commit e push su `main`.
-3. `gh auth login`, poi `gh auth refresh -s project,workflow`.
+3. Autenticazione GitHub: si usa quella già presente sul computer, la stessa del progetto Torretta (account `CarloMandelli`). Non serve un nuovo login; per verificarla: `gh auth status`.
 4. GitHub: Settings → Pages → Source: **GitHub Actions**.
 5. Collega il Project al repository, con colonne Todo, In progress, Done.
 
