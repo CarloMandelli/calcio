@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #7 (sviluppatore), branch card/7; include il colore della testa del portiere #FFD9B8 (design §4)
+Card corrente: #7 (tester), PR #24, branch card/7
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #1-#17 in ordine di numero; il prototipo finisce con la #11, la #5 si lavora subito dopo la #4
