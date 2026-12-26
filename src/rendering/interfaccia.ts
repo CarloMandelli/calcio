@@ -13,18 +13,35 @@ export type SchermataTiro = {
   effetto: HTMLElement
   pallone: HTMLElement
   copia: HTMLElement
+  rigaPotenza: HTMLElement
+  potenza: HTMLElement
+  tira: HTMLButtonElement
+  scrittaTira: HTMLElement
+  aiutoTira: HTMLElement
 }
 
-/** Stato del gesto sul pallone, che non fa parte della partita. */
-export type Tocco = {
-  inCorso: boolean
+/** Stato dei gesti, che non fa parte della partita. */
+export type Gesti = {
+  ditoSulPallone: boolean
   /** Il pallone è stato toccato almeno una volta dal caricamento della pagina. */
-  avvenuto: boolean
+  palloneToccato: boolean
+  /** Durante la carica il dito è fuori da "Tira". */
+  ditoFuori: boolean
+  /** Un tiro è appena stato annullato. */
+  annullato: boolean
+}
+
+/** Potenza da mostrare: le regole stanno in `gioco`, che il disegno non importa. */
+export type PotenzaMostrata = {
+  /** 0-100, intera. */
+  percentuale: number
+  /** Rilasciando ora il tiro si annulla. */
+  annulla: boolean
 }
 
 /** `impattoMassimo`: limite della zona valida in frazioni del raggio; arriva dalla fisica, che il disegno non importa. */
-export function mostraSchermataTiro(radice: HTMLElement, stato: StatoGioco, impattoMassimo: number): SchermataTiro {
-  const testi = TESTI[stato.modalita]
+export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, impattoMassimo: number): SchermataTiro {
+  const testi = TESTI[modalita]
 
   const gioco = document.createElement('main')
   gioco.id = 'gioco'
@@ -61,7 +78,31 @@ export function mostraSchermataTiro(radice: HTMLElement, stato: StatoGioco, impa
   const colonnaPallone = document.createElement('div')
   colonnaPallone.id = 'colonna-pallone'
   colonnaPallone.append(effetto, pallone)
-  pannello.append(colonnaPallone)
+
+  const rigaPotenza = crea('p', '')
+  rigaPotenza.id = 'riga-potenza'
+
+  const potenza = document.createElement('div')
+  potenza.id = 'potenza'
+  potenza.setAttribute('role', 'meter')
+  potenza.setAttribute('aria-label', 'Potenza')
+  potenza.setAttribute('aria-valuemin', '0')
+  potenza.setAttribute('aria-valuemax', '100')
+  potenza.innerHTML = '<div class="riempimento"></div><div class="tacca-annullo"></div><div class="tacca-meta"></div>'
+
+  // Gli angoli arrotondati stanno sul contenuto: sul pulsante non sarebbero sensibili al tocco.
+  const tira = document.createElement('button')
+  tira.id = 'tira'
+  tira.type = 'button'
+  tira.setAttribute('aria-label', 'Tira')
+  tira.innerHTML = '<span class="faccia"><span class="scritta"></span><span class="aiuto"></span></span>'
+  const scrittaTira = tira.querySelector<HTMLElement>('.scritta')!
+  const aiutoTira = tira.querySelector<HTMLElement>('.aiuto')!
+
+  const colonnaTira = document.createElement('div')
+  colonnaTira.id = 'colonna-tira'
+  colonnaTira.append(rigaPotenza, potenza, tira)
+  pannello.append(colonnaPallone, colonnaTira)
 
   const copia = document.createElement('div')
   copia.id = 'copia-pallone'
@@ -69,35 +110,63 @@ export function mostraSchermataTiro(radice: HTMLElement, stato: StatoGioco, impa
   copia.innerHTML = `<div>${disegnoPallone(impattoMassimo)}<div class="segno"></div></div>`
 
   gioco.append(titolo, barra, scena, pannello, copia)
-  const schermata = { gioco, scena, effetto, pallone, copia }
-  aggiornaSchermataTiro(schermata, stato, { inCorso: false, avvenuto: false })
   radice.replaceChildren(gioco)
-  return schermata
+  return { gioco, scena, effetto, pallone, copia, rigaPotenza, potenza, tira, scrittaTira, aiutoTira }
 }
 
-export function aggiornaSchermataTiro(schermata: SchermataTiro, stato: StatoGioco, tocco: Tocco): void {
+export function aggiornaSchermataTiro(
+  schermata: SchermataTiro,
+  stato: StatoGioco,
+  gesti: Gesti,
+  potenza: PotenzaMostrata,
+): void {
   const { gioco, effetto, pallone, copia } = schermata
   const { u, v } = stato.comando
-  esponiStato(gioco, stato)
+  esponiStato(gioco, stato, potenza.percentuale)
   // Lette da segno e mirino, nel pallone e nella copia
   gioco.style.setProperty('--u', String(u))
   gioco.style.setProperty('--v', String(v))
 
-  const riga = tocco.avvenuto ? descriviEffetto(u, v) : 'Tocca il pallone'
+  const riga = gesti.palloneToccato ? descriviEffetto(u, v) : 'Tocca il pallone'
   effetto.textContent = riga
   pallone.setAttribute('aria-label', `Pallone da colpire. ${riga}`)
-  copia.hidden = !tocco.inCorso
+  copia.hidden = !gesti.ditoSulPallone
+
+  aggiornaPotenza(schermata, stato, potenza)
+  aggiornaTira(schermata, stato, gesti)
+}
+
+function aggiornaPotenza(schermata: SchermataTiro, stato: StatoGioco, { percentuale, annulla }: PotenzaMostrata): void {
+  const { rigaPotenza, potenza } = schermata
+  rigaPotenza.textContent =
+    stato.fase === 'mira' ? 'Potenza' : annulla ? `${percentuale}%: annulla` : `Potenza ${percentuale}%`
+  potenza.setAttribute('aria-valuenow', String(percentuale))
+  potenza.classList.toggle('annulla', annulla)
+  potenza.style.setProperty('--potenza', String(stato.comando.potenza))
+}
+
+function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataTiro, { fase }: StatoGioco, gesti: Gesti): void {
+  const inCarica = fase === 'carica'
+  const fuori = inCarica && gesti.ditoFuori
+  tira.disabled = fase === 'volo' || fase === 'esito'
+  tira.classList.toggle('in-carica', inCarica && !fuori)
+  tira.classList.toggle('dito-fuori', fuori)
+  scrittaTira.textContent = fuori ? 'Annulla' : 'Tira'
+  if (fuori) aiutoTira.textContent = 'Rilascia per annullare'
+  else if (inCarica) aiutoTira.textContent = 'Rilascia per tirare'
+  else if (fase === 'mira') aiutoTira.textContent = gesti.annullato ? 'Tiro annullato' : 'Tieni premuto'
+  else aiutoTira.textContent = ''
 }
 
 /** Attributi di sola lettura usati dai test (architettura §7). */
-export function esponiStato(gioco: HTMLElement, stato: StatoGioco): void {
+function esponiStato(gioco: HTMLElement, stato: StatoGioco, percentuale: number): void {
   gioco.dataset.fase = stato.fase
   gioco.dataset.modalita = stato.modalita
   gioco.dataset.seed = String(stato.seedSerie)
   gioco.dataset.tiro = String(stato.tiro)
   gioco.dataset.gol = String(stato.gol)
   gioco.dataset.esito = stato.esito ?? ''
-  gioco.dataset.potenza = String(Math.round(stato.comando.potenza * 100))
+  gioco.dataset.potenza = String(percentuale)
   gioco.dataset.u = String(stato.comando.u)
   gioco.dataset.v = String(stato.comando.v)
 }

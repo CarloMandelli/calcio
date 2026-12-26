@@ -24,6 +24,8 @@ import { lancia } from '../fisica/lancio'
 import { avanza, type Pallone } from '../fisica/pallone'
 import type { Scenario } from './scenario'
 
+export { POTENZA_MINIMA } from '../fisica/costanti'
+
 export type Contatto = 'portiere' | 'palo'
 
 const ESITO_CONTATTO: Record<Contatto, Esito> = { portiere: 'Parata', palo: 'Palo' }
@@ -137,6 +139,47 @@ export function avanzaFotogramma(tiro: Tiro, residuo: number, secondi: number): 
     tempo -= DT
   }
   return tempo
+}
+
+export type Volo = {
+  /** Fa passare il tempo reale di un fotogramma e dà ciò che va disegnato. */
+  avanza(secondi: number): Istantanea
+}
+
+/**
+ * Un tiro seguito in tempo reale. Le posizioni sono interpolate tra gli ultimi due passi, altrimenti
+ * il moto andrebbe a scatti: un fotogramma non contiene un numero intero di passi. La simulazione non cambia.
+ */
+export function creaVolo(tiro: Tiro): Volo {
+  let attuale = tiro.istantanea()
+  let precedente = attuale
+  let residuo = 0
+  const osservato: Tiro = {
+    passo() {
+      tiro.passo()
+      precedente = attuale
+      attuale = tiro.istantanea()
+    },
+    istantanea: () => attuale,
+  }
+  return {
+    avanza(secondi) {
+      residuo = avanzaFotogramma(osservato, residuo, secondi)
+      return attuale.esito === null ? interpolaIstantanee(precedente, attuale, residuo / DT) : attuale
+    },
+  }
+}
+
+function interpolaIstantanee(a: Istantanea, b: Istantanea, t: number): Istantanea {
+  const portiere = a.portiere && b.portiere && {
+    centro: interpola(a.portiere.centro, b.portiere.centro, t),
+    capsula: {
+      da: interpola(a.portiere.capsula.da, b.portiere.capsula.da, t),
+      a: interpola(a.portiere.capsula.a, b.portiere.capsula.a, t),
+      raggio: a.portiere.capsula.raggio + (b.portiere.capsula.raggio - a.portiere.capsula.raggio) * t,
+    },
+  }
+  return { ...b, pallone: { ...b.pallone, posizione: interpola(a.pallone.posizione, b.pallone.posizione, t) }, portiere }
 }
 
 export type Risultato = { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: Contatto | null }
