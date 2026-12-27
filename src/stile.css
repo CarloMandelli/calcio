@@ -18,8 +18,11 @@
   box-sizing: border-box;
 }
 
+/* Senza, Safari su iPhone può ingrandire i testi in orizzontale. Lo zoom con due dita resta possibile. */
 html {
   overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {

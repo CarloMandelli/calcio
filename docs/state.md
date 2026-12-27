@@ -1,10 +1,10 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #10 (tester), PR #31, branch card/10
+Card corrente: #11 (tester), PR #32, branch card/11; dopo unione e deploy eseguire la suite E2E sul sito e annotare il risultato nella issue
 Tentativi: 0
 Blocchi: nessuno
-Ordine: #10, #11 (fine del prototipo), poi #12-#17
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30)
+Ordine: #11 (fine del prototipo), prova dell'utente, poi #12-#17
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato (S8.1 69,5%, S8.3 33,2%); S8.2 si misura nella #14, soglie da non allargare.

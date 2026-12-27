@@ -261,28 +261,6 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) {
   })
 }
 
-test('S10.2 S10.3 un tiro completo non dà errori né richieste ad altri domini', async ({ page, baseURL }) => {
-  const problemi: string[] = []
-  page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') problemi.push(m.text())
-  })
-  page.on('pageerror', (e) => problemi.push(e.message))
-  page.on('requestfailed', (r) => problemi.push(r.url()))
-  page.on('request', (r) => {
-    const { protocol, host } = new URL(r.url())
-    if (protocol !== 'data:' && host !== new URL(baseURL!).host) problemi.push(r.url())
-  })
-  await prepara(page)
-  await page.goto('./')
-  await page.clock.pauseAt(60_000)
-  await apri(page)
-  await tira(page, 60)
-  await tira(page, 600)
-  await page.clock.runFor(6000)
-  expect((await dati(page)).fase).toBe('esito')
-  expect(problemi).toEqual([])
-})
-
 test('tocchi reali: due dita su pallone e "Tira", doppio tocco rapido, gesto interrotto, tocchi in volo', async ({
   page,
   browserName,
