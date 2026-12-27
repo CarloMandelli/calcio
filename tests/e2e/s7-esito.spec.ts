@@ -235,6 +235,27 @@ test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il
   expect(esiti.size).toBeGreaterThanOrEqual(2)
 })
 
+test.describe('320 × 568 con un carattere di sistema largo', () => {
+  test.use({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } })
+
+  test('S3.3 i testi non allargano il rettangolo di "Tira" e "Riprova"', async ({ page }) => {
+    await apri(page, 4)
+    const fermo = await rettangolo(page, '#tira')
+    await page.addStyleTag({ content: '#azione { letter-spacing: 6px }' })
+    const p = await centro(page, '#tira')
+    const d = dito(page, undefined, '#tira')
+    expect(await rettangolo(page, '#tira')).toEqual(fermo)
+    await d.appoggia(p)
+    await d.sposta({ x: 5, y: 5 })
+    await expect(page.locator('#tira .scritta')).toHaveText('Annulla')
+    expect(await rettangolo(page, '#tira')).toEqual(fermo)
+    await d.alza({ x: 5, y: 5 })
+    await tira(page, 360)
+    await finoAllEsito(page)
+    expect(await rettangolo(page, '#riprova')).toEqual(fermo)
+  })
+})
+
 test('dopo "Riprova", se il pallone non è mai stato toccato, torna l\'invito', async ({ page }) => {
   await apri(page, 4)
   await tira(page, 360)

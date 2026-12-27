@@ -354,8 +354,10 @@ h1 {
   background: var(--bordo-tenue);
 }
 
+/* Con tracce automatiche un testo largo allargherebbe il pulsante. */
 #azione {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   flex: 1;
   min-height: 0;
   touch-action: none;
