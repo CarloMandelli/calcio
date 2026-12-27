@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #27 (sviluppatore), branch card/27
+Card corrente: #27 (tester), PR #30, branch card/27
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #27, #10, #11 (fine del prototipo), poi #12-#17
@@ -18,3 +18,4 @@ Note:
 - Da provare sul telefono reale: segno leggibile sotto il pollice; con un dito già appoggiato altrove il pallone da colpire non risponde (solo puntatore primario, architettura §7).
 - Da provare sul telefono reale: con un dito sul pallone, "Tira" premuto con un altro dito non risponde (solo puntatore primario). Se dà fastidio, chiedere al product-owner.
 - Per il designer, non bloccante: dopo il tiro e dopo "Riprova" il focus da tastiera passa a body; design §9 non chiarisce se l'esito conti come cambio di schermata.
+- Da valutare con l'utente alla prova del prototipo: nei rigori non si può mai sbagliare di lato, i "Fuori" passano tutti sopra la traversa (120.000 tiri a caso). Rispetta S5.5, ma può rendere il gioco meno credibile.
