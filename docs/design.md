@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` (approvata il 2026-12-26) e `docs/architettura.md`. Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che serve al prototipo.
+Fonti: `docs/spec.md` (aggiornata il 2026-12-27, dopo la prova dell'utente) e `docs/architettura.md`. Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che serve al prototipo.
 
 ## 1. Principi
 
@@ -184,6 +184,14 @@ Misure che ne risultano:
 
 Vicino a terra la simulazione accorcia la capsula del tuffo: L e H si accorciano con lei e i guanti restano in punta.
 
+**Con lo scatto più rapido** (architettura §5: partenza dopo 0,02-0,06 s, 80 m/s²) figura e tempi di posa non cambiano:
+- la velocità massima resta 6 m/s, cioè 0,10 m o circa 4 px per fotogramma a 60 Hz: il movimento non va a scatti;
+- `posa` dura ancora 0,2 s e le braccia salgono in 0,1 s dall'inizio del movimento. A metà posa il centro è avanzato di circa 0,38 m invece di 0,30: i piedi arretrano meno e la spinta laterale si legge meglio;
+- il portiere resta fermo per 1-4 fotogrammi dopo la partenza del pallone: non sembra anticipare il tiro;
+- non si aggiungono ritardi o ammorbidimenti solo grafici: la figura si staccherebbe dalla capsula e mostrerebbe contatti falsi.
+
+Sono valori calcolati. Da guardare sul telefono: lo scatto iniziale e, nei tiri lenti, l'attesa del portiere già disteso, che ora dura circa 0,1 s in più.
+
 ### Fine del tiro [P]
 Quando la simulazione finisce, esito e riquadro compaiono subito. Il pallone completa il movimento **solo nel disegno**, mentre il riquadro è già visibile. Decide la situazione finale, non l'esito:
 
@@ -203,10 +211,27 @@ y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a
 
 - **A.** Il centro del pallone resta entro `z ≥ −1,39`, `|x| ≤ 3,61`, `y ≤ 2,39`; se parte già oltre un limite di lato o in alto, il limite è la posizione di partenza. Al fondo si fermano x e z, a un fianco solo x. Al tetto la velocità verticale diventa 0 e il pallone ricade.
 - **B.** Un tiro fuori non deve sembrare un gol: il pallone non si disegna quando il suo centro, sullo schermo, cade nel rettangolo della porta, bordi esterni di pali e traversa compresi. Per l'ombra vale la stessa regola con il centro dell'ombra. Il pallone sparisce anche oltre la tribuna (`z < −12`) o se a 1,5 s è ancora in aria.
+- **B, rete esterna.** Un pallone uscito di lato (`|x| ≥ 3,66` alla fine della simulazione) non attraversa il fianco della rete. Se, avvicinandosi alla porta, arriva a `|x| = 3,83` con `z ≥ −1,5` e `y ≤ 2,50`, x e z si fermano lì e il pallone cade a terra all'esterno; se è già più vicino e si sta avvicinando, si fermano subito. La rete **non** ondeggia: l'onda è il segnale del gol. Serve soprattutto alle punizioni di lato: nei rigori un "Fuori" laterale si allontana sempre dal palo.
 - **C.** Se a 1,5 s il pallone è ancora in aria, sparisce insieme all'ombra; se è a terra, resta visibile dov'è (D16). In ogni momento, pallone e ombra non si disegnano a meno di 1 m di profondità dalla visuale.
 - La scia segue il pallone finché è disegnato e si spegne da sola. Dopo 1,9 s la scena è ferma.
 - Portiere e barriera restano nell'ultima posizione della simulazione.
 - "Riprova" funziona da subito e interrompe il movimento.
+
+### Uscita di lato nei rigori
+L'inquadratura non cambia: sulla linea di porta la scena mostra 4,71 m per lato e il pallone passa al massimo a 4,46 m dal centro (S5.8). Un colpo al bordo valido a metà altezza passa a 4,13-4,34 m. Valori calcolati, in px, quando il pallone supera la linea:
+
+| Schermo | Spazio tra palo e pallone | Dal pallone al bordo dello schermo, a 4,34 m | Lo stesso, a 4,46 m |
+|---|---|---|---|
+| 320 × 568 | 7-14 | 9 | 5 |
+| 360 × 640 | 8-16 | 11 | 6 |
+| 390 × 844 | 9-17 | 12 | 7 |
+
+- **Prima della linea** il pallone è più vicino del palo e si disegna davanti; l'ombra a terra ne mostra la distanza. Può incrociare il palo sullo schermo circa 2,5 m prima della linea: non c'è rimbalzo e i pali restano bianchi, quindi non sembra un "Palo".
+- **Dopo la linea** vale la situazione B: il pallone si disegna dietro al palo e continua ad allontanarsene, poi esce dal lato dello schermo in circa 0,1-0,5 s. Il triangolo non compare, perché c'è già l'esito.
+- **Rete.** Vista da dietro il dischetto, sta tutta dentro il profilo dei pali. Il pallone passa all'esterno e non vi si sovrappone mai: non può sembrare un gol sulla rete esterna.
+- Il riquadro dell'esito sta sotto la linea di porta e non copre il passaggio. La frase dice il lato (sezione 7).
+
+Nelle punizioni un tiro molto largo può uscire dall'inquadratura prima della linea: ne indicano il lato il triangolo e poi la frase.
 
 ## 5. Punto di impatto [P]
 
@@ -230,6 +255,8 @@ Due aiuti insieme:
 
 ### Capire l'effetto del punto
 La riga sopra il pallone (14, `#FFFFFF`) descrive la tendenza del tiro, in tempo reale: "Va a sinistra, alto". È un'informazione, non un comando; non promette il punto di arrivo, che dipende anche dalla potenza. Nella scena non si disegnano traiettorie o bersagli.
+
+La riga resta uguale anche ora che si può sbagliare di lato: "Va a sinistra" è vero sia per un gol sia per un tiro fuori. Non distingue tra poco e molto laterale e non avvisa del rischio, perché rivelerebbe la soglia da trovare giocando. Per lo stesso motivo il cerchio tratteggiato indica solo dove si può colpire, non dove si segna. Si impara dal confronto tra il segno, che resta visibile, e la frase dell'esito.
 
 | Punto scelto | Prima parte |
 |---|---|
@@ -286,7 +313,20 @@ A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo
 | Parata | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
 | Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa in `#FFC53D` |
 | Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px sulla barriera |
-| Fuori | "Fuori" | "Il pallone non è entrato in porta." | Freccia che passa accanto alla porta | `#AFC1D4` | Nessuno |
+| Fuori | "Fuori" | Secondo `uscita`, tabella sotto | Secondo `uscita`, tabella sotto | `#AFC1D4` | Nessuno |
+
+### Frasi di "Fuori" (S7.8)
+Il lato è quello visto da chi calcia e arriva dal dato `uscita` della simulazione: il disegno non lo ricalcola.
+
+| `uscita` | Frase | Icona |
+|---|---|---|
+| `sinistra` | "A sinistra della porta." | Freccia verso l'alto a sinistra della porta: quella attuale |
+| `destra` | "A destra della porta." | La stessa, specchiata in orizzontale |
+| `sopra` | "Sopra la traversa." | Porta in basso, freccia verso l'alto sopra la traversa |
+| `non-arrivato` | "Non è arrivato alla porta." | Porta in alto, pallone fermo più in basso, staccato |
+
+- Si leggono di seguito al titolo: "Fuori. A sinistra della porta." Sono brevi perché a 320 px la frase ha solo 196 px di larghezza: anche con un carattere largo e testo al 130% occupano al massimo due righe e restano nel riquadro.
+- L'icona segue la frase: una freccia a sinistra accanto a "A destra" la contraddirebbe.
 
 - Il riquadro compare insieme a `data-esito`, con una dissolvenza di 150 ms.
 - Il pallone completa il movimento come in "Fine del tiro" (sezione 4); portiere e barriera restano fermi.
@@ -298,7 +338,7 @@ A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo
 
 ### Scelta della modalità
 Fondo `#0E1B2A`, tutto in colonna:
-- in alto, a 32 px: titolo "Punizioni e rigori", 32, grassetto, bianco;
+- in alto, a 32 px: titolo "Punizioni e rigori", definitivo (D22), 32, grassetto, bianco;
 - al centro, nello spazio che resta: disegno di porta e pallone, decorativo, alto al massimo 200;
 - in basso: domanda "Cosa vuoi calciare?" (20, `#FFFFFF`), spazio 16, due pulsanti a tutta larghezza alti 112 separati da 16, margine inferiore 24.
 
@@ -408,6 +448,14 @@ Identificativi e nomi accessibili, utili anche ai test:
 | Situazione D: dopo l'esito il pallone non si muove | S7.2 |
 | Da 2 s dopo l'esito, nel prototipo, due immagini della scena sono identiche | S7.3 |
 | Ogni esito mostra titolo, frase e icona della sezione 7 | S7.2 |
+| "Fuori": per ciascun valore di `data-uscita` compaiono la frase e l'icona corrispondenti; con gli altri esiti `data-uscita` è vuoto | S7.8 |
+| Le quattro frasi di "Fuori", a 320 × 568, 360 × 640 e 390 × 844, con carattere largo (Verdana o DejaVu Sans) e testi del riquadro al 100% e al 130%: al massimo due righe, dentro il riquadro, che resta alto 104 | S7.8, S9.4 |
+| Rigore con punto al bordo laterale, a 320 × 568, 360 × 640 e 390 × 844, su entrambi i lati: quando supera la linea il pallone è tutto nell'inquadratura e all'esterno del palo; dopo l'esito non rientra mai nel profilo della porta e la rete non si muove | S5.6, S5.8 |
+| Pallone uscito di lato che torna verso la porta: non supera `\|x\| = 3,83` verso l'interno finché `z ≥ −1,5` e `y ≤ 2,50`, e la rete resta ferma | S6.9 |
+| `#effetto` dà lo stesso testo con `u = 0,4` e `u = 0,8`, a parità di `v` | S2.4 |
+| Con ritardo minimo e massimo del portiere, la figura è in piedi fino alla fine del ritardo e in posizione finale 0,2 s dopo | S5.2 |
+| Alla comparsa dell'esito il focus è su "Riprova"; preparato il nuovo tiro è su "Tira"; in `volo` nessun comando ha il focus; dopo un tocco non si vede il contorno, da tastiera sì. Con il velo di rotazione aperto il focus resta sul titolo del velo | sezione 9 |
 | Il velo di rotazione copre i comandi e al ritorno barra e gol sono invariati | S9.3 |
 | L'invito mostra l'indirizzo della pagina senza parametri | S9.2 |
 | Su un telefono reale: segno leggibile sotto il pollice, comandi raggiungibili con una mano, barriera e portiere distinguibili da 25 m | manuale |
+| Su un telefono reale: un rigore calciato troppo di lato si riconosce come fuori anche senza leggere la frase; lo scatto del portiere sembra naturale e non anticipa il tiro | manuale |

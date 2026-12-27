@@ -1,5 +1,5 @@
 # Stato
-Fase: feedback sul prototipo (architettura aggiornata, designer al lavoro sulle frasi di "Fuori")
+Fase: feedback sul prototipo (design aggiornato, pianificatore al lavoro sulle card)
 Card corrente: nessuna
 Tentativi: 0
 Blocchi: nessuno
