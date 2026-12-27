@@ -1,6 +1,18 @@
 import type { Modalita, Vec3 } from '../comune/tipi'
+import { interpola, modulo, sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
 import { figuraPortiere, type Parte } from './figura-portiere'
+import {
+  assiPorta,
+  DISTANZA_TRIBUNA,
+  DURATA_ONDA,
+  PROFONDITA_RETE,
+  siDisegna,
+  visibili,
+  type FineTiro,
+  type MisureCampo,
+} from './fine-tiro'
+import { ondeggia } from './onda-rete'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
 import { DURATA_SCIA, type PuntoScia } from './scia'
 
@@ -26,18 +38,18 @@ export const COLORI = {
   indicatore: '#FFFFFF',
 } as const
 
-/** Misure della porta e del pallone, in m: arrivano dalla fisica, che il disegno non importa. */
-export type MisureCampo = {
-  larghezzaPorta: number
-  altezzaPorta: number
-  raggioPalo: number
-  raggioPallone: number
-  distanzaRigore: number
-}
-
 type Portiere = NonNullable<Istantanea['portiere']>
 
-export type Vista = { modalita: Modalita; partenza: Vec3; istantanea: Istantanea; scia: readonly PuntoScia[] }
+export type Vista = {
+  modalita: Modalita
+  partenza: Vec3
+  istantanea: Istantanea
+  scia: readonly PuntoScia[]
+  /** Movimento del pallone dopo l'esito e secondi passati dalla fine; null fino all'esito. */
+  fine: { movimento: FineTiro; tempo: number } | null
+  /** Falso con il movimento ridotto. */
+  ondaRete: boolean
+}
 
 const DENSITA_MASSIMA = 2
 const BORDO = 1.5
@@ -49,7 +61,6 @@ const LATO_INDICATORE = 16
 const MARGINE_INDICATORE = 8
 
 // Lunghezze in m
-const DISTANZA_TRIBUNA = 12
 const ALTEZZA_TRIBUNA = 5
 const LARGHEZZA_STRISCIA = 3
 /** Più lontano le strisce sono più sottili di un pixel e farebbero solo sfarfallio. */
@@ -64,7 +75,6 @@ const AREE = [
   { larghezza: 18.32, profondita: 5.5 },
   { larghezza: 40.32, profondita: 16.5 },
 ]
-const PROFONDITA_RETE = 1.5
 const MAGLIA_RETE = 0.3
 
 /** Disegna la scena adattandola alla misura attuale del canvas. */
@@ -82,25 +92,32 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   ctx.setTransform(canvas.width / larghezza, 0, 0, canvas.height / altezza, 0, 0)
 
   const p = creaProiezione(vista.modalita, vista.partenza, larghezza, altezza)
-  const { pallone, portiere, esito } = vista.istantanea
+  const { portiere, esito } = vista.istantanea
+  const { fine } = vista
+  const posizione = fine ? fine.movimento.posizione(fine.tempo) : vista.istantanea.pallone.posizione
+  const visibile = fine ? visibili(fine.movimento, fine.tempo, p, misure) : { pallone: true, ombra: true }
 
   disegnaSfondo(ctx, p, larghezza, altezza)
   disegnaCampo(ctx, p, misure)
-  disegnaRete(ctx, p, misure)
-  disegnaOmbra(ctx, p, pallone.posizione, misure.raggioPallone)
+  const tocco = vista.ondaRete && fine ? fine.movimento.toccoRete : null
+  disegnaRete(ctx, p, misure, tocco && fine ? { punto: tocco.punto, tempo: fine.tempo - tocco.tempo } : null)
+  if (visibile.ombra) disegnaOmbra(ctx, p, posizione, misure.raggioPallone)
 
-  const elementi = [
-    { posizione: { x: 0, y: 0, z: 0 }, disegna: () => disegnaPali(ctx, p, misure, esito === 'Palo') },
-    { posizione: pallone.posizione, disegna: () => disegnaPallone(ctx, p, pallone.posizione, misure.raggioPallone) },
-  ]
+  const contornoPallone = visibile.pallone ? cerchioPallone(p, posizione, misure.raggioPallone) : null
+  const elementi = [{ posizione: { x: 0, y: 0, z: 0 }, disegna: () => disegnaPali(ctx, p, misure, esito === 'Palo') }]
   if (portiere) {
     // Alla stessa profondità dei pali: resta davanti perché l'ordinamento è stabile.
-    elementi.splice(1, 0, { posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere, esito === 'Parata') })
+    elementi.push({ posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere, esito === 'Parata') })
+  }
+  if (contornoPallone) {
+    elementi.push({ posizione, disegna: () => disco(ctx, contornoPallone.centro, contornoPallone.raggio, COLORI.pallone) })
   }
   // Un tratto alla volta: la scia può cominciare davanti al portiere e finire dietro.
-  const contornoPallone = cerchioPallone(p, pallone.posizione, misure.raggioPallone)
+  const siVede = ({ posizione }: PuntoScia) => !fine || siDisegna(fine.movimento.situazione, posizione, p, misure)
   vista.scia.slice(1).forEach((b, i) => {
     const a = vista.scia[i]!
+    // Dove il pallone non è stato disegnato non lascia scia
+    if (!siVede(a) || !siVede(b)) return
     elementi.push({
       posizione: a.posizione,
       disegna: () => disegnaTrattoScia(ctx, p, a, b, misure.raggioPallone, contornoPallone, larghezza, altezza),
@@ -108,7 +125,7 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   })
   elementi.sort((a, b) => p.profondita(b.posizione) - p.profondita(a.posizione))
   for (const { disegna } of elementi) disegna()
-  if (esito === null) disegnaIndicatore(ctx, contornoPallone, larghezza, altezza)
+  if (esito === null && contornoPallone) disegnaIndicatore(ctx, contornoPallone, larghezza, altezza)
 }
 
 function disegnaSfondo(ctx: CanvasRenderingContext2D, p: Proiezione, larghezza: number, altezza: number): void {
@@ -165,20 +182,20 @@ function cerchioATerra(centro: Vec3, raggio: number): Vec3[] {
   })
 }
 
-/** Assi di pali e traversa: le misure della porta sono interne. */
-function assiPorta({ larghezzaPorta, altezzaPorta, raggioPalo }: MisureCampo): { x: number; y: number } {
-  return { x: larghezzaPorta / 2 + raggioPalo, y: altezzaPorta + raggioPalo }
-}
+type Onda = { punto: Vec3; tempo: number }
 
-function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo): void {
+function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo, onda: Onda | null): void {
   const { x, y } = assiPorta(misure)
   const fondo = -PROFONDITA_RETE
   const passi = (lunghezza: number) => {
     const n = Math.round(lunghezza / MAGLIA_RETE)
     return Array.from({ length: n + 1 }, (_, i) => i / n)
   }
+  const mossa = onda && onda.tempo > 0 && onda.tempo < DURATA_ONDA ? onda : null
   const linea = (...vertici: Vec3[]) => {
-    vertici.forEach((v, i) => {
+    // A rete ferma bastano gli angoli; quando ondeggia le linee si piegano a ogni maglia
+    const punti = mossa ? infittisci(vertici).map((v) => ondeggia(v, mossa.punto, mossa.tempo)) : vertici
+    punti.forEach((v, i) => {
       const punto = p.proietta(v)
       if (i === 0) ctx.moveTo(punto.x, punto.y)
       else ctx.lineTo(punto.x, punto.y)
@@ -206,6 +223,16 @@ function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misur
   ctx.lineWidth = 1
   ctx.stroke()
   ctx.restore()
+}
+
+/** Aggiunge vertici lungo ogni lato, a distanza di una maglia o meno. */
+function infittisci(vertici: readonly Vec3[]): Vec3[] {
+  return vertici.flatMap((b, i) => {
+    const a = vertici[i - 1]
+    if (!a) return [b]
+    const n = Math.ceil(modulo(sommaScalata(b, a, -1)) / MAGLIA_RETE)
+    return Array.from({ length: n }, (_, k) => interpola(a, b, (k + 1) / n))
+  })
 }
 
 function disegnaPali(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo, colpiti: boolean): void {
@@ -296,11 +323,6 @@ function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, pallone: Vec
   ctx.restore()
 }
 
-function disegnaPallone(ctx: CanvasRenderingContext2D, p: Proiezione, posizione: Vec3, raggio: number): void {
-  const { centro, raggio: r } = cerchioPallone(p, posizione, raggio)
-  disco(ctx, centro, r, COLORI.pallone)
-}
-
 type Cerchio = { centro: Punto; raggio: number }
 
 function cerchioPallone(p: Proiezione, posizione: Vec3, raggio: number): Cerchio {
@@ -314,7 +336,7 @@ function disegnaTrattoScia(
   a: PuntoScia,
   b: PuntoScia,
   raggioPallone: number,
-  pallone: Cerchio,
+  pallone: Cerchio | null,
   larghezza: number,
   altezza: number,
 ): void {
@@ -329,8 +351,10 @@ function disegnaTrattoScia(
   ctx.save()
   ctx.beginPath()
   ctx.rect(0, 0, larghezza, altezza)
-  ctx.moveTo(pallone.centro.x + pallone.raggio, pallone.centro.y)
-  ctx.arc(pallone.centro.x, pallone.centro.y, pallone.raggio, 0, 2 * Math.PI)
+  if (pallone) {
+    ctx.moveTo(pallone.centro.x + pallone.raggio, pallone.centro.y)
+    ctx.arc(pallone.centro.x, pallone.centro.y, pallone.raggio, 0, 2 * Math.PI)
+  }
   ctx.clip('evenodd')
   ctx.globalAlpha = (OPACITA_SCIA * (forza(a) + forza(b))) / 2
   ctx.fillStyle = COLORI.scia

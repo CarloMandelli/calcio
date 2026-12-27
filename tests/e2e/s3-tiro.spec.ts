@@ -2,10 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 import { mescola } from '../../src/comune/casuale'
 import type { Comando } from '../../src/comune/tipi'
 import { percentuale, potenzaDopo } from '../../src/gioco/potenza'
+import { creaFineTiro } from '../../src/rendering/fine-tiro'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { MISURE } from '../supporto/misure'
 
 const FORMATI = [
   { width: 360, height: 640, potenza: { x: 200, y: 456, width: 144, height: 24 }, tira: { x: 200, y: 488, width: 144, height: 136 } },
@@ -406,18 +408,22 @@ for (const { seed, u, v, ms, atteso, portiere } of TIRI) {
     expect(durata).toBeLessThanOrEqual(6000)
 
     const fine = simulato(seed, comando)
+    const movimento = creaFineTiro(fine, MISURE)
     if (atteso !== 'Fuori') {
-      expect(await colore(page, p.proietta(fine.pallone.posizione)), 'pallone alla fine').toEqual(PALLONE)
+      expect(await colore(page, p.proietta(movimento.posizione(0.02))), 'pallone alla fine').toEqual(PALLONE)
     }
     // Al centro il corpo resta verticale, ai lati si distende
     const { da, a } = fine.portiere!.capsula
     expect(a.x - da.x < -0.5 ? 'sinistra' : a.x - da.x > 0.5 ? 'destra' : 'centro').toBe(portiere)
     expect(await colore(page, p.proietta(petto(fine))), 'maglia del portiere').toEqual(MAGLIA)
 
-    // Dopo l'esito il pallone non si muove; quando la scia si è spenta, in 0,4 s, tutto resta fermo
-    await page.clock.runFor(450)
-    if (atteso !== 'Fuori') {
-      expect(await colore(page, p.proietta(fine.pallone.posizione)), 'pallone dopo la scia').toEqual(PALLONE)
+    // Il pallone completa il movimento nel disegno; da 2 s dopo l'esito tutto resta fermo
+    await page.clock.runFor(1970)
+    // Due parate finiscono di lato, fuori dall'inquadratura
+    const arrivo = p.proietta(movimento.posizione(1.5))
+    expect(arrivo.x > 0 && arrivo.x < 360).toBe(![5, 9].includes(seed))
+    if (atteso !== 'Fuori' && arrivo.x > 0 && arrivo.x < 360) {
+      expect(await colore(page, arrivo), 'pallone fermo').toEqual(PALLONE)
     }
     const scena = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
     const prima = await scena()

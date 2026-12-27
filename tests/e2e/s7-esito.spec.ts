@@ -126,8 +126,8 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
         expect(height - 48 - scena).toBe(pannello)
 
-        // Segnali nella scena, a scia spenta
-        await page.clock.runFor(500)
+        // Segnali nella scena, a pallone e scia fermi
+        await page.clock.runFor(2000)
         const p = creaProiezione('rigori', PARTENZA, width, scena)
         const palo = await colore(page, p.proietta({ x: -3.72, y: 1.2, z: 0 }))
         expect(palo).toEqual(esito === 'Palo' ? [255, 197, 61] : [255, 255, 255])
@@ -413,11 +413,11 @@ for (const ridotto of [false, true]) {
       const riquadro = page.locator('#esito')
       await expect(riquadro).toHaveCSS('animation-name', ridotto ? 'none' : 'compari')
       if (!ridotto) await expect(riquadro).toHaveCSS('animation-duration', '0.15s')
+      // Il pallone completa il movimento in entrambi i casi; che la scia manchi lo controlla s7-fine-tiro
       const subito = await immagine(page)
-      await page.clock.runFor(500)
+      await page.clock.runFor(2000)
       const dopo = await immagine(page)
-      // Con il movimento ridotto non c'è una scia da spegnere
-      expect(dopo === subito).toBe(ridotto)
+      expect(dopo === subito).toBe(false)
       await page.clock.runFor(2000)
       expect(await immagine(page) === dopo).toBe(true)
 

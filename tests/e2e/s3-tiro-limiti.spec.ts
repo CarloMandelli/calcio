@@ -1,15 +1,18 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mescola } from '../../src/comune/casuale'
 import type { Vec3 } from '../../src/comune/tipi'
+import { interpola } from '../../src/comune/vettori'
 import { DT } from '../../src/fisica/costanti'
 import { percentuale, potenzaDopo } from '../../src/gioco/potenza'
+import { creaFineTiro } from '../../src/rendering/fine-tiro'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { MISURE } from '../supporto/misure'
 
 type Disegno = { t: number; x: number; y: number }
-type Finestra = typeof window & { palloni: Disegno[] }
+type Finestra = typeof window & { palloni: Disegno[]; esitoVisto: number }
 
 /**
  * Orologio fermo e, se indicato, fotogrammi con le durate date, in ms, ripetute in ciclo.
@@ -93,7 +96,11 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
       await dito(page).alza(punto)
       await tira(page, ms)
       const partenza = await page.evaluate(() => {
-        ;(window as Finestra).palloni.length = 0
+        const finestra = window as Finestra
+        finestra.palloni.length = 0
+        new MutationObserver(() => (finestra.esitoVisto = performance.now())).observe(document.querySelector('#gioco')!, {
+          attributeFilter: ['data-esito'],
+        })
         return performance.now()
       })
       const letti = await dati(page)
@@ -113,29 +120,29 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
         tiro.passo()
         passi.push(tiro.istantanea().pallone.posizione)
       }
-      const tutti = await page.evaluate(() => (window as Finestra).palloni)
-      // Dopo la fine si ridisegna solo per spegnere la scia: il pallone resta dov'è, per meno di 0,6 s
-      const ferma = tutti.at(-1)!
-      const fine = tutti.findIndex(({ x, y }) => x === ferma.x && y === ferma.y)
-      const disegni = tutti.slice(0, fine + 1)
-      for (const { t, x, y } of tutti.slice(fine)) {
-        expect({ x, y }, caso).toEqual({ x: ferma.x, y: ferma.y })
-        expect(t - tutti[fine]!.t, caso).toBeLessThan(600)
-      }
-      expect(disegni.length, caso).toBeGreaterThan(5)
-      const ultimo = disegni.length - 1
-      // Si vede la fine al primo fotogramma utile
-      const ritardo = disegni[ultimo]!.t - partenza - previsto.tempo * 1000
+      const { palloni, esitoVisto } = await page.evaluate(() => {
+        const { palloni, esitoVisto } = window as Finestra
+        return { palloni, esitoVisto }
+      })
+      expect(palloni.filter(({ t }) => t < esitoVisto).length, caso).toBeGreaterThan(5)
+      // L'esito compare al primo fotogramma utile
+      const ritardo = esitoVisto - partenza - previsto.tempo * 1000
       expect(ritardo, caso).toBeGreaterThan(-1)
       expect(ritardo, caso).toBeLessThanOrEqual(Math.max(16, ...(durate ?? [])) + 5)
-      disegni.forEach(({ t, x, y }, i) => {
-        // Il disegno interpola tra gli ultimi due passi: è indietro di un passo
-        const passo = i === ultimo ? passi.length - 1 : Math.max(0, (t - partenza) / 1000 / DT - 1)
-        const a = p.proietta(passi[Math.floor(passo)]!)
-        const b = p.proietta(passi[Math.min(Math.floor(passo) + 1, passi.length - 1)]!)
-        const f = passo % 1
-        const distanza = Math.hypot(x - a.x - (b.x - a.x) * f, y - a.y - (b.y - a.y) * f)
-        expect(distanza, `${caso}, fotogramma ${i}`).toBeLessThanOrEqual(1)
+      // Poi si ridisegna solo per il movimento finale e la scia, per meno di 2 s
+      expect(palloni.at(-1)!.t - esitoVisto, caso).toBeLessThan(2000)
+
+      const movimento = creaFineTiro(tiro.istantanea(), MISURE)
+      palloni.forEach(({ t, x, y }, i) => {
+        // Il disegno interpola tra gli ultimi due passi: è indietro di un passo, anche nel movimento finale
+        const secondi = Math.max(0, (t - partenza) / 1000 - DT)
+        const passo = secondi / DT
+        const n = Math.floor(passo)
+        const dopo = passi[n + 1]
+        const atteso = p.proietta(
+          dopo ? interpola(passi[n]!, dopo, passo - n) : movimento.posizione(Math.max(0, secondi - previsto.tempo)),
+        )
+        expect(Math.hypot(x - atteso.x, y - atteso.y), `${caso}, fotogramma ${i}`).toBeLessThanOrEqual(1)
       })
     }
     expect(esiti.size).toBeGreaterThanOrEqual(3)

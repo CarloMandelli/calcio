@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest'
+import type { Esito, Vec3 } from '../../src/comune/tipi'
+import { DT, PARTENZA_RIGORE } from '../../src/fisica/costanti'
+import { creaFineTiro, siDisegna, situazioneFinale, visibili } from '../../src/rendering/fine-tiro'
+import { ondeggia } from '../../src/rendering/onda-rete'
+import { creaProiezione } from '../../src/rendering/proiezione'
+import { creaScenario } from '../../src/simulazione/scenario'
+import { creaTiro, type Istantanea } from '../../src/simulazione/tiro'
+import { comandiGriglia } from '../supporto/griglia'
+import { MISURE } from '../supporto/misure'
+
+const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
+
+function finale(esito: Esito, posizione: Vec3, velocita: Vec3): Istantanea {
+  const pallone = { posizione, velocita, effetto: v(0, 0, 0) }
+  return { tempo: 1, pallone, portiere: null, ultimoContatto: null, esito, arrivo: posizione }
+}
+const fine = (esito: Esito, posizione: Vec3, velocita: Vec3) => creaFineTiro(finale(esito, posizione, velocita), MISURE)
+
+function vicini(a: Vec3, b: Vec3, cifre = 9) {
+  for (const asse of ['x', 'y', 'z'] as const) expect(a[asse], asse).toBeCloseTo(b[asse], cifre)
+}
+
+const FORMATI = [
+  { larghezza: 360, altezza: 368 },
+  { larghezza: 390, altezza: 540 },
+]
+const proiezioni = FORMATI.map((f) => creaProiezione('rigori', PARTENZA_RIGORE, f.larghezza, f.altezza))
+/** Da 0 a 2 s, a 60 fotogrammi al secondo. */
+const ISTANTI = Array.from({ length: 121 }, (_, i) => i / 60)
+
+/** Le ultime istantanee dei rigori della griglia, su più seed. */
+const FINALI: Istantanea[] = []
+for (const comando of comandiGriglia()) {
+  for (let seed = 0; seed < 12; seed++) {
+    const tiro = creaTiro(creaScenario('rigori', seed), comando)
+    while (tiro.istantanea().esito === null) tiro.passo()
+    FINALI.push(tiro.istantanea())
+  }
+}
+
+describe('Situazione finale: tabella di design §4', () => {
+  it.each([
+    ['A', 'Gol', v(0, 1, -0.11), v(0, 0, -10)],
+    ['A', 'Gol', v(0, 1, -0.2), v(0, 0, 0)],
+    ['B', 'Fuori', v(5, 1, -0.11), v(0, 0, -10)],
+    ['B', 'Palo', v(0, 3, -0.2), v(0, 0, -1)],
+    ['B', 'Parata', v(0, 3, -0.2), v(0, 0, -1)],
+    ['C', 'Palo', v(0, 1, 2.01), v(0, 0, 5)],
+    ['C', 'Parata', v(0, 1, 2.01), v(0, 0, 0.01)],
+    ['D', 'Parata', v(0, 1, 2), v(0, 0, 5)],
+    ['D', 'Parata', v(0, 1, 6), v(0, 0, 0)],
+    ['D', 'Fuori', v(0, 0.11, 6), v(0, 0, -1)],
+    ['D', 'Palo', v(0, 1, -0.109), v(0, 0, -0.1)],
+  ] as const)('%s con esito %s, posizione %o e velocità %o', (situazione, esito, posizione, velocita) => {
+    expect(situazioneFinale(finale(esito, posizione, velocita), MISURE)).toBe(situazione)
+  })
+
+  it('i rigori della griglia coprono tutte le situazioni', () => {
+    expect(new Set(FINALI.map((i) => situazioneFinale(i, MISURE)))).toEqual(new Set(['A', 'B', 'C', 'D']))
+  })
+})
+
+describe('Movimento', () => {
+  it('B e C seguono le formule del design e si fermano a 1,5 s', () => {
+    for (const [esito, p, w] of [
+      ['Fuori', v(4, 1, -0.15), v(3, 2, -15)],
+      ['Parata', v(-1, 0.5, 2.1), v(-0.5, 4, 6)],
+    ] as const) {
+      const { posizione, durata } = fine(esito, p, w)
+      for (const t of [0, 0.1, 0.4, 0.75, 1.2, 1.5]) {
+        const s = t - (t * t) / 3
+        vicini(posizione(t), v(p.x + w.x * s, Math.max(0.11, p.y + w.y * t - (9.81 * t * t) / 2), p.z + w.z * s))
+      }
+      expect(posizione(3)).toEqual(posizione(1.5))
+      expect(durata).toBe(1.5)
+    }
+  })
+
+  it('il pallone non scende mai sotto 0,11 m e dopo 1,5 s non si muove', () => {
+    for (const i of FINALI) {
+      const { posizione } = creaFineTiro(i, MISURE)
+      for (const t of ISTANTI) expect(posizione(t).y).toBeGreaterThanOrEqual(0.11 - 1e-9)
+      expect(posizione(9)).toEqual(posizione(1.5))
+    }
+  })
+
+  it('comincia dalla posizione e dalla velocità dell\'ultima istantanea, senza scatti', () => {
+    for (const i of FINALI) {
+      const { situazione, posizione, toccoRete } = creaFineTiro(i, MISURE)
+      const { posizione: p, velocita: w } = i.pallone
+      vicini(posizione(0), p)
+      // Contro la rete o a terra la velocità cambia: lì si ferma per regola
+      if (situazione === 'D' || p.y < 0.2 || (toccoRete && toccoRete.tempo < DT)) continue
+      const dopo = posizione(DT)
+      for (const asse of ['x', 'y', 'z'] as const) {
+        expect(Math.abs((dopo[asse] - p[asse]) / DT - w[asse])).toBeLessThan(0.15)
+      }
+    }
+  })
+
+  it('D: non si muove', () => {
+    const { posizione, durata, toccoRete } = fine('Parata', v(1, 1.4, 0.3), v(2, 3, -4))
+    for (const t of ISTANTI) expect(posizione(t)).toEqual(v(1, 1.4, 0.3))
+    expect({ durata, toccoRete }).toEqual({ durata: 0, toccoRete: null })
+  })
+})
+
+describe('S7.1 A: gol', () => {
+  it('resta nella rete e a 1,5 s è a terra dentro la porta', () => {
+    let gol = 0
+    for (const i of FINALI) {
+      if (i.esito !== 'Gol') continue
+      gol++
+      const { posizione } = creaFineTiro(i, MISURE)
+      const p = i.pallone.posizione
+      for (const t of ISTANTI) {
+        const q = posizione(t)
+        expect(q.z).toBeGreaterThanOrEqual(-1.39 - 1e-9)
+        expect(q.z).toBeLessThanOrEqual(-0.11)
+        expect(Math.abs(q.x)).toBeLessThanOrEqual(Math.max(3.61, Math.abs(p.x)) + 1e-9)
+        expect(q.y).toBeLessThanOrEqual(Math.max(2.39, p.y) + 1e-9)
+      }
+      expect(posizione(1.5).y).toBeCloseTo(0.11, 9)
+    }
+    expect(gol).toBeGreaterThan(1000)
+  })
+
+  it('al fondo si fermano x e z, e il pallone cade', () => {
+    const { posizione, toccoRete } = fine('Gol', v(1, 1.5, -0.11), v(2, 0, -20))
+    // 1,28 m a 20 m/s che calano: t − t²/3 = 0,064
+    expect(toccoRete!.tempo).toBeCloseTo(0.0654, 3)
+    vicini(toccoRete!.punto, posizione(toccoRete!.tempo))
+    expect(toccoRete!.punto.z).toBeCloseTo(-1.39, 9)
+    const [a, b] = [posizione(0.2), posizione(1.5)]
+    expect(a.x).toBeCloseTo(1 + 2 * 0.064, 9)
+    vicini({ ...b, y: 0 }, { ...a, y: 0 })
+    expect(a.y).toBeCloseTo(1.5 - (9.81 * 0.04) / 2, 9)
+    expect(b.y).toBe(0.11)
+  })
+
+  it.each([1, -1])('a un fianco si ferma solo x (lato %i)', (lato) => {
+    const { posizione, toccoRete } = fine('Gol', v(3.5 * lato, 0.5, -0.11), v(4 * lato, 0, -2))
+    const { tempo, punto } = toccoRete!
+    expect(punto.x).toBeCloseTo(3.61 * lato, 9)
+    expect(punto.z).toBeGreaterThan(-1.39)
+    expect(posizione(tempo + 0.3).x).toBeCloseTo(3.61 * lato, 9)
+    expect(posizione(tempo + 0.3).z).toBeLessThan(punto.z - 0.1)
+  })
+
+  it('al tetto la velocità verticale si annulla e il pallone ricade', () => {
+    const { posizione, toccoRete } = fine('Gol', v(0, 2, -0.11), v(0, 6, -1))
+    const { tempo, punto } = toccoRete!
+    expect(punto.y).toBeCloseTo(2.39, 9)
+    expect(posizione(tempo - 0.01).y).toBeLessThan(2.39)
+    expect(posizione(tempo + 0.2).y).toBeCloseTo(2.39 - (9.81 * 0.04) / 2, 9)
+  })
+
+  it('se parte già oltre un fianco o il tetto, il limite è la posizione di partenza', () => {
+    const { posizione, toccoRete } = fine('Gol', v(-3.65, 2.43, -0.11), v(-3, 2, -4))
+    expect(toccoRete).toMatchObject({ tempo: 0, punto: { x: -3.65, y: 2.43 } })
+    for (const t of ISTANTI) expect(posizione(t).x).toBe(-3.65)
+    expect(posizione(0.1).y).toBeCloseTo(2.43 - (9.81 * 0.01) / 2, 9)
+  })
+
+  it('un pallone lento non arriva alla rete', () => {
+    expect(fine('Gol', v(0, 0.11, -0.11), v(0, 0, -1.7)).toccoRete).toBeNull()
+    expect(fine('Gol', v(0, 0.11, -0.11), v(0, 0, -1.72)).toccoRete).not.toBeNull()
+  })
+})
+
+describe('S7.2 B e C: quando il pallone si disegna', () => {
+  it('B: centro del pallone e dell\'ombra mai nel rettangolo della porta, a 360 × 640 e 390 × 844', () => {
+    let nascosti = 0
+    let disegnati = 0
+    const laterali = [-6, -4.5, -3.9, 3.9, 4.5, 6].flatMap((x) => [
+      fine('Fuori', v(x, 1, -0.15), v(x / 2, 1, -14)),
+      // Deviato verso l'interno: passa dietro la rete
+      fine('Palo', v(x, 1, -0.15), v(-x, 1, -4)),
+    ])
+    const casi = [...FINALI.map((i) => creaFineTiro(i, MISURE)), ...laterali].filter((f) => f.situazione === 'B')
+    for (const p of proiezioni) {
+      // Bordi esterni ricavati qui dalle misure: 3,66 + 0,12 e 2,44 + 0,12
+      const alto = p.proietta(v(-3.78, 2.56, 0))
+      const basso = p.proietta(v(3.78, 0, 0))
+      const dentro = (q: Vec3) => {
+        const { x, y } = p.proietta(q)
+        return x >= alto.x && x <= basso.x && y >= alto.y && y <= basso.y
+      }
+      for (const f of casi) {
+        for (const t of ISTANTI) {
+          const q = f.posizione(t)
+          const visto = visibili(f, t, p, MISURE)
+          const sparito = q.z < -12 || (t >= 1.5 && q.y > 0.1101)
+          expect(visto).toEqual({ pallone: !sparito && !dentro(q), ombra: !sparito && !dentro({ ...q, y: 0 }) })
+          if (visto.pallone) disegnati++
+          else nascosti++
+        }
+      }
+    }
+    expect(nascosti).toBeGreaterThan(100)
+    expect(disegnati).toBeGreaterThan(100)
+  })
+
+  it('B: la scia del volo resta, quella dentro il rettangolo no', () => {
+    const p = proiezioni[0]!
+    expect(siDisegna('B', v(0, 1, 3), p, MISURE)).toBe(true)
+    expect(siDisegna('B', v(0, 1, -3), p, MISURE)).toBe(false)
+    expect(siDisegna('A', v(0, 1, -1), p, MISURE)).toBe(true)
+  })
+
+  it('C: va verso chi calcia e sparisce a meno di 1 m di profondità dalla visuale', () => {
+    // La visuale è a z = 16
+    const f = fine('Palo', v(0, 1, 2.1), v(0, 3, 20))
+    for (const p of proiezioni) {
+      let prima = 0
+      const visti = new Set<boolean>()
+      for (const t of ISTANTI) {
+        const { z } = f.posizione(t)
+        expect(z).toBeGreaterThanOrEqual(prima)
+        prima = z
+        expect(visibili(f, t, p, MISURE)).toEqual({ pallone: z <= 15, ombra: z <= 15 })
+        visti.add(z <= 15)
+      }
+      expect(visti.size).toBe(2)
+    }
+  })
+})
+
+describe('Onda della rete', () => {
+  const tocco = v(1, 1.2, -1.39)
+  it('è ferma prima, a 400 ms e dopo; in mezzo si muove', () => {
+    const q = v(1.6, 1.5, -1.5)
+    for (const t of [-0.1, 0, 0.4, 0.5]) expect(ondeggia(q, tocco, t)).toEqual(q)
+    expect(ondeggia(q, tocco, 0.05)).not.toEqual(q)
+    vicini(ondeggia(q, tocco, 0.0001), q, 2)
+    vicini(ondeggia(q, tocco, 0.3999), q, 2)
+  })
+  it('non stacca la rete dai pali, dalla traversa e da terra', () => {
+    for (const q of [v(3.72, 1, 0), v(1, 2.5, 0), v(1, 0, -1.5)]) vicini(ondeggia(q, tocco, 0.05), q)
+  })
+})
