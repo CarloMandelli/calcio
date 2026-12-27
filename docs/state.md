@@ -1,12 +1,12 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #27 (criteri OK; DOMANDA_PO sul pallone sospeso in situazione C dopo 1,5 s, poi pianificatore, designer, sviluppatore), PR #30, branch card/27
+Card corrente: #27 (D16 decisa: in C il pallone in aria a 1,5 s sparisce; pianificatore e designer, poi sviluppatore e tester), PR #30, branch card/27
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #27, #10, #11 (fine del prototipo), poi #12-#17
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29)
 Note:
-- Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira). L'intestazione "bozza da approvare" di docs/spec.md va aggiornata dal product-owner al prossimo intervento.
+- Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato (S8.1 69,5%, S8.3 33,2%); S8.2 si misura nella #14, soglie da non allargare.
 - Titolo provvisorio "Punizioni e rigori"; fine serie 2 s dopo il quinto esito.
 - #11 e #17 si chiudono solo dopo la suite E2E sul sito pubblicato; S9.5 e S9.6 su telefono reale spettano all'utente.

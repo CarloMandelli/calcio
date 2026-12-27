@@ -1,10 +1,10 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: bozza da approvare. Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04. Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
-- **(Dnn)**: scelta del product owner che il brief non dice, motivata in `docs/decisioni.md`. Sono i punti da valutare in approvazione.
+- **(Dnn)**: scelta del product owner che il brief non dice, motivata in `docs/decisioni.md`.
 - Verifica: **U** = unit test a seed fisso, **E** = Playwright su viewport smartphone, **M** = controllo manuale.
 
 ## Il gioco in breve
