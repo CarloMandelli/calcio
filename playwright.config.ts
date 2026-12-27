@@ -11,6 +11,7 @@ const schermo = {
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: { baseURL: indirizzoEsterno || indirizzoLocale },
   projects: [
