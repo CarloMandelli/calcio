@@ -241,7 +241,7 @@ test.describe('320 × 568 con un carattere di sistema largo', () => {
   test('S3.3 i testi non allargano il rettangolo di "Tira" e "Riprova"', async ({ page }) => {
     await apri(page, 4)
     const fermo = await rettangolo(page, '#tira')
-    await page.addStyleTag({ content: '#azione { letter-spacing: 6px }' })
+    await page.addStyleTag({ content: '#azione .faccia { letter-spacing: 6px }' })
     const p = await centro(page, '#tira')
     const d = dito(page, undefined, '#tira')
     expect(await rettangolo(page, '#tira')).toEqual(fermo)
