@@ -18,13 +18,21 @@ import { riduci, statoIniziale, type EventoGioco } from './gioco/stato'
 import { collegaMira } from './input/mira'
 import { collegaTira } from './input/pulsante-tira'
 import { collegaRiprova, osservaScambio } from './input/riprova'
-import { eSmartphone, leggiDispositivo, movimentoRidotto } from './piattaforma/dispositivo'
+import {
+  eSmartphone,
+  inVerticale,
+  leggiDispositivo,
+  movimentoRidotto,
+  osservaOrientamento,
+} from './piattaforma/dispositivo'
 import { creaFineTiro, DURATA_MOVIMENTO, type FineTiro, type MisureCampo } from './rendering/fine-tiro'
 import {
   aggiornaSchermataTiro,
   dissolviScena,
   mostraInvitoTelefono,
   mostraSchermataTiro,
+  mostraVelo,
+  portaFocusAlTitolo,
   type Gesti,
 } from './rendering/interfaccia'
 import { disegnaScena } from './rendering/scena'
@@ -157,9 +165,11 @@ function avviaGioco(radice: HTMLElement): void {
     aggiorna()
   }
 
-  collegaMira(pallone, {
+  // Le misure cambiano poco prima dell'avviso di rotazione: un gesto che arriva in mezzo si leggerebbe sbagliato,
+  // quindi i comandi guardano l'orientamento da sé.
+  const mira = collegaMira(pallone, {
     punta(u, v) {
-      if (stato.fase !== 'mira') return
+      if (stato.fase !== 'mira' || !inVerticale()) return
       stato = riduci(stato, { tipo: 'punto', ...puntoValido(u, v) })
       gesti = { ...gesti, ditoSulPallone: true, palloneToccato: true }
       aggiorna()
@@ -171,8 +181,8 @@ function avviaGioco(radice: HTMLElement): void {
   })
 
   const ignora = osservaScambio(azione, () => (stato.fase === 'esito' ? riprova : tira))
-  collegaRiprova(riprova, () => ignora(riprova), preparaNuovoTiro)
-  const carica = collegaTira(tira, () => ignora(tira), {
+  collegaRiprova(riprova, () => !inVerticale() || ignora(riprova), preparaNuovoTiro)
+  const carica = collegaTira(tira, () => !inVerticale() || ignora(tira), {
     premi() {
       clearTimeout(avvisoAnnullo)
       stato = riduci(stato, { tipo: 'premi' })
@@ -184,11 +194,31 @@ function avviaGioco(radice: HTMLElement): void {
       gesti = { ...gesti, ditoFuori: !dentro }
       aggiorna()
     },
-    rilascia: (potenza, dentro) => finisciCarica({ tipo: 'rilascia', potenza, dentro }),
+    rilascia: (potenza, dentro) =>
+      finisciCarica(inVerticale() ? { tipo: 'rilascia', potenza, dentro } : { tipo: 'interrompi' }),
     interrompi: () => finisciCarica({ tipo: 'interrompi' }),
   })
 
+  /** Il velo non è una fase: chiude solo i gesti in corso, mentre un tiro in volo prosegue. */
+  function seguiOrientamento() {
+    const orizzontale = !inVerticale()
+    if (orizzontale) {
+      mira.interrompi()
+      carica.interrompi()
+      // Al ritorno "Tira" è inattivo, senza "Tiro annullato" (design §8)
+      clearTimeout(avvisoAnnullo)
+      gesti = { ...gesti, annullato: false }
+      aggiorna()
+    }
+    mostraVelo(schermata, orizzontale)
+  }
+
   aggiorna()
+  seguiOrientamento()
+  osservaOrientamento(() => {
+    seguiOrientamento()
+    portaFocusAlTitolo(schermata)
+  })
   // Scatta anche all'inizio dell'osservazione: è il primo disegno.
   new ResizeObserver(disegna).observe(scena)
 }

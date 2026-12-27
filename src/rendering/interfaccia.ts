@@ -13,6 +13,9 @@ const DURATA_DISSOLVENZA = 200
 
 export type SchermataTiro = {
   gioco: HTMLElement
+  titolo: HTMLElement
+  /** "Ruota il telefono": copre la schermata in orizzontale. */
+  velo: HTMLElement
   scena: HTMLCanvasElement
   /** Ultima immagine del tiro precedente, visibile solo mentre svanisce. */
   scenaPrecedente: HTMLCanvasElement
@@ -58,6 +61,7 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, imp
 
   const titolo = crea('h1', testi.titolo)
   titolo.className = 'solo-lettori'
+  titolo.tabIndex = -1
 
   const barra = document.createElement('div')
   barra.id = 'barra'
@@ -139,9 +143,12 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, imp
   copia.innerHTML = `<div>${disegnoPallone(impattoMassimo)}<div class="segno"></div></div>`
 
   gioco.append(titolo, barra, scena, scenaPrecedente, esito, pannello, copia)
-  radice.replaceChildren(gioco)
+  const velo = creaVeloRotazione()
+  radice.replaceChildren(gioco, velo)
   return {
     gioco,
+    titolo,
+    velo,
     scena,
     scenaPrecedente,
     esito,
@@ -156,6 +163,35 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, imp
     scrittaTira,
     aiutoTira,
   }
+}
+
+function creaVeloRotazione(): HTMLElement {
+  const velo = document.createElement('div')
+  velo.id = 'ruota-telefono'
+  velo.hidden = true
+  velo.innerHTML = `
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect class="telefono" x="6" y="8" width="26" height="46" rx="5" />
+      <path class="telefono" d="M16 47h6" />
+      <path class="freccia" d="M39 12c10 2 16 10 16 23" />
+      <path class="punta" d="M47 34h16l-8 11z" />
+    </svg>`
+  const titolo = crea('h1', 'Ruota il telefono')
+  titolo.tabIndex = -1
+  velo.append(titolo, crea('p', "Si gioca in verticale. La partita resta com'è."))
+  return velo
+}
+
+/** Sotto il velo i comandi non rispondono nemmeno a tastiera e tecnologie assistive. */
+export function mostraVelo({ gioco, velo }: SchermataTiro, visibile: boolean): void {
+  gioco.inert = visibile
+  velo.hidden = !visibile
+}
+
+/** Al cambio di schermata il focus va al titolo di quella visibile (design §9). */
+export function portaFocusAlTitolo({ titolo, velo }: SchermataTiro): void {
+  const visibile = velo.hidden ? titolo : velo.querySelector('h1')
+  visibile?.focus({ preventScroll: true })
 }
 
 export function aggiornaSchermataTiro(

@@ -499,3 +499,60 @@ h1 {
   color: var(--testo-secondario);
   font-size: 18px;
 }
+
+/* Opaco: copre la schermata di tiro in orizzontale. */
+#ruota-telefono {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(16px, env(safe-area-inset-left));
+  background: var(--fondo);
+  text-align: center;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#ruota-telefono[hidden] {
+  display: none;
+}
+
+#ruota-telefono svg {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+
+#ruota-telefono .telefono,
+#ruota-telefono .freccia {
+  fill: none;
+  stroke: var(--testo);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+#ruota-telefono .freccia {
+  stroke: var(--accento);
+}
+
+#ruota-telefono .punta {
+  fill: var(--accento);
+}
+
+#ruota-telefono h1 {
+  font-size: 28px;
+  /* Riceve il focus dal codice: i browser mostrerebbero il contorno anche dopo un tocco, come se fosse un pulsante. */
+  outline: none;
+}
+
+
+#ruota-telefono p {
+  margin: 0;
+  color: var(--testo-secondario);
+  font-size: 18px;
+}
