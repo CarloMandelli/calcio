@@ -5,18 +5,26 @@ export type AzioniMira = {
   rilascia(): void
 }
 
+export type GestoMira = {
+  /** Chiude il gesto in corso, se c'è: il punto resta l'ultimo scelto e il dito ancora appoggiato non conta più. */
+  interrompi(): void
+}
+
 /** L'area di tocco è tutto il quadrato di `pallone`; il gesto continua anche se il dito ne esce. */
-export function collegaMira(pallone: HTMLElement, { punta, rilascia }: AzioniMira): void {
+export function collegaMira(pallone: HTMLElement, { punta, rilascia }: AzioniMira): GestoMira {
   let puntatore: number | null = null
 
   const leggi = (e: PointerEvent) => {
     const { left, top, width, height } = pallone.getBoundingClientRect()
     punta((e.clientX - left - width / 2) / (width / 2), (top + height / 2 - e.clientY) / (height / 2))
   }
-  const termina = (e: PointerEvent) => {
-    if (e.pointerId !== puntatore) return
+  const interrompi = () => {
+    if (puntatore === null) return
     puntatore = null
     rilascia()
+  }
+  const termina = (e: PointerEvent) => {
+    if (e.pointerId === puntatore) interrompi()
   }
 
   pallone.addEventListener('pointerdown', (e) => {
@@ -31,4 +39,6 @@ export function collegaMira(pallone: HTMLElement, { punta, rilascia }: AzioniMir
   window.addEventListener('pointerup', termina)
   window.addEventListener('pointercancel', termina)
   pallone.addEventListener('contextmenu', (e) => e.preventDefault())
+
+  return { interrompi }
 }

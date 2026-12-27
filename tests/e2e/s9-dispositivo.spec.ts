@@ -44,7 +44,12 @@ test.describe('S9.1 con tocco', () => {
 
   test.describe('telefono in orizzontale', () => {
     test.use(schermo(844, 390))
-    test('844 × 390: si avvia', async ({ page }) => verificaAvvio(page))
+    test('844 × 390: si avvia, con l\'invito a ruotare', async ({ page }) => {
+      await page.goto('./')
+      await expect(page.getByRole('heading', { level: 1, name: 'Ruota il telefono', exact: true })).toBeVisible()
+      await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'mira')
+      await expect(page.getByText('Apri il gioco dal telefono')).toHaveCount(0)
+    })
   })
 
   test.describe('lato corto 500', () => {

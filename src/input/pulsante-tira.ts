@@ -12,6 +12,8 @@ export type AzioniTira = {
 export type CaricaTira = {
   /** Potenza in questo istante; 0 se il pulsante non è premuto. */
   potenza(): number
+  /** Annulla la carica in corso, se c'è: il rilascio successivo non conta. */
+  interrompi(): void
 }
 
 /** La potenza dipende dai tempi di pressione e rilascio, non dai fotogrammi disegnati. */
@@ -56,5 +58,5 @@ export function collegaTira(
   })
   pulsante.addEventListener('contextmenu', (e) => e.preventDefault())
 
-  return { potenza }
+  return { potenza, interrompi: abbandona }
 }

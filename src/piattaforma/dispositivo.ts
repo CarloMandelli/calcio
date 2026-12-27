@@ -16,6 +16,17 @@ export function movimentoRidotto(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+const VERTICALE = '(orientation: portrait)'
+
+/** Vale già dal cambio di misure, anche prima che `osservaOrientamento` avvisi. */
+export function inVerticale(): boolean {
+  return window.matchMedia(VERTICALE).matches
+}
+
+export function osservaOrientamento(cambiato: () => void): void {
+  window.matchMedia(VERTICALE).addEventListener('change', cambiato)
+}
+
 export function leggiDispositivo(): Dispositivo {
   return {
     puntatoreTocco: window.matchMedia('(pointer: coarse)').matches,

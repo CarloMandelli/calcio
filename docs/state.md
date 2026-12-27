@@ -1,10 +1,10 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #27 (tester ricontrolla D16), PR #30, branch card/27
+Card corrente: #10 (tester), PR #31, branch card/10
 Tentativi: 0
 Blocchi: nessuno
-Ordine: #27, #10, #11 (fine del prototipo), poi #12-#17
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29)
+Ordine: #10, #11 (fine del prototipo), poi #12-#17
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato (S8.1 69,5%, S8.3 33,2%); S8.2 si misura nella #14, soglie da non allargare.
@@ -19,3 +19,4 @@ Note:
 - Da provare sul telefono reale: con un dito sul pallone, "Tira" premuto con un altro dito non risponde (solo puntatore primario). Se dà fastidio, chiedere al product-owner.
 - Focus da tastiera deciso in design §9 (a "Riprova" dopo l'esito, a "Tira" al nuovo tiro) ma non realizzato: serve una card dopo il prototipo.
 - Da valutare con l'utente alla prova del prototipo: nei rigori non si può mai sbagliare di lato, i "Fuori" passano tutti sopra la traversa (120.000 tiri a caso). Rispetta S5.5, ma può rendere il gioco meno credibile.
+- CI lenta: job di 8-9 minuti, quasi tutti di E2E. Valutare con l'architetto come accorciarli prima delle punizioni (#12-#17).
