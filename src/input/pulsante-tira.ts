@@ -15,7 +15,11 @@ export type CaricaTira = {
 }
 
 /** La potenza dipende dai tempi di pressione e rilascio, non dai fotogrammi disegnati. */
-export function collegaTira(pulsante: HTMLButtonElement, { premi, sposta, rilascia, interrompi }: AzioniTira): CaricaTira {
+export function collegaTira(
+  pulsante: HTMLButtonElement,
+  ignora: () => boolean,
+  { premi, sposta, rilascia, interrompi }: AzioniTira,
+): CaricaTira {
   let pressione: { puntatore: number; inizio: number } | null = null
 
   const potenza = () => (pressione ? potenzaDopo(performance.now() - pressione.inizio) : 0)
@@ -31,7 +35,7 @@ export function collegaTira(pulsante: HTMLButtonElement, { premi, sposta, rilasc
   }
 
   pulsante.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary || pulsante.disabled) return
+    if (!e.isPrimary || pulsante.disabled || ignora()) return
     pressione = { puntatore: e.pointerId, inizio: performance.now() }
     premi()
   })

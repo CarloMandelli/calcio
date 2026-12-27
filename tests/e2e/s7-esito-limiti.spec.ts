@@ -1,0 +1,325 @@
+import { expect, test, type CDPSession, type Page } from '@playwright/test'
+import { mescola } from '../../src/comune/casuale'
+import { potenzaDopo } from '../../src/gioco/potenza'
+import { creaProiezione } from '../../src/rendering/proiezione'
+import { creaScenario } from '../../src/simulazione/scenario'
+import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { dito, type PuntoSchermo } from '../supporto/gesti'
+
+const PARTENZA = { x: 0, y: 0.11, z: 11 }
+
+const TIRI = [
+  { esito: 'Gol', titolo: 'Gol!', frase: 'Il pallone è in rete.', seed: 7001, u: 0.3, v: -0.3, ms: 900 },
+  { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha deviato il pallone.', seed: 7000, u: 0.3, v: -0.3, ms: 900 },
+  { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', seed: 7003, u: 0.6, v: -0.4, ms: 900 },
+  { esito: 'Fuori', titolo: 'Fuori', frase: 'Il pallone non è entrato in porta.', seed: 7000, u: -0.2, v: -0.6, ms: 900 },
+] as const
+
+/** Altezza della scena = altezza − barra − pannello (design §3). */
+const FORMATI = [
+  { width: 320, height: 568, scena: 320 },
+  { width: 360, height: 640, scena: 368 },
+  { width: 390, height: 844, scena: 540 },
+  { width: 430, height: 932, scena: 628 },
+]
+
+const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
+const rettangolo = async (page: Page, selettore: string) => (await page.locator(selettore).boundingBox())!
+
+async function centro(page: Page, selettore: string): Promise<PuntoSchermo> {
+  const r = await rettangolo(page, selettore)
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+}
+
+/** Orologio fermo: il tempo del gioco passa solo con `runFor`. */
+async function apri(page: Page, seed: number) {
+  await page.clock.install({ time: 0 })
+  await page.goto(`./?seed=${seed}`)
+  await page.clock.pauseAt(60_000)
+}
+
+async function scegliPunto(page: Page, u: number, v: number) {
+  const r = await rettangolo(page, '#pallone')
+  const p = { x: r.x + (r.width / 2) * (1 + u), y: r.y + (r.height / 2) * (1 - v) }
+  await dito(page).appoggia(p)
+  await dito(page).alza(p)
+}
+
+async function tira(page: Page, ms: number) {
+  const p = await centro(page, '#tira')
+  const d = dito(page, undefined, '#tira')
+  await d.appoggia(p)
+  await page.clock.runFor(ms)
+  await d.alza(p)
+}
+
+async function comandoLetto(page: Page, ms: number) {
+  const { u, v } = await dati(page)
+  return { u: Number(u), v: Number(v), potenza: potenzaDopo(ms) }
+}
+
+async function finoAllEsito(page: Page) {
+  for (let i = 0; i < 60 && (await dati(page)).fase === 'volo'; i++) await page.clock.runFor(100)
+  expect((await dati(page)).fase).toBe('esito')
+}
+
+for (const { width, height, scena } of FORMATI) {
+  test.describe(`${width} × ${height}`, () => {
+    test.use({ viewport: { width, height }, screen: { width, height } })
+
+    for (const { esito, titolo, frase, seed, u, v, ms } of TIRI) {
+      test(`S7.2 S9.4 ${esito}: riquadro leggibile sotto la porta, anche con un carattere largo`, async ({ page }) => {
+        await apri(page, seed)
+        const azione = await rettangolo(page, '#tira')
+        await scegliPunto(page, u, v)
+        await tira(page, ms)
+        const comando = await comandoLetto(page, ms)
+        await finoAllEsito(page)
+        expect((await dati(page)).esito).toBe(esito)
+        expect(simulaTiro(creaScenario('rigori', mescola(seed, 0)), comando).esito).toBe(esito)
+
+        const p = creaProiezione('rigori', PARTENZA, width, scena)
+        const terra = 48 + p.proietta({ x: 0, y: 0, z: 0 }).y
+        for (const carattere of ['', 'Verdana, "DejaVu Sans", sans-serif']) {
+          if (carattere) await page.addStyleTag({ content: `body { font-family: ${carattere} !important }` })
+          await expect(page.locator('#esito .titolo')).toHaveText(titolo)
+          await expect(page.locator('#esito .frase')).toHaveText(frase)
+          const riquadro = await rettangolo(page, '#esito')
+          expect(riquadro.y, 'sotto la linea di porta').toBeGreaterThan(terra)
+          expect(riquadro.height).toBe(104)
+          // Ingombro vero dei testi, riga per riga
+          const righe = await page.locator('#esito').evaluate((e) =>
+            [...e.querySelectorAll('p')].flatMap((paragrafo) => {
+              const r = document.createRange()
+              r.selectNodeContents(paragrafo)
+              return [...r.getClientRects()].map(({ left, right, top, bottom }) => ({ left, right, top, bottom }))
+            }),
+          )
+          expect(righe.length).toBeGreaterThanOrEqual(2)
+          for (const r of righe) {
+            expect(r.left).toBeGreaterThanOrEqual(riquadro.x + 12 + 56)
+            expect(r.right).toBeLessThanOrEqual(riquadro.x + riquadro.width)
+            expect(r.top).toBeGreaterThanOrEqual(riquadro.y)
+            expect(r.bottom).toBeLessThanOrEqual(riquadro.y + riquadro.height)
+          }
+          expect(await rettangolo(page, '#riprova')).toEqual(azione)
+          expect(
+            await page.locator('#riprova .faccia').evaluate((e) => {
+              const r = document.createRange()
+              r.selectNodeContents(e)
+              return r.getBoundingClientRect().width <= e.clientWidth
+            }),
+          ).toBe(true)
+        }
+      })
+    }
+  })
+}
+
+test('D15 ventiquattro tiri con annulli in mezzo: ogni esito è quello simulato e lo stato iniziale non cambia', async ({ page }) => {
+  test.setTimeout(120_000)
+  const SEED = 90_210
+  await apri(page, SEED)
+  const immagine = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
+  await expect.poll(immagine).not.toBe('data:,')
+  const iniziale = await dati(page)
+  const scenaIniziale = await immagine()
+  const PUNTI = [[0.3, -0.3], [0.6, -0.4], [-0.2, -0.6], [-0.4, 0.2], [0, 0.7]] as const
+  const DURATE = [300, 900, 1200, 1700, 2100, 500, 650]
+  const visti = new Set<string>()
+  for (let indice = 0; indice < 24; indice++) {
+    const [u, v] = PUNTI[indice % PUNTI.length]!
+    const ms = DURATE[indice % DURATE.length]!
+    // Annulli di ogni tipo: troppo breve, dito fuori, gesto interrotto
+    const d = dito(page, undefined, '#tira')
+    const p = await centro(page, '#tira')
+    if (indice % 4 === 1) await tira(page, 80)
+    if (indice % 4 === 2) {
+      await d.appoggia(p)
+      await page.clock.runFor(500)
+      await d.sposta({ x: 5, y: 60 })
+      await d.alza({ x: 5, y: 60 })
+    }
+    if (indice % 4 === 3) {
+      await d.appoggia(p)
+      await page.clock.runFor(500)
+      await d.interrompi(p)
+    }
+    expect((await dati(page)).fase).toBe('mira')
+    await scegliPunto(page, u, v)
+    await tira(page, ms)
+    const atteso = simulaTiro(creaScenario('rigori', mescola(SEED, indice)), await comandoLetto(page, ms)).esito
+    await finoAllEsito(page)
+    expect((await dati(page)).esito, `tiro ${indice}`).toBe(atteso)
+    visti.add(atteso)
+    await page.locator('#riprova').tap()
+    expect(await dati(page), `dopo il tiro ${indice}`).toEqual(iniziale)
+    expect((await immagine()) === scenaIniziale, `scena dopo il tiro ${indice}`).toBe(true)
+    await page.clock.runFor(400)
+  }
+  expect([...visti].sort()).toEqual(['Fuori', 'Gol', 'Palo', 'Parata'])
+})
+
+test.describe('fuori inquadratura a 320 × 568', () => {
+  test.use({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } })
+
+  test('design §4 il triangolo segue il pallone anche quando non è al centro', async ({ page }) => {
+    await apri(page, 7000)
+    await scegliPunto(page, 0.25, -0.75)
+    await tira(page, 1200)
+    const comando = await comandoLetto(page, 1200)
+    const p = creaProiezione('rigori', PARTENZA, 320, 320)
+    const tiro = creaTiro(creaScenario('rigori', mescola(7000, 0)), comando)
+    const fuori: { ms: number; x: number }[] = []
+    while (tiro.istantanea().esito === null) {
+      tiro.passo()
+      const { tempo, pallone } = tiro.istantanea()
+      const q = p.proietta(pallone.posizione)
+      if (q.y < -12) fuori.push({ ms: tempo * 1000, x: q.x })
+    }
+    expect(fuori.length).toBeGreaterThan(20)
+    const meta = fuori[Math.floor(fuori.length / 2)]!
+    expect(Math.abs(meta.x - 160)).toBeGreaterThan(20)
+    await page.clock.runFor(Math.round(meta.ms))
+    expect((await dati(page)).fase).toBe('volo')
+    // Baricentro dei pixel bianchi nella striscia da 8 a 24 px dall'alto
+    const x = await page.locator('#scena').evaluate((e) => {
+      const c = e as HTMLCanvasElement
+      const scala = c.width / c.clientWidth
+      const { data, width } = c.getContext('2d')!.getImageData(0, 8 * scala, c.width, 16 * scala)
+      let somma = 0
+      let n = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) {
+          somma += (i / 4) % width
+          n++
+        }
+      }
+      return somma / n / scala
+    })
+    // Tolleranza: un fotogramma di movimento
+    expect(Math.abs(x - meta.x)).toBeLessThanOrEqual(5)
+  })
+})
+
+test('design §9 l\'esito è annunciato una volta sola, con titolo e frase, senza l\'icona', async ({ page }) => {
+  await apri(page, 7001)
+  await page.evaluate(() => {
+    const cambi: string[] = []
+    Object.assign(window, { cambi })
+    const e = document.querySelector('#esito')!
+    new MutationObserver(() => cambi.push([...e.querySelectorAll('p')].map((p) => p.textContent).join(' '))).observe(e, {
+      childList: true, subtree: true, characterData: true,
+    })
+  })
+  await scegliPunto(page, 0.3, -0.3)
+  await tira(page, 900)
+  await finoAllEsito(page)
+  await page.clock.runFor(3000)
+  await expect(page.getByRole('status')).toMatchAriaSnapshot(`
+    - status:
+      - paragraph: Gol!
+      - paragraph: Il pallone è in rete.
+  `)
+  expect(await page.evaluate(() => (window as unknown as { cambi: string[] }).cambi)).toEqual(['Gol! Il pallone è in rete.'])
+})
+
+/** Tempo reale: il browser riconosce tocco breve, pressione lunga e trascinamento con il proprio orologio. */
+test.describe('"Riprova" con tocchi reali', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'solo Chromium permette di simulare gesti a tocco reali')
+
+  async function prepara(page: Page) {
+    await page.goto('./?seed=7001')
+    const cdp = await page.context().newCDPSession(page)
+    return { cdp, p: await centro(page, '#tira') }
+  }
+  const tocca = (cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', p?: PuntoSchermo) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] })
+  const fase = (page: Page) => page.locator('#gioco').getAttribute('data-fase')
+  const aspettaFase = (page: Page, attesa: string) =>
+    expect(page.locator('#gioco')).toHaveAttribute('data-fase', attesa, { timeout: 8000 })
+  async function calcia(page: Page, cdp: CDPSession, p: PuntoSchermo) {
+    await tocca(cdp, 'touchStart', p)
+    await page.waitForTimeout(500)
+    await tocca(cdp, 'touchEnd')
+    await aspettaFase(page, 'volo')
+  }
+  /** Nessun pulsante resta muto: si può ancora completare un tiro e prepararne un altro. */
+  async function siGiocaAncora(page: Page, cdp: CDPSession, p: PuntoSchermo) {
+    await page.waitForTimeout(400)
+    if ((await fase(page)) === 'esito') {
+      await tocca(cdp, 'touchStart', p)
+      await tocca(cdp, 'touchEnd')
+      await aspettaFase(page, 'mira')
+      await page.waitForTimeout(400)
+    }
+    await calcia(page, cdp, p)
+    await aspettaFase(page, 'esito')
+  }
+
+  test('un tocco appena compare l\'esito basta', async ({ page }) => {
+    const { cdp, p } = await prepara(page)
+    await calcia(page, cdp, p)
+    await aspettaFase(page, 'esito')
+    await tocca(cdp, 'touchStart', p)
+    await tocca(cdp, 'touchEnd')
+    await aspettaFase(page, 'mira')
+    await siGiocaAncora(page, cdp, p)
+  })
+
+  test('un doppio tocco prepara il rigore e non tira', async ({ page }) => {
+    const { cdp, p } = await prepara(page)
+    await calcia(page, cdp, p)
+    await aspettaFase(page, 'esito')
+    for (let i = 0; i < 2; i++) {
+      await tocca(cdp, 'touchStart', p)
+      await tocca(cdp, 'touchEnd')
+      await page.waitForTimeout(80)
+    }
+    await page.waitForTimeout(500)
+    expect(await fase(page)).toBe('mira')
+    await expect(page.locator('#tira')).toHaveText('TiraTieni premuto')
+    await siGiocaAncora(page, cdp, p)
+  })
+
+  for (const ms of [300, 700, 1500]) {
+    test(`una pressione di ${ms} ms vale come un tocco e non tira`, async ({ page }) => {
+      const { cdp, p } = await prepara(page)
+      await calcia(page, cdp, p)
+      await aspettaFase(page, 'esito')
+      await page.waitForTimeout(400)
+      await tocca(cdp, 'touchStart', p)
+      await page.waitForTimeout(ms)
+      expect(await fase(page), 'finché il dito è giù').toBe('esito')
+      await tocca(cdp, 'touchEnd')
+      await page.waitForTimeout(500)
+      expect(await fase(page)).toBe('mira')
+      await siGiocaAncora(page, cdp, p)
+    })
+  }
+
+  test('il dito già appoggiato quando compare l\'esito non lo salta e non tira', async ({ page }) => {
+    const { cdp, p } = await prepara(page)
+    await calcia(page, cdp, p)
+    await tocca(cdp, 'touchStart', p)
+    await aspettaFase(page, 'esito')
+    await page.waitForTimeout(500)
+    await tocca(cdp, 'touchEnd')
+    await page.waitForTimeout(500)
+    expect(await fase(page)).toBe('esito')
+    await siGiocaAncora(page, cdp, p)
+  })
+
+  test('trascinare il dito fuori da "Riprova" non prepara il tiro', async ({ page }) => {
+    const { cdp, p } = await prepara(page)
+    await calcia(page, cdp, p)
+    await aspettaFase(page, 'esito')
+    await page.waitForTimeout(400)
+    await tocca(cdp, 'touchStart', p)
+    for (let i = 1; i <= 8; i++) await tocca(cdp, 'touchMove', { x: p.x - i * 18, y: p.y - i * 18 })
+    await tocca(cdp, 'touchEnd')
+    await page.waitForTimeout(500)
+    expect(await fase(page)).toBe('esito')
+    await siGiocaAncora(page, cdp, p)
+  })
+})
