@@ -9,6 +9,8 @@ export type StatoGioco = {
   fase: Fase
   modalita: Modalita
   seedSerie: number
+  /** Quanti tiri sono stati preparati prima di questo: con il seed della serie dà il seed del tiro. */
+  indice: number
   /** Numero del tiro, da 1. */
   tiro: number
   gol: number
@@ -31,19 +33,26 @@ export type EventoGioco =
   | { tipo: 'interrompi' }
   /** Il tiro è finito. */
   | { tipo: 'concludi'; esito: Esito }
+  /** "Riprova" toccato. */
+  | { tipo: 'riprova' }
 
 /** Prototipo (D15): si parte da un rigore pronto da tirare. */
 export function statoIniziale(seedSerie: number): StatoGioco {
+  return rigorePronto(seedSerie, 0)
+}
+
+function rigorePronto(seedSerie: number, indice: number): StatoGioco {
   const modalita = 'rigori'
   return {
     fase: 'mira',
     modalita,
     seedSerie,
+    indice,
     tiro: 1,
     gol: 0,
     esito: null,
     comando: { u: 0, v: 0, potenza: 0 },
-    scenario: creaScenario(modalita, mescola(seedSerie, 0)),
+    scenario: creaScenario(modalita, mescola(seedSerie, indice)),
   }
 }
 
@@ -65,6 +74,9 @@ export function riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco {
       return stato.fase === 'carica' ? conPotenza(stato, 'mira', 0) : stato
     case 'concludi':
       return stato.fase === 'volo' ? { ...stato, fase: 'esito', esito: evento.esito } : stato
+    case 'riprova':
+      // Prototipo (D15): un nuovo rigore, senza punteggio né serie
+      return stato.fase === 'esito' ? rigorePronto(stato.seedSerie, stato.indice + 1) : stato
   }
 }
 

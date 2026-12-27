@@ -2,6 +2,7 @@ import type { Modalita, Vec3 } from '../comune/tipi'
 import type { Istantanea } from '../simulazione/tiro'
 import { figuraPortiere, type Parte } from './figura-portiere'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
+import { DURATA_SCIA, type PuntoScia } from './scia'
 
 /** Design §4. */
 export const COLORI = {
@@ -19,6 +20,10 @@ export const COLORI = {
   pallone: '#F4F6F8',
   bordo: '#14202E',
   ombra: '#0B2A16',
+  scia: '#FFFFFF',
+  paliColpiti: '#FFC53D',
+  portiereParata: '#FFFFFF',
+  indicatore: '#FFFFFF',
 } as const
 
 /** Misure della porta e del pallone, in m: arrivano dalla fisica, che il disegno non importa. */
@@ -32,10 +37,16 @@ export type MisureCampo = {
 
 type Portiere = NonNullable<Istantanea['portiere']>
 
-export type Vista = { modalita: Modalita; partenza: Vec3; istantanea: Istantanea }
+export type Vista = { modalita: Modalita; partenza: Vec3; istantanea: Istantanea; scia: readonly PuntoScia[] }
 
 const DENSITA_MASSIMA = 2
 const BORDO = 1.5
+/** Contorno del portiere dopo una parata. */
+const BORDO_PARATA = 3
+const OPACITA_SCIA = 0.6
+/** Triangolo che segue il pallone fuori inquadratura, e la sua distanza dal bordo della scena. */
+const LATO_INDICATORE = 16
+const MARGINE_INDICATORE = 8
 
 // Lunghezze in m
 const DISTANZA_TRIBUNA = 12
@@ -71,7 +82,7 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   ctx.setTransform(canvas.width / larghezza, 0, 0, canvas.height / altezza, 0, 0)
 
   const p = creaProiezione(vista.modalita, vista.partenza, larghezza, altezza)
-  const { pallone, portiere } = vista.istantanea
+  const { pallone, portiere, esito } = vista.istantanea
 
   disegnaSfondo(ctx, p, larghezza, altezza)
   disegnaCampo(ctx, p, misure)
@@ -79,15 +90,25 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   disegnaOmbra(ctx, p, pallone.posizione, misure.raggioPallone)
 
   const elementi = [
-    { posizione: { x: 0, y: 0, z: 0 }, disegna: () => disegnaPali(ctx, p, misure) },
+    { posizione: { x: 0, y: 0, z: 0 }, disegna: () => disegnaPali(ctx, p, misure, esito === 'Palo') },
     { posizione: pallone.posizione, disegna: () => disegnaPallone(ctx, p, pallone.posizione, misure.raggioPallone) },
   ]
   if (portiere) {
     // Alla stessa profondità dei pali: resta davanti perché l'ordinamento è stabile.
-    elementi.splice(1, 0, { posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere) })
+    elementi.splice(1, 0, { posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere, esito === 'Parata') })
   }
+  // Un tratto alla volta: la scia può cominciare davanti al portiere e finire dietro.
+  const contornoPallone = cerchioPallone(p, pallone.posizione, misure.raggioPallone)
+  vista.scia.slice(1).forEach((b, i) => {
+    const a = vista.scia[i]!
+    elementi.push({
+      posizione: a.posizione,
+      disegna: () => disegnaTrattoScia(ctx, p, a, b, misure.raggioPallone, contornoPallone, larghezza, altezza),
+    })
+  })
   elementi.sort((a, b) => p.profondita(b.posizione) - p.profondita(a.posizione))
   for (const { disegna } of elementi) disegna()
+  if (esito === null) disegnaIndicatore(ctx, contornoPallone, larghezza, altezza)
 }
 
 function disegnaSfondo(ctx: CanvasRenderingContext2D, p: Proiezione, larghezza: number, altezza: number): void {
@@ -187,8 +208,9 @@ function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misur
   ctx.restore()
 }
 
-function disegnaPali(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo): void {
+function disegnaPali(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo, colpiti: boolean): void {
   const { x, y } = assiPorta(misure)
+  ctx.save()
   ctx.beginPath()
   for (const v of [
     { x: -x, y: 0, z: 0 },
@@ -199,10 +221,12 @@ function disegnaPali(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misur
     const punto = p.proietta(v)
     ctx.lineTo(punto.x, punto.y)
   }
-  ctx.strokeStyle = COLORI.pali
+  ctx.strokeStyle = colpiti ? COLORI.paliColpiti : COLORI.pali
   ctx.lineWidth = Math.max(3, 2 * misure.raggioPalo * p.scala({ x: 0, y: 0, z: 0 }))
   ctx.lineJoin = 'round'
   ctx.stroke()
+  // Il canvas conserva le impostazioni: la rete del disegno successivo non deve ereditarle.
+  ctx.restore()
 }
 
 const COLORI_PORTIERE: Record<Exclude<Parte['nome'], 'divisione'>, string> = {
@@ -215,17 +239,32 @@ const COLORI_PORTIERE: Record<Exclude<Parte['nome'], 'divisione'>, string> = {
   guanti: COLORI.guanti,
 }
 
-function disegnaPortiere(ctx: CanvasRenderingContext2D, p: Proiezione, portiere: Portiere): void {
-  ctx.save()
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = COLORI.bordo
-  ctx.lineWidth = BORDO
-  for (const { nome, contorno } of figuraPortiere(portiere)) {
+function disegnaPortiere(ctx: CanvasRenderingContext2D, p: Proiezione, portiere: Portiere, parata: boolean): void {
+  const parti = figuraPortiere(portiere)
+  const traccia = (contorno: Parte['contorno']) => {
     ctx.beginPath()
     for (const { x, y } of contorno) {
       const punto = p.proietta({ x, y, z: portiere.centro.z })
       ctx.lineTo(punto.x, punto.y)
     }
+  }
+  ctx.save()
+  ctx.lineJoin = 'round'
+  if (parata) {
+    // Sotto la figura: ne resta visibile solo il contorno esterno.
+    ctx.strokeStyle = COLORI.portiereParata
+    ctx.lineWidth = BORDO + 2 * BORDO_PARATA
+    for (const { nome, contorno } of parti) {
+      if (nome === 'divisione') continue
+      traccia(contorno)
+      ctx.closePath()
+      ctx.stroke()
+    }
+  }
+  ctx.strokeStyle = COLORI.bordo
+  ctx.lineWidth = BORDO
+  for (const { nome, contorno } of parti) {
+    traccia(contorno)
     if (nome !== 'divisione') {
       ctx.closePath()
       ctx.fillStyle = COLORI_PORTIERE[nome]
@@ -258,5 +297,79 @@ function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, pallone: Vec
 }
 
 function disegnaPallone(ctx: CanvasRenderingContext2D, p: Proiezione, posizione: Vec3, raggio: number): void {
-  disco(ctx, p.proietta(posizione), Math.max(4, raggio * p.scala(posizione)), COLORI.pallone)
+  const { centro, raggio: r } = cerchioPallone(p, posizione, raggio)
+  disco(ctx, centro, r, COLORI.pallone)
+}
+
+type Cerchio = { centro: Punto; raggio: number }
+
+function cerchioPallone(p: Proiezione, posizione: Vec3, raggio: number): Cerchio {
+  return { centro: p.proietta(posizione), raggio: Math.max(4, raggio * p.scala(posizione)) }
+}
+
+/** Largo come il pallone all'inizio della scia e a punta alla fine; non copre il pallone. */
+function disegnaTrattoScia(
+  ctx: CanvasRenderingContext2D,
+  p: Proiezione,
+  a: PuntoScia,
+  b: PuntoScia,
+  raggioPallone: number,
+  pallone: Cerchio,
+  larghezza: number,
+  altezza: number,
+): void {
+  const pa = p.proietta(a.posizione)
+  const pb = p.proietta(b.posizione)
+  const lunghezza = Math.hypot(pb.x - pa.x, pb.y - pa.y)
+  if (lunghezza === 0) return
+  const lato = { x: -(pb.y - pa.y) / lunghezza, y: (pb.x - pa.x) / lunghezza }
+  const forza = (q: PuntoScia) => 1 - q.eta / DURATA_SCIA
+  const meta = (q: PuntoScia) => forza(q) * raggioPallone * p.scala(q.posizione)
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, larghezza, altezza)
+  ctx.moveTo(pallone.centro.x + pallone.raggio, pallone.centro.y)
+  ctx.arc(pallone.centro.x, pallone.centro.y, pallone.raggio, 0, 2 * Math.PI)
+  ctx.clip('evenodd')
+  ctx.globalAlpha = (OPACITA_SCIA * (forza(a) + forza(b))) / 2
+  ctx.fillStyle = COLORI.scia
+  ctx.beginPath()
+  for (const [punto, scarto] of [[pa, meta(a)], [pb, meta(b)], [pb, -meta(b)], [pa, -meta(a)]] as const) {
+    ctx.lineTo(punto.x + lato.x * scarto, punto.y + lato.y * scarto)
+  }
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Se il pallone è tutto fuori dalla scena, un triangolo sul bordo punta verso di lui (design §4). */
+function disegnaIndicatore(
+  ctx: CanvasRenderingContext2D,
+  { centro, raggio }: Cerchio,
+  larghezza: number,
+  altezza: number,
+): void {
+  const visibile =
+    centro.x > -raggio && centro.x < larghezza + raggio && centro.y > -raggio && centro.y < altezza + raggio
+  if (visibile) return
+  const meta = LATO_INDICATORE / 2
+  const entro = (valore: number, fine: number) =>
+    Math.min(Math.max(valore, MARGINE_INDICATORE + meta), fine - MARGINE_INDICATORE - meta)
+  const x = entro(centro.x, larghezza)
+  const y = entro(centro.y, altezza)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(Math.atan2(centro.y - y, centro.x - x))
+  ctx.beginPath()
+  ctx.moveTo(meta, 0)
+  ctx.lineTo(-meta, meta)
+  ctx.lineTo(-meta, -meta)
+  ctx.closePath()
+  ctx.lineJoin = 'round'
+  ctx.fillStyle = COLORI.indicatore
+  ctx.fill()
+  ctx.strokeStyle = COLORI.bordo
+  ctx.lineWidth = BORDO
+  ctx.stroke()
+  ctx.restore()
 }

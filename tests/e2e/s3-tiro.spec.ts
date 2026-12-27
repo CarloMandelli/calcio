@@ -414,7 +414,11 @@ for (const { seed, u, v, ms, atteso, portiere } of TIRI) {
     expect(a.x - da.x < -0.5 ? 'sinistra' : a.x - da.x > 0.5 ? 'destra' : 'centro').toBe(portiere)
     expect(await colore(page, p.proietta(petto(fine))), 'maglia del portiere').toEqual(MAGLIA)
 
-    // Dopo l'esito tutto resta fermo
+    // Dopo l'esito il pallone non si muove; quando la scia si è spenta, in 0,4 s, tutto resta fermo
+    await page.clock.runFor(450)
+    if (atteso !== 'Fuori') {
+      expect(await colore(page, p.proietta(fine.pallone.posizione)), 'pallone dopo la scia').toEqual(PALLONE)
+    }
     const scena = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
     const prima = await scena()
     await page.clock.runFor(1000)

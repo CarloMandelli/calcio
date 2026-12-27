@@ -11,6 +11,11 @@ export function eSmartphone(d: Dispositivo): boolean {
   return d.puntatoreTocco && Math.min(d.larghezzaSchermo, d.altezzaSchermo) <= LATO_CORTO_MASSIMO
 }
 
+/** L'utente ha chiesto al sistema di ridurre le animazioni. */
+export function movimentoRidotto(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export function leggiDispositivo(): Dispositivo {
   return {
     puntatoreTocco: window.matchMedia('(pointer: coarse)').matches,

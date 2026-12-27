@@ -44,6 +44,7 @@ describe('D15 stato iniziale', () => {
       fase: 'mira',
       modalita: 'rigori',
       seedSerie: 42,
+      indice: 0,
       tiro: 1,
       gol: 0,
       esito: null,

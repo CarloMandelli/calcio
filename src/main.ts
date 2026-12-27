@@ -3,6 +3,7 @@ import { leggiSeed } from './comune/casuale'
 import {
   ALTEZZA_PORTA,
   DISTANZA_RIGORE,
+  FOTOGRAMMA_MASSIMO,
   IMPATTO_MASSIMO,
   LARGHEZZA_PORTA,
   RAGGIO_PALLONE,
@@ -13,9 +14,17 @@ import { percentuale, siAnnulla } from './gioco/potenza'
 import { riduci, statoIniziale, type EventoGioco } from './gioco/stato'
 import { collegaMira } from './input/mira'
 import { collegaTira } from './input/pulsante-tira'
-import { eSmartphone, leggiDispositivo } from './piattaforma/dispositivo'
-import { aggiornaSchermataTiro, mostraInvitoTelefono, mostraSchermataTiro, type Gesti } from './rendering/interfaccia'
+import { collegaRiprova, osservaScambio } from './input/riprova'
+import { eSmartphone, leggiDispositivo, movimentoRidotto } from './piattaforma/dispositivo'
+import {
+  aggiornaSchermataTiro,
+  dissolviScena,
+  mostraInvitoTelefono,
+  mostraSchermataTiro,
+  type Gesti,
+} from './rendering/interfaccia'
 import { disegnaScena, type MisureCampo } from './rendering/scena'
+import { creaScia } from './rendering/scia'
 import { creaTiro, creaVolo, istantaneaIniziale, type Volo } from './simulazione/tiro'
 
 const MISURE_CAMPO: MisureCampo = {
@@ -35,13 +44,14 @@ function avviaGioco(radice: HTMLElement): void {
   let gesti: Gesti = { ditoSulPallone: false, palloneToccato: false, ditoFuori: false, annullato: false }
   let istantanea = istantaneaIniziale(stato.scenario)
   let volo: Volo | null = null
-  /** Istante dell'ultimo avanzamento del volo. */
+  const scia = creaScia()
+  /** Istante dell'ultimo avanzamento della scena. */
   let ultimoIstante = 0
   let fotogrammaRichiesto = 0
   let avvisoAnnullo: ReturnType<typeof setTimeout> | undefined
 
   const schermata = mostraSchermataTiro(radice, stato.modalita, IMPATTO_MASSIMO)
-  const { scena, pallone, tira } = schermata
+  const { scena, pallone, azione, tira, riprova } = schermata
 
   function aggiorna() {
     const { potenza } = stato.comando
@@ -49,7 +59,7 @@ function avviaGioco(radice: HTMLElement): void {
   }
   function disegna() {
     const { modalita, partenza } = stato.scenario
-    disegnaScena(scena, MISURE_CAMPO, { modalita, partenza, istantanea })
+    disegnaScena(scena, MISURE_CAMPO, { modalita, partenza, istantanea, scia: scia.punti() })
   }
   function chiediFotogramma() {
     cancelAnimationFrame(fotogrammaRichiesto)
@@ -61,18 +71,41 @@ function avviaGioco(radice: HTMLElement): void {
       stato = riduci(stato, { tipo: 'potenza', potenza: carica.potenza() })
       aggiorna()
       chiediFotogramma()
-    } else if (stato.fase === 'volo' && volo) {
+    } else if (stato.fase === 'volo' || stato.fase === 'esito') {
       const ora = performance.now()
-      istantanea = volo.avanza((ora - ultimoIstante) / 1000)
+      avanzaScena((ora - ultimoIstante) / 1000)
       ultimoIstante = ora
-      disegna()
-      if (istantanea.esito === null) {
-        chiediFotogramma()
-      } else {
+    }
+  }
+
+  /** Dopo l'esito il pallone è fermo e i fotogrammi continuano solo finché la scia si spegne. */
+  function avanzaScena(secondi: number) {
+    scia.invecchia(Math.min(secondi, FOTOGRAMMA_MASSIMO))
+    if (stato.fase === 'volo' && volo) {
+      istantanea = volo.avanza(secondi)
+      lasciaScia()
+      if (istantanea.esito !== null) {
         stato = riduci(stato, { tipo: 'concludi', esito: istantanea.esito })
         aggiorna()
       }
     }
+    disegna()
+    if (stato.fase === 'volo' || scia.punti().length > 0) chiediFotogramma()
+  }
+  function lasciaScia() {
+    if (!movimentoRidotto()) scia.aggiungi(istantanea.pallone.posizione)
+  }
+
+  function preparaNuovoTiro() {
+    if (stato.fase !== 'esito') return
+    cancelAnimationFrame(fotogrammaRichiesto)
+    stato = riduci(stato, { tipo: 'riprova' })
+    volo = null
+    istantanea = istantaneaIniziale(stato.scenario)
+    scia.svuota()
+    if (!movimentoRidotto()) dissolviScena(schermata)
+    disegna()
+    aggiorna()
   }
 
   /** La carica è finita: il tiro parte oppure è annullato. */
@@ -81,6 +114,7 @@ function avviaGioco(radice: HTMLElement): void {
     if (stato.fase === 'volo') {
       volo = creaVolo(creaTiro(stato.scenario, stato.comando))
       ultimoIstante = performance.now()
+      lasciaScia()
       chiediFotogramma()
     } else {
       gesti = { ...gesti, annullato: true }
@@ -105,7 +139,9 @@ function avviaGioco(radice: HTMLElement): void {
     },
   })
 
-  const carica = collegaTira(tira, {
+  const ignora = osservaScambio(azione, () => (stato.fase === 'esito' ? riprova : tira))
+  collegaRiprova(riprova, () => ignora(riprova), preparaNuovoTiro)
+  const carica = collegaTira(tira, () => ignora(tira), {
     premi() {
       clearTimeout(avvisoAnnullo)
       stato = riduci(stato, { tipo: 'premi' })

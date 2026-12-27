@@ -1,21 +1,31 @@
 import type { Modalita } from '../comune/tipi'
 import type { StatoGioco } from '../gioco/stato'
 import { descriviEffetto } from './effetto'
+import { contenutoEsito } from './esito'
 import { disegnoPallone } from './pallone'
 
 const TESTI: Record<Modalita, { titolo: string; barra: string; scena: string }> = {
   rigori: { titolo: 'Rigori', barra: 'Rigore', scena: 'Porta con portiere' },
 }
 
+/** Tra un tiro e il successivo, in ms. */
+const DURATA_DISSOLVENZA = 200
+
 export type SchermataTiro = {
   gioco: HTMLElement
   scena: HTMLCanvasElement
+  /** Ultima immagine del tiro precedente, visibile solo mentre svanisce. */
+  scenaPrecedente: HTMLCanvasElement
+  esito: HTMLElement
   effetto: HTMLElement
   pallone: HTMLElement
   copia: HTMLElement
   rigaPotenza: HTMLElement
   potenza: HTMLElement
+  /** Il rettangolo che "Tira" e "Riprova" occupano a turno. */
+  azione: HTMLElement
   tira: HTMLButtonElement
+  riprova: HTMLButtonElement
   scrittaTira: HTMLElement
   aiutoTira: HTMLElement
 }
@@ -58,6 +68,15 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, imp
   scena.setAttribute('role', 'img')
   scena.setAttribute('aria-label', testi.scena)
 
+  const scenaPrecedente = document.createElement('canvas')
+  scenaPrecedente.id = 'scena-precedente'
+  scenaPrecedente.setAttribute('aria-hidden', 'true')
+
+  // Sempre nel DOM: le tecnologie assistive annunciano solo i cambi di un elemento che già conoscono.
+  const esito = document.createElement('div')
+  esito.id = 'esito'
+  esito.setAttribute('role', 'status')
+
   const pannello = document.createElement('div')
   pannello.id = 'pannello'
 
@@ -99,9 +118,19 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, imp
   const scrittaTira = tira.querySelector<HTMLElement>('.scritta')!
   const aiutoTira = tira.querySelector<HTMLElement>('.aiuto')!
 
+  const riprova = document.createElement('button')
+  riprova.id = 'riprova'
+  riprova.type = 'button'
+  riprova.hidden = true
+  riprova.innerHTML = '<span class="faccia">Riprova</span>'
+
+  const azione = document.createElement('div')
+  azione.id = 'azione'
+  azione.append(tira, riprova)
+
   const colonnaTira = document.createElement('div')
   colonnaTira.id = 'colonna-tira'
-  colonnaTira.append(rigaPotenza, potenza, tira)
+  colonnaTira.append(rigaPotenza, potenza, azione)
   pannello.append(colonnaPallone, colonnaTira)
 
   const copia = document.createElement('div')
@@ -109,9 +138,24 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, imp
   copia.setAttribute('aria-hidden', 'true')
   copia.innerHTML = `<div>${disegnoPallone(impattoMassimo)}<div class="segno"></div></div>`
 
-  gioco.append(titolo, barra, scena, pannello, copia)
+  gioco.append(titolo, barra, scena, scenaPrecedente, esito, pannello, copia)
   radice.replaceChildren(gioco)
-  return { gioco, scena, effetto, pallone, copia, rigaPotenza, potenza, tira, scrittaTira, aiutoTira }
+  return {
+    gioco,
+    scena,
+    scenaPrecedente,
+    esito,
+    effetto,
+    pallone,
+    copia,
+    rigaPotenza,
+    potenza,
+    azione,
+    tira,
+    riprova,
+    scrittaTira,
+    aiutoTira,
+  }
 }
 
 export function aggiornaSchermataTiro(
@@ -120,8 +164,10 @@ export function aggiornaSchermataTiro(
   gesti: Gesti,
   potenza: PotenzaMostrata,
 ): void {
-  const { gioco, effetto, pallone, copia } = schermata
+  const { gioco, effetto, pallone, copia, esito, riprova } = schermata
   const { u, v } = stato.comando
+  // Solo quando cambia: riscriverlo ripeterebbe annuncio e dissolvenza
+  if (gioco.dataset.esito !== (stato.esito ?? '')) esito.innerHTML = contenutoEsito(stato.esito)
   esponiStato(gioco, stato, potenza.percentuale)
   // Lette da segno e mirino, nel pallone e nella copia
   gioco.style.setProperty('--u', String(u))
@@ -136,6 +182,7 @@ export function aggiornaSchermataTiro(
 
   aggiornaPotenza(schermata, stato, potenza)
   aggiornaTira(schermata, stato, gesti)
+  riprova.hidden = stato.fase !== 'esito'
 }
 
 function aggiornaPotenza(schermata: SchermataTiro, stato: StatoGioco, { percentuale, annulla }: PotenzaMostrata): void {
@@ -158,6 +205,14 @@ function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataTiro, { fase }:
   else if (inCarica) aiutoTira.textContent = 'Rilascia per tirare'
   else if (fase === 'mira') aiutoTira.textContent = gesti.annullato ? 'Tiro annullato' : 'Tieni premuto'
   else aiutoTira.textContent = ''
+}
+
+/** Da chiamare prima di disegnare il nuovo tiro: la scena attuale svanisce sopra di esso (design §4). */
+export function dissolviScena({ scena, scenaPrecedente }: SchermataTiro): void {
+  scenaPrecedente.width = scena.width
+  scenaPrecedente.height = scena.height
+  scenaPrecedente.getContext('2d')?.drawImage(scena, 0, 0)
+  scenaPrecedente.animate([{ opacity: 1 }, { opacity: 0 }], DURATA_DISSOLVENZA)
 }
 
 /** Attributi di sola lettura usati dai test (architettura §7). */

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { mescola } from '../../src/comune/casuale'
 import { riduci, statoIniziale, type EventoGioco, type Fase, type StatoGioco } from '../../src/gioco/stato'
+import { creaScenario } from '../../src/simulazione/scenario'
 
 const mira = riduci(statoIniziale(42), { tipo: 'punto', u: 0.3, v: -0.4 })
 const inFase = (fase: Fase, potenza = 0): StatoGioco => ({ ...mira, fase, comando: { ...mira.comando, potenza } })
@@ -12,6 +14,7 @@ const EVENTI: EventoGioco[] = [
   { tipo: 'rilascia', potenza: 0.9, dentro: false },
   { tipo: 'interrompi' },
   { tipo: 'concludi', esito: 'Gol' },
+  { tipo: 'riprova' },
 ]
 
 describe('S3 fasi del tiro', () => {
@@ -41,11 +44,28 @@ describe('S3 fasi del tiro', () => {
     expect(riduci(inFase('volo', 0.64), { tipo: 'concludi', esito: 'Parata' })).toEqual({ ...inFase('esito', 0.64), esito: 'Parata' })
   })
 
+  it('D15 S2.3 "Riprova" prepara da capo un rigore con il seed successivo; un annullo non lo consuma', () => {
+    let stato = mira
+    for (let indice = 1; indice <= 12; indice++) {
+      stato = riduci(riduci(stato, { tipo: 'premi' }), { tipo: 'interrompi' })
+      for (const evento of [
+        { tipo: 'punto', u: 0.3, v: -0.4 },
+        { tipo: 'premi' },
+        { tipo: 'rilascia', potenza: 0.6, dentro: true },
+        { tipo: 'concludi', esito: 'Gol' },
+        { tipo: 'riprova' },
+      ] satisfies EventoGioco[]) {
+        stato = riduci(stato, evento)
+      }
+      expect(stato).toEqual({ ...statoIniziale(42), indice, scenario: creaScenario('rigori', mescola(42, indice)) })
+    }
+  })
+
   it.each<[Fase, EventoGioco['tipo'][]]>([
     ['mira', ['punto', 'premi']],
     ['carica', ['potenza', 'rilascia', 'interrompi']],
     ['volo', ['concludi']],
-    ['esito', []],
+    ['esito', ['riprova']],
   ])('S3.4 in fase %s hanno effetto solo %j', (fase, ammessi) => {
     const stato = inFase(fase, 0.5)
     for (const evento of EVENTI) {

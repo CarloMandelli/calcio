@@ -113,7 +113,15 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
         tiro.passo()
         passi.push(tiro.istantanea().pallone.posizione)
       }
-      const disegni = await page.evaluate(() => (window as Finestra).palloni)
+      const tutti = await page.evaluate(() => (window as Finestra).palloni)
+      // Dopo la fine si ridisegna solo per spegnere la scia: il pallone resta dov'è, per meno di 0,6 s
+      const ferma = tutti.at(-1)!
+      const fine = tutti.findIndex(({ x, y }) => x === ferma.x && y === ferma.y)
+      const disegni = tutti.slice(0, fine + 1)
+      for (const { t, x, y } of tutti.slice(fine)) {
+        expect({ x, y }, caso).toEqual({ x: ferma.x, y: ferma.y })
+        expect(t - tutti[fine]!.t, caso).toBeLessThan(600)
+      }
       expect(disegni.length, caso).toBeGreaterThan(5)
       const ultimo = disegni.length - 1
       // Si vede la fine al primo fotogramma utile
@@ -330,7 +338,7 @@ test('tocchi reali: due dita su pallone e "Tira", doppio tocco rapido, gesto int
   await tocca('touchEnd')
   expect(await dati(page)).toMatchObject({ fase: 'volo', potenza: '50' })
 
-  // In volo e a esito mostrato i tocchi non fanno nulla
+  // In volo i tocchi non fanno nulla
   const { u, v } = await dati(page)
   const previsto = simulaTiro(creaScenario('rigori', mescola(42, 0)), { u: Number(u), v: Number(v), potenza: 0.5 })
   for (const p of [pulsante, suPallone(0.5, -0.5)]) {
@@ -340,8 +348,14 @@ test('tocchi reali: due dita su pallone e "Tira", doppio tocco rapido, gesto int
     expect(await dati(page)).toMatchObject({ fase: 'volo', potenza: '50', u, v, tiro: '1' })
   }
   await page.clock.runFor(6000)
-  await tocca('touchStart', { 1: pulsante })
+  // A esito mostrato il pallone da colpire non risponde
+  await tocca('touchStart', { 1: suPallone(0.5, -0.5) })
   await page.clock.runFor(600)
   await tocca('touchEnd')
   expect(await dati(page)).toMatchObject({ fase: 'esito', esito: previsto.esito, u, v, potenza: '50', tiro: '1' })
+  // Il pulsante ora è "Riprova": un tocco prepara un nuovo rigore
+  await tocca('touchStart', { 1: pulsante })
+  await tocca('touchEnd')
+  await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'mira')
+  expect(await dati(page)).toMatchObject({ esito: '', u: '0', v: '0', potenza: '0', tiro: '1' })
 })
