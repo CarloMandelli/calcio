@@ -134,11 +134,13 @@ export function siDisegna(situazione: Situazione, q: Vec3, p: Proiezione, misure
   return x < min.x || x > max.x || y < min.y || y > max.y
 }
 
-/** Pallone e ombra da disegnare `t` secondi dopo la fine: in un tiro fuori non devono sembrare entrati. */
+/** Pallone e ombra da disegnare `t` secondi dopo la fine: né entrati in porta dopo un tiro fuori, né sospesi in aria. */
 export function visibili(fine: FineTiro, t: number, p: Proiezione, misure: MisureCampo): { pallone: boolean; ombra: boolean } {
   const { situazione } = fine
   const q = fine.posizione(t)
-  if (situazione === 'B' && t >= DURATA_MOVIMENTO && q.y > misure.raggioPallone) return { pallone: false, ombra: false }
+  // Finito il movimento, un pallone ancora in aria resterebbe sospeso (D16)
+  const oltreOInCampo = situazione === 'B' || situazione === 'C'
+  if (oltreOInCampo && t >= DURATA_MOVIMENTO && q.y > misure.raggioPallone) return { pallone: false, ombra: false }
   return {
     pallone: siDisegna(situazione, q, p, misure),
     ombra: siDisegna(situazione, { ...q, y: 0 }, p, misure),

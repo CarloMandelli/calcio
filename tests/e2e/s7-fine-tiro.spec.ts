@@ -201,6 +201,38 @@ for (const { width, height, scena } of FORMATI) {
   })
 }
 
+test('S7.2 D16: un pallone tornato in campo e ancora in aria sparisce a 1,5 s, poi la scena è ferma', async ({ page }) => {
+  await apri(page, 0)
+  const { finale, movimento, partenza } = await tira(page, {
+    nome: 'palo che torna in campo, alto',
+    situazione: 'C',
+    rete: false,
+    seed: 0,
+    u: 0,
+    v: -0.35,
+    ms: 1120,
+  })
+  expect(finale.esito).toBe('Palo')
+  expect(movimento.posizione(1.5).y, 'a 1,5 s è ancora in aria').toBeGreaterThan(1)
+
+  await finoA(page, finale.tempo, 2000)
+  expect((await dati(page)).esito).toBe('Palo')
+  const ferma = await immagine(page)
+  await page.clock.runFor(1000)
+  expect((await immagine(page)) === ferma, 'scena ferma da 2 s dopo l\'esito').toBe(true)
+
+  const dopo = (await registrati(page)).fotogrammi
+    .filter((f) => f.esito !== '')
+    .map((f) => ({ ...f, secondi: (f.t - partenza) / 1000 - DT - finale.tempo }))
+  // Attorno a 1,5 s basta un millisecondo di differenza
+  const prima = dopo.filter((f) => f.secondi < 1.498)
+  const poi = dopo.filter((f) => f.secondi > 1.502)
+  expect(prima.at(-1)!.secondi).toBeGreaterThan(1.45)
+  expect(poi.length).toBeGreaterThan(0)
+  for (const f of prima) expect(f.pallone && f.ombra, `pallone e ombra a ${f.secondi}`).not.toBeNull()
+  for (const f of poi) expect([f.pallone, f.ombra], `pallone e ombra a ${f.secondi}`).toEqual([null, null])
+})
+
 test('il passaggio dal volo al movimento finale non ha scatti', async ({ page }) => {
   await apri(page, GOL.seed)
   const { finale } = await tira(page, GOL)

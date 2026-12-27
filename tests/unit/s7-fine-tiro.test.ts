@@ -225,6 +225,49 @@ describe('S7.2 B e C: quando il pallone si disegna', () => {
       expect(visti.size).toBe(2)
     }
   })
+
+  const VISTI = { pallone: true, ombra: true }
+  const SPARITI = { pallone: false, ombra: false }
+
+  it('C, D16: un pallone in aria si vede fino a 1,5 s, poi sparisce con l\'ombra', () => {
+    const f = fine('Palo', v(0, 3.5, 2.1), v(0, 6, 13))
+    expect(f.situazione).toBe('C')
+    expect(f.posizione(1.5).y).toBeGreaterThan(1)
+    expect(f.posizione(1.5).z).toBeLessThan(15)
+    for (const p of proiezioni) {
+      for (const t of [0, 0.75, 1.4, 1.499]) expect(visibili(f, t, p, MISURE), `a ${t} s`).toEqual(VISTI)
+      for (const t of [1.5, 1.501, 2, 9]) expect(visibili(f, t, p, MISURE), `a ${t} s`).toEqual(SPARITI)
+    }
+  })
+
+  it('C, D16: un pallone a terra a 1,5 s resta visibile con l\'ombra, se non è a meno di 1 m dalla visuale', () => {
+    const lontano = fine('Parata', v(1, 1, 2.1), v(0, 1, 6))
+    const vicino = fine('Parata', v(1, 1, 2.1), v(0, 1, 20))
+    for (const f of [lontano, vicino]) expect(f.posizione(1.5).y).toBe(0.11)
+    for (const p of proiezioni) {
+      for (const t of [1.499, 1.5, 2, 9]) {
+        expect(visibili(lontano, t, p, MISURE), `a ${t} s`).toEqual(VISTI)
+        expect(visibili(vicino, t, p, MISURE), `a ${t} s`).toEqual(SPARITI)
+      }
+    }
+  })
+
+  it('C, D16: nei rigori della griglia da 1,5 s nessun pallone resta sospeso', () => {
+    let inAria = 0
+    let aTerra = 0
+    for (const f of FINALI.map((i) => creaFineTiro(i, MISURE)).filter((f) => f.situazione === 'C')) {
+      const { y, z } = f.posizione(1.5)
+      const sospeso = y > 0.11
+      if (sospeso) inAria++
+      else aTerra++
+      for (const p of proiezioni) {
+        expect(visibili(f, 1.5, p, MISURE)).toEqual(!sospeso && z <= 15 ? VISTI : SPARITI)
+        expect(visibili(f, 1.499, p, MISURE)).toEqual(f.posizione(1.499).z <= 15 ? VISTI : SPARITI)
+      }
+    }
+    expect(inAria).toBeGreaterThan(10)
+    expect(aTerra).toBeGreaterThan(1000)
+  })
 })
 
 describe('Onda della rete', () => {
