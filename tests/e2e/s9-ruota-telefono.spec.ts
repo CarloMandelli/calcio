@@ -145,7 +145,7 @@ test.describe('aperto in orizzontale', () => {
   const schermo = { width: 568, height: 320 }
   test.use({ viewport: schermo, screen: schermo })
 
-  test('S9.1 S9.3 a 568 × 320 l\'invito a ruotare si legge per intero e copre tutto', async ({ page }) => {
+  test('S9.1 S9.3 a 568 × 320 l\'invito a ruotare si legge per intero e copre tutto', async ({ page, browserName }) => {
     await page.goto(`./?seed=${SEED}`)
     const titolo = velo(page).getByRole('heading', { level: 1, name: 'Ruota il telefono', exact: true })
     const testo = velo(page).getByText(TESTO, { exact: true })
@@ -155,6 +155,8 @@ test.describe('aperto in orizzontale', () => {
     await expect(page.getByText('Apri il gioco dal telefono')).toHaveCount(0)
     await expect(titolo).toHaveCSS('font-size', '28px')
     await expect(testo).toHaveCSS('font-size', '18px')
+    // Contro l'ingrandimento dei testi di Safari su iPhone. Il WebKit di Playwright non conosce la proprietà
+    if (browserName === 'chromium') await expect(page.locator('html')).toHaveCSS('text-size-adjust', '100%')
     await expect(velo(page)).toHaveCSS('background-color', 'rgb(14, 27, 42)')
     expect(await velo(page).boundingBox()).toEqual({ x: 0, y: 0, ...schermo })
 
