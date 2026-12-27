@@ -46,7 +46,14 @@ async function provaComandi(page: Page) {
     await page.mouse.up()
   }
   for (const tasto of ['Tab', 'Enter', 'Space']) await page.keyboard.press(tasto)
-  expect(await page.locator('#gioco').evaluate((e) => e.contains(document.activeElement))).toBe(false)
+  // Tastiera e tecnologie assistive: nemmeno portandoci il focus un comando coperto lo riceve
+  const conFocus = await page.locator('#gioco').evaluate((gioco) =>
+    [...gioco.querySelectorAll('button')].filter((b) => {
+      b.focus()
+      return gioco.contains(document.activeElement)
+    }).map((b) => b.id),
+  )
+  expect(conFocus).toEqual([])
 }
 
 test('S9.3 in orizzontale nessun comando risponde; in verticale punto, seed e scena sono quelli di prima', async ({ page }) => {
