@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5, non ancora nel codice.
 
 ## 1. Stack
 
@@ -37,7 +37,7 @@ src/
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
-  unit/difficolta/           rigori, punizioni-sinistra, punizioni-centro, punizioni-destra
+  unit/difficolta/           rigori, rigori-fuori-griglia, punizioni-sinistra, punizioni-centro, punizioni-destra
   e2e/                       *.spec.ts
   supporto/                  griglia, misura della difficoltà, gesti Playwright
 ```
@@ -61,6 +61,7 @@ tests/
 type Vec3 = { x: number; y: number; z: number }
 type Modalita = 'rigori' | 'punizioni'
 type Esito = 'Gol' | 'Parata' | 'Palo' | 'Barriera' | 'Fuori'
+type Uscita = 'sinistra' | 'destra' | 'sopra' | 'non-arrivato'   // solo con esito 'Fuori'
 type Comando = { u: number; v: number; potenza: number }      // potenza 0-1
 type Casuale = () => number                                   // [0, 1)
 
@@ -73,8 +74,8 @@ avanza(p: Pallone, dt: number, opzioni?: { aria: boolean }): void
 creaScenario(modalita: Modalita, seed: number, partenza?: Vec3): Scenario  // partenza fissa per S8.2
 creaTiro(s: Scenario, c: Comando, opzioni?: { portiere: boolean }): Tiro
 tiro.passo(): void                 // avanza di DT
-tiro.istantanea(): Istantanea      // tempo, pallone, portiere, giocatori della barriera, esito | null
-simulaTiro(s: Scenario, c: Comando, opzioni?): { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: string | null }
+tiro.istantanea(): Istantanea      // tempo, pallone, portiere, giocatori della barriera, esito | null, uscita | null
+simulaTiro(s: Scenario, c: Comando, opzioni?): { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: string | null; uscita: Uscita | null }
 
 // gioco
 riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco
@@ -107,11 +108,17 @@ Con `q = (potenza − 0,1) / 0,9`:
 |---|---|
 | Velocità `s` | rigori `12 + 18q`, punizioni `15 + 17q` |
 | Elevazione | `v ≥ 0`: `5° · (1 − v/0,8)`; `v < 0`: `5° + 25° · (−v/0,8)` |
-| Azimut | direzione del centro porta, meno `16° · (1 − 0,45q) · u/0,8` (positivo = destra) |
+| Azimut | direzione del centro porta, meno `segno(u) · D(L)`, con `L = \|u\|/0,8` (positivo = destra) |
 | Effetto laterale | `ω = 0,20 · u · s / r` attorno a +y |
 | Effetto verticale | `ω = 0,12 · (−v/0,8) · s / r` attorno a `(cos az; 0; sin az)` |
 
-Più il tiro è forte, meno si allarga: serve a non rendere imparabili gli angoli alla massima potenza. Il tiro non ha errore casuale (S4.9).
+Deviazione `D(L)`, con `B = 16° · (1 − 0,45q)`:
+- **Punizioni:** `D = B · L`.
+- **Rigori:** `D = B · L + (18,5° − B) · max(0, 2L − 1)`. Fino a metà zona laterale (`|u| ≤ 0,4`) vale la formula delle punizioni; oltre, la deviazione cresce in linea retta fino a 18,5° al bordo, uguali a ogni potenza.
+
+`18,5°` è la costante `DEVIAZIONE_AL_BORDO_GRADI`, definita per modalità: dove manca vale `B`, cioè nessuna aggiunta.
+
+Nei rigori, a metà altezza e a porta vuota **[P27]**, il pallone tocca il palo da `|u|` circa 0,71 ed esce di lato da circa 0,75, a **ogni** potenza dal 10 al 100%. Con `|u| = 0,8` passa a 4,13-4,34 m dal centro. L'errore si impara dal segno sul pallone; il tiro non ha errore casuale (S4.9).
 
 ### Volo
 - `g = 9,81`, massa 0,43 kg, raggio 0,11 m, aria 1,2 kg/m³, `K = ½ · ρ · π r² / m`.
@@ -131,7 +138,8 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 
 - Attrito: la velocità tangente cala di `μ · (1 + e) · |vn|`, senza invertirsi.
 - Terreno: il pallone torna ad altezza 0,11 m e rimbalza. Con velocità normale sotto 0,3 m/s rotola e rallenta di 0,6 m/s².
-- Pali, traversa e portiere: si cerca il primo tocco lungo il tratto percorso nel passo. Il pallone torna in quel punto e lì si calcola il rimbalzo; il resto del passo si perde. A 30 m/s un passo è lungo 12,5 cm: controllare solo la posizione finale farebbe sfuggire i tocchi di striscio.
+- **Appoggio su pali e traversa.** Se il pallone tocca con velocità normale verso il palo sotto 0,05 m/s, o se ne sta già allontanando, non rimbalza e il passo **non** si perde: scivola. Si tiene la posizione di fine passo, spinta lungo la normale solo se è dentro il palo, e si toglie la velocità normale entrante. Se la spinta alza il pallone, si riduce la velocità di quanto serve a non aumentare l'energia. La regola non vale se nello stesso passo il pallone è a terra. Motivo: vedi §10, "Pallone bloccato sulla traversa".
+- Pali, traversa e portiere: negli altri casi si cerca il primo tocco lungo il tratto percorso nel passo. Il pallone torna in quel punto e lì si calcola il rimbalzo; il resto del passo si perde. A 30 m/s un passo è lungo 12,5 cm: controllare solo la posizione finale farebbe sfuggire i tocchi di striscio.
 - Portiere e palo toccati nello stesso passo: vale solo il contatto che avviene prima lungo il percorso.
 - Portiere che, muovendosi, finisce sul pallone: lo sposta solo lungo z, dal lato della linea in cui si trova il centro del pallone. Portiere e pali stanno nel piano della porta, quindi così il pallone non entra in un palo o nel terreno e non guadagna quota. Se il pallone si sta già allontanando, velocità ed effetto non cambiano, ma il tocco conta per l'esito; se però nello stesso passo tocca anche un palo, vale il palo.
 
@@ -142,6 +150,8 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 - Finisce anche, senza gol, se il pallone torna indietro oltre `z = 2`, se è fermo o dopo 5 s simulati.
 - Il pallone è fermo se a fine passo la sua velocità è sotto 0,3 m/s e in quel passo è a terra o ha toccato portiere, barriera, palo o traversa. Un pallone che si appoggia sul portiere è quindi trattenuto: `Parata`, subito. In aria e senza contatti la soglia non vale: un pallone quasi fermo può ancora cadere in porta. Il controllo del gol viene prima.
 - Se non è gol, l'esito è l'ultimo contatto con portiere, palo o barriera; altrimenti `Fuori`.
+- **Lato di uscita (S7.8).** `uscita` si decide insieme all'esito, in `simulazione`, dal punto di arrivo. Vale `null` se l'esito non è `Fuori`. Se il pallone non ha superato `z = −0,11`: `non-arrivato`. Altrimenti `sinistra` con `x ≤ −3,66`, `destra` con `x ≥ 3,66`, `sopra` negli altri casi: il lato vince quindi sull'altezza. `gioco` conserva il dato nello stato e `rendering/esito.ts` sceglie la frase; il testo è del designer. Nessun altro modulo ricalcola il lato.
+- Il contatto con il portiere si calcola solo quando il pallone è a meno di 0,6 m dalla linea: più lontano non può esserci. Nelle prove **[P27]** i risultati sono identici e la misura di S8 dura meno della metà.
 
 ## 5. Avversari
 
@@ -152,7 +162,7 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 2. Alla partenza la simulazione calcola punto e tempo di arrivo del pallone alla linea `z = 0`, con il terreno ma senza ostacoli. Se non ci arriva, usa la posizione finale entro 5 s. Zona: centro se `|x| ≤ 1,0`, altrimenti sinistra o destra.
 3. Con probabilità `L` legge la zona giusta, altrimenti sceglie a caso una delle tre. Rigori: `L` sale da 0 a 0,55 quando il tempo di volo va da 0,42 a 0,72 s. Punizioni: `L = 0,40`.
 4. Zona giusta: mira al punto di arrivo con errore gaussiano di 0,15 m per asse, limitato a `|x| ≤ 3,8` e `0,15 ≤ y ≤ 2,5`. Zona sbagliata: `(±2,0; 0,9)` o il centro.
-5. Ritardo uniforme 0,05-0,15 s, poi il centro va in linea retta alla posizione finale, con accelerazione 40 m/s² fino a 6 m/s, e lì si ferma.
+5. Ritardo uniforme 0,02-0,06 s, poi il centro va in linea retta alla posizione finale, con accelerazione 80 m/s² fino a 6 m/s, e lì si ferma. Fino al prototipo erano 0,05-0,15 s e 40 m/s². Con quei valori il portiere che indovina il lato non arriva in tempo sui tiri forti vicino al palo, e poiché ora quei tiri esistono segnerebbero fino al 100%. Probabilità di lettura, errore di mira e velocità massima restano invariati.
 6. Tuffo laterale: il centro va verso il bersaglio e si ferma a 1,26 m **dal bersaglio**, che le mani raggiungono. Se il bersaglio è già a portata di mani, il centro si sposta comunque di 0,3 m verso di esso, così il movimento richiesto da S5.2 c'è sempre. Capsula di raggio 0,20 m che in 0,2 s ruota da verticale verso il bersaglio: 0,8 m dietro il centro, da 0,95 a 1,40 m davanti. Centro mai sotto 0,20 m, estremi mai sotto 0,15 m.
 7. Centro: il corpo si sposta di lato fino alla `x` del bersaglio e sale da 0,95 a 1,20 m, metà della capsula a braccia alzate. La salita fa muovere anche chi non deve spostarsi di lato (S5.2). La capsula resta verticale e in 0,2 s passa da quella in piedi (raggio 0,20 m, da 0,15 a 1,90 m) a quella finale (raggio 0,30 m, da 0,10 a 2,30 m).
 
@@ -183,7 +193,7 @@ Zona con probabilità 1/3 ciascuna; distanza uniforme 18-25 m; `x` uniforme in �
 - Solo caratteri di sistema e risorse locali (D14).
 
 ### Stato leggibile dai test
-`<main id="gioco">` espone attributi di sola lettura, sempre presenti anche in produzione: `data-fase`, `data-modalita`, `data-seed`, `data-tiro`, `data-gol`, `data-esito`, `data-potenza` (0-100), `data-u`, `data-v`. Non esistono comandi nascosti per i test.
+`<main id="gioco">` espone attributi di sola lettura, sempre presenti anche in produzione: `data-fase`, `data-modalita`, `data-seed`, `data-tiro`, `data-gol`, `data-esito`, `data-uscita` (vuoto se non è `Fuori`), `data-potenza` (0-100), `data-u`, `data-v`. Non esistono comandi nascosti per i test.
 
 ## 8. Test
 
@@ -202,12 +212,21 @@ La misura è completa ma evita simulazioni inutili, **senza cambiare il massimo 
 
 Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per test. Per gli altri unit test il limite è 30 s.
 
-**[V]** Sul computer locale, in sequenza: 311.000 simulazioni in circa 20 s contro 616.000 in circa 41 s senza abbandono, con gli stessi massimi. **[S]** In CI, in parallelo, meno di un minuto.
+**S8.4** usa lo stesso metodo su 1000 combinazioni estratte con seed 99: punto uniforme nel cerchio valido (`0,8 · √r` e angolo casuale), potenza uniforme 10-100%. Sta in `npm test`, nel file `unit/difficolta/rigori-fuori-griglia.test.ts`, separato da S8.1 per girare in parallelo. Non va spostato in un comando a parte: ogni ritocco al tiro o al portiere deve farlo scattare.
+
+| Misura **[P27]**, locale, un processo | Simulazioni | Codice attuale | Con il limite di 0,6 m del §4 |
+|---|---|---|---|
+| S8.1 | 72.000 + 1000 | 11 s | 4,5 s |
+| S8.4 | 99.000 + 1000 | 15 s | 6 s |
+| Tutta la suite unit attuale, 10 core | | 29 s | 12 s |
+
+In CI la suite unit dura 97 s, circa 3,5 volte il tempo locale: S8.4 costa quindi circa 20 s con il limite di 0,6 m e 50 s senza **[S]**. Ogni scenario di punizioni costa almeno quanto S8.1, più la barriera **[S]**. Il limite va perciò introdotto prima di S8.4 e della card #14.
 
 ### E2E (Playwright)
 - Progetti: `chromium` (da `Pixel 7`) e `webkit` (da `iPhone 13`), entrambi a 360 × 640. S9.4 si ripete a 390 × 844.
 - Impostare **sia `viewport` sia `screen`**: **[V]** cambiando solo `viewport`, `screen` resta quello del dispositivo di partenza e falsa S9.1.
 - `webServer` esegue `npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort`, con `reuseExistingServer: false`. I test provano quindi la build vera sotto `/calcio/` e non ne presuppongono una già fatta.
+- `fullyParallel: true`: **[P27]** i test sono indipendenti e la suite Chromium passa divisa in due parti.
 - Tempo: `page.clock.install()` prima di `goto`, poi `pauseAt` e `runFor`. **[V]** In entrambi i motori controlla `performance.now()` e `requestAnimationFrame`: 600 ms simulati danno esattamente 600 ms.
 - Pressione prolungata: `dispatchEvent` con `pointerdown` e `pointerup`, `pointerType: 'touch'`, `isPrimary: true` e coordinate `clientX`/`clientY`. Per i tocchi brevi, `tap()`.
 - Esito atteso: il test importa `simulaTiro`, lo calcola con lo stesso seed e comando e lo confronta con `data-esito`.
@@ -227,11 +246,22 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 
 - `base: '/calcio/'` in `vite.config.ts`, minuscolo come il repository. Le risorse si importano dal codice o usano `import.meta.env.BASE_URL`, mai percorsi che iniziano con `/`.
 - Vitest include solo `tests/unit/**/*.test.ts`, Playwright solo `tests/e2e`.
-- Il workflow attuale va bene così. Miglioria facoltativa: `npx playwright install --with-deps chromium webkit`, per non scaricare Firefox.
+
+### CI
+**[V]** Il 2026-12-27 il job è durato circa 13 minuti: `npm test` 98 s, installazione dei browser 78 s (41 per Firefox, mai usato), 400 E2E in 10,1 minuti con 2 worker, build meno di 1 s. In locale gli stessi E2E occupano 306 s di lavoro, 185 Chromium e 121 WebKit: il tempo si divide, non dipende da pochi test lenti.
+
+Workflow da realizzare, senza togliere né spostare alcun test:
+1. Job `unit`: `npm ci`, `npm test`, `npm run build` e, su `main`, caricamento di `dist` per Pages.
+2. Job `e2e`, matrice di quattro: `{chromium, webkit} × {1/2, 2/2}`. Ognuno esegue `npx playwright install --with-deps <browser>` e `npm run test:e2e -- --project=<browser> --shard=<n>/2`. `fail-fast: false`, così un errore non nasconde gli altri.
+3. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
+4. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: oggi ogni aggiornamento di `docs/state.md` su `main` rifà tutto e ripubblica. Nessun test legge quei file.
+5. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
+
+Durata attesa **[S]**: circa 4-5 minuti, il tempo della metà Chromium più lenta. I job in più non costano: il repository è pubblico. Se non basta, si aumentano le parti della matrice. Restano validi `npm test` e `npm run test:e2e` completi in locale.
 
 ## 10. Verifica delle soglie
 
-**[V]** Le soglie provate sono rispettate. "Codice" indica una misura su `src/`, con i parametri delle sezioni 4 e 5; "prototipo" una prova usa e getta con le stesse formule, da ripetere sul codice quando esisteranno le punizioni. Il prototipo azzerava l'effetto nel rotolamento ed estraeva i valori casuali in un altro ordine: le sue percentuali possono spostarsi di qualche punto. I coefficienti sono valori plausibili, non misure reali.
+**[V]** Le soglie provate sono rispettate. "P27" è spiegato in testa al documento e vale con le regole nuove. "Codice" indica una misura su `src/`, con i parametri delle sezioni 4 e 5; "prototipo" una prova usa e getta con le stesse formule, da ripetere sul codice quando esisteranno le punizioni. Il prototipo azzerava l'effetto nel rotolamento ed estraeva i valori casuali in un altro ordine: le sue percentuali possono spostarsi di qualche punto. I coefficienti sono valori plausibili, non misure reali.
 
 | Criterio | Soglia | Ottenuto | Fonte |
 |---|---|---|---|
@@ -241,29 +271,45 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 | S4.5 | speculare entro 1 cm | differenza 0 | prototipo |
 | S4.6 | ≥ 0,5 m; ≤ 0,05 m | 2,11 m; 0 m | prototipo |
 | S5.2 | si muove entro 0,3 s | a 0,3 s il centro si è spostato di almeno 0,25 m | codice |
-| S5.3 | ≥ 10% ciascuna | minimo 12,3% su tutte le combinazioni | codice |
-| S5.5 | almeno una per angolo e una fuori | angoli bassi 37 per lato, **alti 2 per lato**; 154 non segnano | codice |
+| S5.3 | ≥ 10% ciascuna | 12,3% sui seed 0-299 del test; più basso su altri blocchi, vedi sotto | codice e P27, uguali |
+| S4.10 | mai decrescente | vero a ogni potenza | P27 |
+| S5.5 | almeno una per angolo e una fuori | angoli bassi 66 per lato, alti 7 per lato (prima 37 e 2); fuori 64 di lato e 132 sopra | P27 |
+| S5.6 | fuori senza palo, 10-60% | fuori su entrambi i lati a **tutte** le potenze, 10-100%; `\|x\|` 4,13-4,34 m, serve più di 3,89 | P27 |
+| S5.7 | gol, 10-100% | gol a tutte le potenze; `\|x\|` 1,12-1,74 m, come oggi | P27 |
+| S5.8 | ≤ 0,8 m oltre il palo | 0,68 m | P27 |
+| S5.9 | fuori ≥ 40%, gol ≤ 5% | fuori 100%, gol 0%, su entrambi i lati | P27 |
 | S6.8 | almeno una per zona | 140-189 senza toccare la barriera; in ogni zona almeno una le passa sopra | prototipo |
+| S6.9 | almeno una a sinistra e una a destra | sinistra/destra: 194/229 da −9 m, 165/165 dal centro, 229/194 da +9 m | P27 |
 | S7.3 | entro 6 s | massimo 5 s, il limite del §4; ci arrivano 64 tiri su 40.040 | codice |
-| S8.1 | 65-85% | 69,5% | codice |
-| S8.2 | 40-70% | sinistra 63,8%, centro 52,9%, destra 62,1% | prototipo |
-| S8.3 | ≤ 40% | 33,2% sui seed 1000-1999, 30,2% sui seed 0-999 | codice |
+| S8.1 | 65-85% | 69,6% (prima 69,5%) | P27 |
+| S8.2 | 40-70% | sinistra 54,8%, centro 55,9%, destra 55,6% | P27 |
+| S8.3 | ≤ 40% | 33,2% (invariato) | P27 |
+| S8.4 | ≤ 85% | 68,4%; 69,1% su altre 10.000 combinazioni | P27 |
 
 S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
-Altre prove **[V]**:
-- Pallone fermo, codice con la regola del §4: su 231.000 rigori della griglia (300 seed) e 320.000 fuori griglia, il pallone non resta mai in aria sotto 0,3 m/s per più di 0,08 s. Lo stesso vale per 320.000 tiri dalle partenze delle punizioni, con il portiere spostato di 0,3-1,0 m e senza barriera; velocità di tiro e lettura erano quelle dei rigori.
-- Rigori, codice: 4000 comandi a caso fuori griglia non hanno trovato un tiro migliore (69,1%).
+**S5.3 è un criterio al limite.** Sui tiri lenti la lettura arriva a 0,55 e ogni zona non letta esce in media il 15% delle volte. Su 300 seed il minimo oscilla: 12,3% sui seed 0-299 del test, 10,3% nella misura indipendente su molti blocchi riportata in `docs/state.md`. Su 1000 blocchi disgiunti **[P27]** la mediana è 13,0%, il minimo 9,0% e 10 blocchi stanno sotto il 10%. Il test a seed fisso è quindi valido, ma non c'è margine: `L` non va alzata, e cambiare i seed o l'ordine delle estrazioni può farlo fallire. Le regole nuove danno gli stessi numeri.
+
+**Sopra il 60% di potenza [P27].** L'uscita di lato funziona allo stesso modo fino al 100%. Il ritocco al portiere (§5) serve a questo: con il portiere del prototipo, S8.4 darebbe 99,1%. I tiri dell'80, 90 e 100% che arrivano a 3,45 m dal centro segnerebbero il 77, 94 e 100% delle volte. Lasciando invariato il portiere, l'uscita di lato andrebbe limitata a circa il 75% di potenza. Con il ritocco, la media dei gol sulle combinazioni con `|u| ≤ 0,4` resta 36,98%, identica a prima. Su 20.000 tiri a caso i gol passano dal 39,6 al 37,2%, i pali dall'1,4 al 2,6% e i fuori di lato da 0 all'1,2%.
+
+**Punizioni e S6.9 [P27].** La formula del §4 senza aggiunta basta: da ogni partenza oltre 160 combinazioni escono da ciascun lato, e S4.10 vale. Le card #12-#14 non cambiano progetto. Provata con i 18,5° dei rigori, S8.2 resta uguale ma i tiri larghi finiscono fino a 13,4 m oltre il palo invece di 8,5. Le percentuali di S8.2 vengono da una barriera scritta per la prova e differiscono dalla stima precedente (63,8, 52,9 e 62,1%): la #14 le rimisura sul codice.
+
+**Pallone bloccato sulla traversa.** Su un comando noto (`docs/state.md`: seed 64) il pallone resta immobile sulla traversa da 1,48 s a 5 s, poi "Palo". La versione precedente di questo documento lo escludeva perché controllava la velocità: qui la velocità resta 1,85 m/s, ma la **posizione** non cambia. A ogni passo il pallone, appoggiato e in lieve allontanamento, risulta toccare all'inizio del passo; `urtaPorta` lo riporta lì con la velocità di partenza e il passo si ripete identico. Con la regola "Appoggio" del §4 **[P27]**, su 60.000 tiri mirati alla traversa i casi passano da 24 a 0, senza aumenti di energia e con gli stessi totali per esito; il caso noto scivola giù e finisce "Palo" a 4,15 s. Il test deve controllare lo spostamento: nessun pallone in aria può spostarsi meno di 10⁻⁶ m per più di 5 passi di seguito.
+
+Altre prove **[V]**, fatte prima delle regole nuove:
+- Velocità del pallone, codice: su 231.000 rigori della griglia (300 seed) e 320.000 fuori griglia, il pallone non resta mai in aria sotto 0,3 m/s per più di 0,08 s. Lo stesso vale per 320.000 tiri dalle partenze delle punizioni, con il portiere spostato di 0,3-1,0 m e senza barriera; velocità di tiro e lettura erano quelle dei rigori.
 - Punizioni da sinistra e dal centro, prototipo: stessa prova, massimi 59% e 52%.
 - Effetto nel rotolamento, codice: conservarlo o azzerarlo non cambia S8.1 e S8.3; gli angoli bassi passano da 37 a 33 combinazioni per lato.
 - Passo, codice: tra 240 e 960 Hz, a porta vuota e senza tocchi di palo, il punto di arrivo cambia in mediana di 0,02 mm. Dopo i rimbalzi può cambiare di più: 36 mm al 99° percentile, 89 mm al massimo. Nessun esito cambia. `DT` è fisso e non dipende dai fotogrammi, quindi S4.8 non ne risente; cambiarlo richiede di rimisurare S8.
 
-Non provati: distribuzione delle partenze (S6.1), comandi e schermate reali, prestazioni su telefono, tempi in CI.
+Non provati: distribuzione delle partenze (S6.1), comandi e schermate reali, prestazioni su telefono, tempi della CI divisa in più job, aspetto a schermo del portiere più rapido.
 
 ### Regolare la difficoltà
 Lo sviluppatore verifica S8 appena portiere o barriera cambiano. Ordine di intervento:
 1. probabilità di lettura `L`, separata per rigori e punizioni;
 2. errore di mira del portiere;
-3. ritardo, entro S5.2.
+3. ritardo, entro S5.2 e S8.4.
 
-Non toccare le velocità di S3.5 né aggiungere errore al tiro. Margini stretti: S5.3 (2 punti), S8.1 verso il basso (4 punti), S8.2 ai lati (6 punti), S8.3 (7 punti), S5.5 negli angoli alti. Alzare `L` abbassa S5.3 e S8.1.
+Non toccare le velocità di S3.5 né aggiungere errore al tiro. Margini stretti: S5.3 (nessuno in pratica), S8.1 verso il basso (4,6 punti), S8.3 (7 punti), S5.8 (0,12 m), S5.6 (0,24 m). Alzare `L` abbassa S5.3 e S8.1.
+
+Ritardo e accelerazione del portiere proteggono S8.4: con ritardo 0,02-0,08 s la migliore fuori griglia sale al 78%, e con accelerazione 60 m/s² all'85,5%. Non rallentarlo senza rimisurare S8.4.
