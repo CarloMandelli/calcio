@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #11 (sviluppatore), branch card/11; si chiude solo dopo la suite E2E sul sito pubblicato
+Card corrente: #11 (tester), PR #32, branch card/11; dopo unione e deploy eseguire la suite E2E sul sito e annotare il risultato nella issue
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #11 (fine del prototipo), prova dell'utente, poi #12-#17
