@@ -191,7 +191,7 @@ Quando la simulazione finisce, esito e riquadro compaiono subito. Il pallone com
 |---|---|---|
 | A. Gol | Gol | arriva alla rete, si ferma contro di essa e cade a terra |
 | B. Oltre la linea (`z ≤ −0,11`), senza gol | Fuori, Palo, Parata, Barriera | prosegue oltre la porta |
-| C. Torna in campo (`z > 2` e velocità z positiva) | Palo, Parata, Barriera | prosegue verso chi calcia e cade a terra |
+| C. Torna in campo (`z > 2` e velocità z positiva) | Palo, Parata, Barriera | prosegue verso chi calcia e cade a terra; se a 1,5 s è ancora in aria, sparisce |
 | D. Tutti gli altri casi | tutti tranne Gol | resta dov'è: non deve sembrare che entri dopo l'esito |
 
 Movimento in A, B e C, con posizione e velocità dell'ultima istantanea e `t` in secondi dalla fine, fino a 1,5:
@@ -203,7 +203,7 @@ y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a
 
 - **A.** Il centro del pallone resta entro `z ≥ −1,39`, `|x| ≤ 3,61`, `y ≤ 2,39`; se parte già oltre un limite di lato o in alto, il limite è la posizione di partenza. Al fondo si fermano x e z, a un fianco solo x. Al tetto la velocità verticale diventa 0 e il pallone ricade.
 - **B.** Un tiro fuori non deve sembrare un gol: il pallone non si disegna quando il suo centro, sullo schermo, cade nel rettangolo della porta, bordi esterni di pali e traversa compresi. Per l'ombra vale la stessa regola con il centro dell'ombra. Il pallone sparisce anche oltre la tribuna (`z < −12`) o se a 1,5 s è ancora in aria.
-- **C.** Non si disegna a meno di 1 m di profondità dalla visuale.
+- **C.** Se a 1,5 s il pallone è ancora in aria, sparisce insieme all'ombra; se è a terra, resta visibile dov'è (D16). In ogni momento, pallone e ombra non si disegnano a meno di 1 m di profondità dalla visuale.
 - La scia segue il pallone finché è disegnato e si spegne da sola. Dopo 1,9 s la scena è ferma.
 - Portiere e barriera restano nell'ultima posizione della simulazione.
 - "Riprova" funziona da subito e interrompe il movimento.
@@ -378,6 +378,7 @@ Identificativi e nomi accessibili, utili anche ai test:
 - Pagina con `lang="it"` e titolo "Punizioni e rigori". Ogni schermata ha un solo `h1`; in quella di tiro è nascosto alla vista: "Rigori" o "Punizioni".
 - "Tira" usa l'attributo `disabled` in `volo` ed `esito`.
 - Focus visibile: contorno bianco da 3 px a 3 px di distanza. Al cambio di schermata il focus va al titolo.
+- Tiro ed esito sono la stessa schermata per il focus: la comparsa dell'esito e la preparazione di un nuovo tiro non lo portano al titolo. Il focus va al pulsante che diventa utilizzabile: "Riprova" quando compare, "Tira" quando si prepara un nuovo tiro. In `volo`, e nella serie anche in `esito`, nessun comando ha il focus. Dopo un tocco lo spostamento non mostra il contorno. L'esito è annunciato dal riquadro `status`, che non riceve il focus.
 - Limite noto: scegliere il punto e dosare la potenza richiede vista e tocco. Il gioco con lettore di schermo non è garantito e la spec non lo chiede.
 
 ## 10. Stile
@@ -403,6 +404,7 @@ Identificativi e nomi accessibili, utili anche ai test:
 | `data-esito` e riquadro compaiono alla fine della simulazione, senza aspettare il movimento finale del pallone | S7.3 |
 | Gol: 1,5 s dopo l'esito il pallone è a terra dentro la porta, mai oltre `z = −1,39` | S7.1 |
 | Oltre la linea senza gol: dopo l'esito il pallone non è mai disegnato dentro il rettangolo della porta | S7.2 |
+| Situazione C, a più di 1 m di profondità dalla visuale: un pallone ancora in aria 1,5 s dopo l'esito è disegnato con la sua ombra fino a quell'istante, poi spariscono entrambi; se è a terra restano visibili | S7.2 |
 | Situazione D: dopo l'esito il pallone non si muove | S7.2 |
 | Da 2 s dopo l'esito, nel prototipo, due immagini della scena sono identiche | S7.3 |
 | Ogni esito mostra titolo, frase e icona della sezione 7 | S7.2 |

@@ -3,7 +3,10 @@ import { leggiSeed } from './comune/casuale'
 import {
   ALTEZZA_PORTA,
   DISTANZA_RIGORE,
+  DISTANZA_RITORNO,
+  DT,
   FOTOGRAMMA_MASSIMO,
+  GRAVITA,
   IMPATTO_MASSIMO,
   LARGHEZZA_PORTA,
   RAGGIO_PALLONE,
@@ -16,6 +19,7 @@ import { collegaMira } from './input/mira'
 import { collegaTira } from './input/pulsante-tira'
 import { collegaRiprova, osservaScambio } from './input/riprova'
 import { eSmartphone, leggiDispositivo, movimentoRidotto } from './piattaforma/dispositivo'
+import { creaFineTiro, DURATA_MOVIMENTO, type FineTiro, type MisureCampo } from './rendering/fine-tiro'
 import {
   aggiornaSchermataTiro,
   dissolviScena,
@@ -23,7 +27,7 @@ import {
   mostraSchermataTiro,
   type Gesti,
 } from './rendering/interfaccia'
-import { disegnaScena, type MisureCampo } from './rendering/scena'
+import { disegnaScena } from './rendering/scena'
 import { creaScia } from './rendering/scia'
 import { creaTiro, creaVolo, istantaneaIniziale, type Volo } from './simulazione/tiro'
 
@@ -33,6 +37,8 @@ const MISURE_CAMPO: MisureCampo = {
   raggioPalo: RAGGIO_PALO,
   raggioPallone: RAGGIO_PALLONE,
   distanzaRigore: DISTANZA_RIGORE,
+  distanzaRitorno: DISTANZA_RITORNO,
+  gravita: GRAVITA,
 }
 
 /** Per quanto resta "Tiro annullato", in ms (design §6). */
@@ -44,6 +50,10 @@ function avviaGioco(radice: HTMLElement): void {
   let gesti: Gesti = { ditoSulPallone: false, palloneToccato: false, ditoFuori: false, annullato: false }
   let istantanea = istantaneaIniziale(stato.scenario)
   let volo: Volo | null = null
+  /** Secondi mostrati dalla partenza del tiro: continuano dopo l'esito, per il movimento finale. */
+  let tempoTiro = 0
+  /** Dall'esito in poi. */
+  let movimento: FineTiro | null = null
   const scia = creaScia()
   /** Istante dell'ultimo avanzamento della scena. */
   let ultimoIstante = 0
@@ -59,7 +69,18 @@ function avviaGioco(radice: HTMLElement): void {
   }
   function disegna() {
     const { modalita, partenza } = stato.scenario
-    disegnaScena(scena, MISURE_CAMPO, { modalita, partenza, istantanea, scia: scia.punti() })
+    disegnaScena(scena, MISURE_CAMPO, {
+      modalita,
+      partenza,
+      istantanea,
+      scia: scia.punti(),
+      fine: movimento && { movimento, tempo: secondiDallaFine() },
+      ondaRete: !movimentoRidotto(),
+    })
+  }
+  /** Il volo è disegnato con un passo di ritardo: contarlo anche qui evita uno scatto al passaggio. */
+  function secondiDallaFine() {
+    return Math.max(0, tempoTiro - DT - istantanea.tempo)
   }
   function chiediFotogramma() {
     cancelAnimationFrame(fotogrammaRichiesto)
@@ -78,22 +99,30 @@ function avviaGioco(radice: HTMLElement): void {
     }
   }
 
-  /** Dopo l'esito il pallone è fermo e i fotogrammi continuano solo finché la scia si spegne. */
+  /** Dopo l'esito i fotogrammi continuano finché pallone, rete e scia si fermano. */
   function avanzaScena(secondi: number) {
-    scia.invecchia(Math.min(secondi, FOTOGRAMMA_MASSIMO))
+    const passati = Math.min(secondi, FOTOGRAMMA_MASSIMO)
+    tempoTiro += passati
+    scia.invecchia(passati)
     if (stato.fase === 'volo' && volo) {
       istantanea = volo.avanza(secondi)
-      lasciaScia()
       if (istantanea.esito !== null) {
+        movimento = creaFineTiro(istantanea, MISURE_CAMPO)
         stato = riduci(stato, { tipo: 'concludi', esito: istantanea.esito })
         aggiorna()
       }
     }
+    lasciaScia()
     disegna()
-    if (stato.fase === 'volo' || scia.punti().length > 0) chiediFotogramma()
+    const siMuove = movimento === null || secondiDallaFine() < movimento.durata
+    if (siMuove || scia.punti().length > 0) chiediFotogramma()
   }
   function lasciaScia() {
-    if (!movimentoRidotto()) scia.aggiungi(istantanea.pallone.posizione)
+    if (movimentoRidotto()) return
+    if (!movimento) scia.aggiungi(istantanea.pallone.posizione)
+    else if (movimento.situazione !== 'D' && secondiDallaFine() < DURATA_MOVIMENTO) {
+      scia.aggiungi(movimento.posizione(secondiDallaFine()))
+    }
   }
 
   function preparaNuovoTiro() {
@@ -101,6 +130,7 @@ function avviaGioco(radice: HTMLElement): void {
     cancelAnimationFrame(fotogrammaRichiesto)
     stato = riduci(stato, { tipo: 'riprova' })
     volo = null
+    movimento = null
     istantanea = istantaneaIniziale(stato.scenario)
     scia.svuota()
     if (!movimentoRidotto()) dissolviScena(schermata)
@@ -113,6 +143,7 @@ function avviaGioco(radice: HTMLElement): void {
     stato = riduci(stato, evento)
     if (stato.fase === 'volo') {
       volo = creaVolo(creaTiro(stato.scenario, stato.comando))
+      tempoTiro = 0
       ultimoIstante = performance.now()
       lasciaScia()
       chiediFotogramma()
