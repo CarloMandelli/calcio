@@ -118,12 +118,14 @@ Un rigore giocabile e pubblicato su Pages. Comprende tutti e soli i criteri **[P
 I due comportamenti spariscono quando sono completate S1 e S7.
 
 ### Prova dell'utente, 2026-12-27
-Sul proprio telefono; modello e browser non indicati.
+Sul proprio iPhone, con Safari; modello e versione di iOS non indicati.
 - S9.5, controllo manuale: superato. Trascinare sul pallone e tenere premuto "Tira" non provoca scorrimento, zoom o selezione.
 - S9.3: l'invito in orizzontale si legge bene.
 - Confermati: mira dal solo punto sul pallone (D17), secondo dito ignorato (D20), difficoltà e, per ora, barra della potenza (D21), titolo (D22).
 - Da cambiare: nei rigori non si può sbagliare di lato, ed è poco credibile. Lo coprono S4.10, S5.6-S5.9, S6.9, S7.8 e S8.4, che non fanno parte del prototipo.
-- S9.6 resta aperto: il controllo su telefono reale richiede di conoscere modello e browser.
+- S9.6, controllo manuale: superato in parte. Il prototipo dei rigori funziona in Safari su un iPhone reale. Restano da fare, sul gioco completo:
+  - una prova in Safari su iPhone, punizioni e serie comprese, annotando la versione di iOS per sapere se è tra le ultime due;
+  - una prova in Chrome su un telefono Android reale, mai fatta finora. Se nessuno ha un telefono Android, resta coperto solo dai test automatici con Chromium e va dichiarato alla consegna.
 
 ## Fuori ambito
 Il brief non li chiede; aggiungerli richiede l'approvazione dell'utente.
