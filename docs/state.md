@@ -1,5 +1,5 @@
 # Stato
-Fase: feedback sul prototipo (product-owner al lavoro)
+Fase: feedback sul prototipo (spec aggiornata, architetto al lavoro sull'errore di lato)
 Card corrente: nessuna
 Tentativi: 0
 Blocchi: nessuno

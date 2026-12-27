@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04. Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo"). Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -14,7 +14,7 @@ L'utente sceglie punizioni o rigori e calcia una serie di 5 tiri (D01). Per ogni
 
 ### S1. Scelta della modalità
 Come giocatore voglio scegliere tra punizioni e rigori, per giocare quello che preferisco.
-1. All'avvio compaiono due scelte, "Punizioni" e "Rigori"; nessun tiro è possibile prima della scelta. (E)
+1. All'avvio compaiono il titolo "Punizioni e rigori" (D22) e due scelte, "Punizioni" e "Rigori"; nessun tiro è possibile prima della scelta. (E)
 2. Un solo tocco su una scelta apre il primo tiro di quella modalità. (E)
 3. Ricaricando la pagina si torna alla scelta e la serie in corso si perde (D02). (E)
 
@@ -23,7 +23,7 @@ Come tiratore voglio scegliere dove colpire il pallone, per decidere direzione, 
 1. **[P]** Toccando o trascinando sul pallone ingrandito, un segno indica il punto scelto, a non più di 4 px CSS dal dito. (E)
 2. **[P]** Il punto valido sta entro l'80% del raggio del pallone; un tocco più esterno è riportato al bordo valido più vicino (D03). (U)
 3. **[P]** All'inizio di ogni tiro il punto è al centro; si può cambiare finché non si preme "Tira" (D03). (E)
-4. **[P]** Non esiste un comando di mira separato: il tiro è orientato verso il centro della porta e il punto di impatto ne determina la deviazione (D04). (U)
+4. **[P]** Non esiste un comando di mira separato: il tiro è orientato verso il centro della porta e il punto di impatto ne determina la deviazione. Vale per rigori e punizioni (D04, D17). (U)
 
 ### S3. Potenza e tiro
 Come tiratore voglio dosare la potenza, per scegliere tra forza e precisione.
@@ -44,6 +44,7 @@ Come giocatore voglio una traiettoria credibile, per imparare a controllare il t
 7. **[P]** Il pallone rimbalza su terreno, pali e traversa e dopo ogni rimbalzo la sua energia non aumenta. (U)
 8. **[P]** Stesso seed e stessi comandi danno lo stesso esito; aggiornando il disegno a 30 o 60 fotogrammi al secondo, il punto di arrivo cambia al massimo di 1 cm. (U)
 9. Il tiro in sé non ha errore casuale: il seed influenza solo posizione di partenza, barriera e portiere (D07). (U)
+10. A parità di potenza, più il punto è laterale più il tiro si allarga: senza avversari, su 9 punti equidistanti dal centro al bordo valido, a metà altezza, la distanza tra il punto di arrivo e quello del tiro centrale non decresce mai (D18). (U)
 
 ### S5. Rigori
 Come tiratore voglio sfidare il portiere dal dischetto.
@@ -52,6 +53,13 @@ Come tiratore voglio sfidare il portiere dal dischetto.
 3. **[P]** Su 300 seed con lo stesso tiro, sinistra, centro e destra sono scelti almeno il 10% delle volte ciascuno (D08). (U)
 4. **[P]** Il corpo del portiere non supera mai 6 m/s (D08). (U)
 5. **[P]** Per ciascuno dei quattro angoli della porta (riquadri di 1 × 1 m) esiste almeno una combinazione di punto e potenza che, senza portiere, segna in quel riquadro; ne esiste almeno una che manda fuori. (U)
+
+**Sbagliare di lato (D18).** Chi colpisce il pallone troppo di lato lo manda fuori accanto al palo; chi resta entro metà della zona laterale tiene il tiro in porta. Il giocatore lo impara dal segno sul pallone: nessun errore casuale, nessun comando in più. Nei criteri 6-9 "a metà altezza" significa senza spostamento verticale dal centro; i punti si misurano in raggi del pallone.
+
+6. Senza portiere, un colpo al bordo laterale valido (0,8 raggi, a metà altezza) passa fuori dal palo senza toccarlo, dal lato opposto a quello colpito, a ogni potenza dal 10 al 60% a passi di 10, su entrambi i lati. Oltre il 60% può uscire, ma non è richiesto. (U)
+7. Senza portiere, un colpo a 0,4 raggi di lato, a metà altezza, segna a ogni potenza dal 10 al 100% a passi di 10, su entrambi i lati. (U)
+8. L'errore resta credibile e visibile: senza portiere, nessun tiro della griglia di S8 supera la linea di porta con il centro del pallone a più di 0,8 m oltre il bordo interno del palo. (U)
+9. Con il portiere, il colpo di S5.6 al 50% di potenza, su 300 seed e per ciascun lato, dà "Fuori" almeno il 40% delle volte e gol al massimo il 5%; se il portiere tocca il pallone resta "Parata" (S7.2). (U)
 
 ### S6. Punizioni
 Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
@@ -63,6 +71,7 @@ Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
 6. Alla partenza del tiro la barriera salta entro 0,3 s, con altezza di 0,3-0,5 m scelta dal seed; il pallone può passarle sotto (D10). (U)
 7. Alla partenza del tiro il portiere si muove con i limiti di S5.2 e S5.4. (U)
 8. Per ogni zona di partenza, a 22 m, esiste almeno una combinazione che supera la barriera e, senza portiere, segna. (U)
+9. Si può sbagliare di lato anche qui: con il pallone fermo nelle tre posizioni di S8.2, senza barriera né portiere, almeno una combinazione della griglia di S8 manda fuori a sinistra della porta e almeno una a destra (D18). (U)
 
 ### S7. Esito, punteggio e serie
 Come giocatore voglio sapere com'è andata, per provare a migliorare.
@@ -73,6 +82,7 @@ Come giocatore voglio sapere com'è andata, per provare a migliorare.
 5. Durante la serie sono sempre visibili numero del tiro ("Tiro 2 di 5") e gol segnati. (E)
 6. Il tiro successivo si prepara da solo 2 s dopo la comparsa dell'esito (tolleranza 0,5 s) (D01). (E)
 7. Dopo il quinto tiro compaiono il risultato ("3 su 5") e le scelte "Rigioca" (stessa modalità, punteggio a zero) e "Cambia modalità" (D02). (E)
+8. Con esito "Fuori" la frase del riquadro dice dov'è finito il pallone, visto da chi calcia: a sinistra della porta, a destra, sopra la traversa, oppure non è arrivato alla porta. Se è fuori sia di lato sia in alto, vale il lato. Titolo, valore dell'esito e punteggio non cambiano (D19). (U per la scelta, E per il testo)
 
 ### S8. Difficoltà
 Come giocatore voglio una sfida equilibrata: un buon tiro spesso segna, ma nessun tiro segna sempre.
@@ -81,6 +91,9 @@ C'è un solo livello, uguale per tutta la serie (D12). **Metodo di misura**: si 
 1. Rigori: la combinazione migliore segna tra il 65 e l'85% delle volte. (U)
 2. Punizioni: per ciascuna zona, con pallone fermo a 22 m dalla linea e a -9, 0 e +9 m dal centro, la combinazione migliore segna tra il 40 e il 70% delle volte. (U)
 3. Rigori: un tiro con punto al centro e potenza del 30% segna al massimo il 40% delle volte su 1000 seed. (U)
+4. Rigori: nessun tiro quasi infallibile si nasconde tra i punti della griglia. Su 1000 combinazioni fuori griglia, estratte con un seed fisso tra i punti validi e le potenze dal 10 al 100%, la migliore, scelta e rimisurata con lo stesso metodo, segna al massimo l'85% delle volte (D18). (U)
+
+L'utente ha giudicato giusta la difficoltà dei rigori (D21): le soglie restano queste e si rimisurano dopo ogni modifica al tiro o al portiere.
 
 ### S9. Solo smartphone
 Come visitatore da desktop voglio capire che il gioco va aperto dal telefono.
@@ -103,6 +116,14 @@ Un rigore giocabile e pubblicato su Pages. Comprende tutti e soli i criteri **[P
 - dopo l'esito compare "Riprova", che prepara un nuovo rigore, senza punteggio né serie. (E)
 
 I due comportamenti spariscono quando sono completate S1 e S7.
+
+### Prova dell'utente, 2026-12-27
+Sul proprio telefono; modello e browser non indicati.
+- S9.5, controllo manuale: superato. Trascinare sul pallone e tenere premuto "Tira" non provoca scorrimento, zoom o selezione.
+- S9.3: l'invito in orizzontale si legge bene.
+- Confermati: mira dal solo punto sul pallone (D17), secondo dito ignorato (D20), difficoltà e, per ora, barra della potenza (D21), titolo (D22).
+- Da cambiare: nei rigori non si può sbagliare di lato, ed è poco credibile. Lo coprono S4.10, S5.6-S5.9, S6.9, S7.8 e S8.4, che non fanno parte del prototipo.
+- S9.6 resta aperto: il controllo su telefono reale richiede di conoscere modello e browser.
 
 ## Fuori ambito
 Il brief non li chiede; aggiungerli richiede l'approvazione dell'utente.
