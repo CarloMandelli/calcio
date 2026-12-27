@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo (traguardo: prototipo)
-Card corrente: #27 (tester), PR #30, branch card/27
+Card corrente: #27 (criteri OK; DOMANDA_PO sul pallone sospeso in situazione C dopo 1,5 s, poi pianificatore, designer, sviluppatore), PR #30, branch card/27
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #27, #10, #11 (fine del prototipo), poi #12-#17
