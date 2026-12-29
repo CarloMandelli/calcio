@@ -1,5 +1,5 @@
 import type { Casuale } from '../comune/casuale'
-import type { Vec3 } from '../comune/tipi'
+import type { Modalita, Vec3 } from '../comune/tipi'
 import { interpola } from '../comune/vettori'
 import { urtaTerreno, type Capsula } from '../fisica/contatti'
 import { DT, DURATA_MASSIMA } from '../fisica/costanti'
@@ -29,7 +29,6 @@ import {
   RITARDO_MINIMO,
   SPOSTAMENTO_MINIMO,
   VELOCITA_PORTIERE,
-  type ModalitaConPortiere,
 } from './parametri'
 
 /** Viste da chi calcia. */
@@ -67,8 +66,8 @@ export type Portiere = {
   posa: number
 }
 
-/** Estrae sempre cinque valori, nello stesso ordine. */
-export function estraiPortiere(casuale: Casuale): SceltePortiere {
+/** Estrae sempre cinque valori, nello stesso ordine; `x` è la posizione di partenza, già decisa. */
+export function estraiPortiere(casuale: Casuale, x = 0): SceltePortiere {
   const lettura = casuale()
   const zonaCasuale = ZONE[Math.floor(casuale() * ZONE.length)]!
   // Box-Muller: due valori uniformi diventano due errori gaussiani indipendenti.
@@ -76,7 +75,7 @@ export function estraiPortiere(casuale: Casuale): SceltePortiere {
   const angolo = 2 * Math.PI * casuale()
   const ritardo = RITARDO_MINIMO + (RITARDO_MASSIMO - RITARDO_MINIMO) * casuale()
   return {
-    posizione: { x: 0, y: ALTEZZA_CENTRO, z: 0 },
+    posizione: { x, y: ALTEZZA_CENTRO, z: 0 },
     lettura,
     zonaCasuale,
     errore: { x: ampiezza * Math.cos(angolo), y: ampiezza * Math.sin(angolo) },
@@ -112,18 +111,23 @@ function zonaDi(x: number): Zona {
   return x < 0 ? 'sinistra' : 'destra'
 }
 
+function probabilitaDiLettura(modalita: Modalita, tempoDiVolo: number): number {
+  const { massima, crescita } = LETTURA[modalita]
+  if (crescita === undefined) return massima
+  const { tempoMinimo, tempoMassimo } = crescita
+  return massima * limita((tempoDiVolo - tempoMinimo) / (tempoMassimo - tempoMinimo), 0, 1)
+}
+
 /** `arrivo` si può passare se è già noto per lo stesso pallone: non dipende dalle scelte del portiere. */
 export function pianificaPortiere(
-  modalita: ModalitaConPortiere,
+  modalita: Modalita,
   scelte: SceltePortiere,
   pallone: Readonly<Pallone>,
   arrivo: ArrivoPrevisto = prevediArrivo(pallone),
 ): PianoPortiere {
   const { punto, tempo } = arrivo
   const zonaGiusta = zonaDi(punto.x)
-  const { tempoMinimo, tempoMassimo, massima } = LETTURA[modalita]
-  const probabilita = massima * limita((tempo - tempoMinimo) / (tempoMassimo - tempoMinimo), 0, 1)
-  const zona = scelte.lettura < probabilita ? zonaGiusta : scelte.zonaCasuale
+  const zona = scelte.lettura < probabilitaDiLettura(modalita, tempo) ? zonaGiusta : scelte.zonaCasuale
 
   const da = scelte.posizione
   const lato = zona === 'sinistra' ? -1 : zona === 'destra' ? 1 : 0

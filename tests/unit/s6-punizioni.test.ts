@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Comando, Vec3 } from '../../src/comune/tipi'
 import { lancia } from '../../src/fisica/lancio'
 import { creaScenario } from '../../src/simulazione/scenario'
-import { creaTiro, creaTiroDaPallone, istantaneaIniziale, prevediArrivoTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { creaTiroDaPallone, prevediArrivoTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
 
 const SEED = Array.from({ length: 300 }, (_, i) => i)
@@ -150,23 +150,5 @@ describe.each(PARTENZE)('Sbagliare di lato senza avversari (D18), partenza $zona
       expect(senzaPalo.length).toBeGreaterThanOrEqual(8)
       nonDecresce(senzaPalo.map(({ arrivo }) => arrivo), `tiro completo, lato ${lato}`)
     }
-  })
-})
-
-describe('Finché manca il portiere delle punizioni (#14)', () => {
-  const scenario = creaScenario('punizioni', 0)
-  const comando = { u: 0, v: 0, potenza: 0.5 }
-
-  it('un tiro con il portiere è rifiutato invece di diventare a porta vuota', () => {
-    expect(() => creaTiro(scenario, comando)).toThrow('#14')
-    expect(() => simulaTiro(scenario, comando, { portiere: true })).toThrow('#14')
-  })
-
-  it('prima del tiro il pallone è fermo alla partenza e il portiere non c\'è', () => {
-    expect(istantaneaIniziale(scenario)).toMatchObject({
-      pallone: { posizione: scenario.partenza, velocita: { x: 0, y: 0, z: 0 } },
-      portiere: null,
-      esito: null,
-    })
   })
 })

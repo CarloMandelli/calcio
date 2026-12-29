@@ -37,7 +37,7 @@ export type Istantanea = {
   /** Secondi simulati dalla partenza. */
   tempo: number
   pallone: Pallone
-  /** null se il tiro è a porta vuota e, fino alla #14, nelle punizioni. */
+  /** null se il tiro è a porta vuota. */
   portiere: Portiere | null
   /** Piedi di ogni giocatore; null se la barriera manca. */
   barriera: Vec3[] | null
@@ -74,7 +74,7 @@ export function istantaneaIniziale(s: Scenario): Istantanea {
   return {
     tempo: 0,
     pallone: { posizione: { ...s.partenza }, velocita: { ...fermo }, effetto: { ...fermo } },
-    portiere: s.portiere && portiereFermo(s.portiere),
+    portiere: portiereFermo(s.portiere),
     barriera: s.modalita === 'punizioni' ? piediAl(s.barriera, 0) : null,
     ultimoContatto: null,
     esito: null,
@@ -92,7 +92,6 @@ export function creaTiro(s: Scenario, c: Comando, opzioni: OpzioniTiro = {}): Ti
   const pallone = lancia(s.modalita, s.partenza, c)
   const barriera = s.modalita === 'punizioni' && opzioni.barriera !== false ? s.barriera : null
   if (opzioni.portiere === false) return creaTiroDaPallone(pallone, null, barriera)
-  if (s.modalita === 'punizioni') throw new Error('Nelle punizioni il portiere non esiste ancora (#14): usare { portiere: false }')
   return creaTiroDaPallone(pallone, pianificaPortiere(s.modalita, s.portiere, pallone, opzioni.arrivoPrevisto), barriera)
 }
 
