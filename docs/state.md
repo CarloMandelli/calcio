@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #35 (sviluppo, ramo card/35)
+Card corrente: #35 (PR #41, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #35, #36, poi prova dell'utente (non blocca), #12, #13, #14, #15, #37, #16, #17
@@ -20,3 +20,5 @@ Note:
 - Dopo il deploy della #36 l'utente riprova il gioco: uscita di lato e scatto del portiere, ora più rapido, mai guardato a schermo.
 - Id nel Project delle card nuove: #33 PVTI_lAHOAPLM184BxONHzhVdHp8, #34 PVTI_lAHOAPLM184BxONHzhVdHsk, #35 PVTI_lAHOAPLM184BxONHzhVdHvw, #36 PVTI_lAHOAPLM184BxONHzhVdHzs, #37 PVTI_lAHOAPLM184BxONHzhVdH3o.
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
+- Da far provare all'utente dopo la #36: al bordo, tra il 10 e il 30% di potenza, il portiere tocca il 64-71% dei tiri che uscirebbero ("Parata" invece di "Fuori"); la spec lo ammette.
+- Architettura §4: il palo si tocca già da 0,70 raggi tra il 30 e il 70% di potenza, non da 0,71 (dettaglio da allineare).
