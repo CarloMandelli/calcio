@@ -80,7 +80,7 @@ Come giocatore voglio sapere com'è andata, per provare a migliorare.
 3. **[P]** L'esito compare entro 6 s dalla partenza del tiro; non esistono ribattute (D11). (U, E)
 4. Una serie è di 5 tiri; ogni gol vale 1 punto, ogni altro esito 0 (D01). (E)
 5. Durante la serie sono sempre visibili numero del tiro ("Tiro 2 di 5") e gol segnati. (E)
-6. Il tiro successivo si prepara da solo 2 s dopo la comparsa dell'esito (tolleranza 0,5 s) (D01). (E)
+6. Il tiro successivo si prepara da solo 2 s dopo la comparsa dell'esito (tolleranza 0,5 s) (D01). Contano solo i secondi in cui l'esito è visibile: con la pagina in secondo piano o sotto l'invito a ruotare il telefono il conto si ferma, poi riprende da dov'era. Un tocco non abbrevia l'attesa. Lo stesso vale per il passaggio alla fine della serie dopo il quinto tiro (D25). (E)
 7. Dopo il quinto tiro compaiono il risultato ("3 su 5") e le scelte "Rigioca" (stessa modalità, punteggio a zero) e "Cambia modalità" (D02). (E)
 8. Con esito "Fuori" la frase del riquadro dice dov'è finito il pallone, visto da chi calcia: a sinistra della porta, a destra, sopra la traversa, oppure non è arrivato alla porta. Se è fuori sia di lato sia in alto, vale il lato. Titolo, valore dell'esito e punteggio non cambiano (D19). (U per la scelta, E per il testo)
 
@@ -112,11 +112,11 @@ Come utente voglio aprire il gioco da un indirizzo pubblico.
 3. **[P]** Durante il gioco non parte alcuna richiesta verso altri domini (D14). (E)
 
 ## Primo traguardo: prototipo
-Un rigore giocabile e pubblicato su Pages. Comprende tutti e soli i criteri **[P]**, con due comportamenti provvisori (D15):
-- la pagina apre direttamente un rigore, senza scelta della modalità;
-- dopo l'esito compare "Riprova", che prepara un nuovo rigore, senza punteggio né serie. (E)
+Un rigore giocabile e pubblicato su Pages. Raggiunto e provato dall'utente il 2026-12-27. Comprendeva tutti e soli i criteri **[P]**, con due comportamenti provvisori (D15), da non verificare più una volta sostituiti:
+- la pagina apriva direttamente un rigore, senza scelta della modalità;
+- dopo l'esito compariva "Riprova", che preparava un nuovo rigore, senza punteggio né serie.
 
-I due comportamenti spariscono quando sono completate S1 e S7.
+I due comportamenti non fanno parte del gioco completo: la serie (S7.4-S7.7) sostituisce "Riprova", la scelta della modalità (S1) sostituisce l'apertura diretta su un rigore. Finché manca S1, la pagina apre direttamente una serie di rigori.
 
 ### Prova dell'utente, 2026-12-27
 Sul proprio iPhone, con Safari; modello e versione di iOS non indicati.
