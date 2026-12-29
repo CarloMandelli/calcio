@@ -1,4 +1,5 @@
 import { estraiBarriera, type Barriera } from '../avversari/barriera'
+import { DISTANZA_PORTIERE_PUNIZIONI } from '../avversari/parametri'
 import { estraiPortiere, type SceltePortiere } from '../avversari/portiere'
 import { creaCasuale, type Casuale } from '../comune/casuale'
 import type { Modalita, Vec3 } from '../comune/tipi'
@@ -6,8 +7,7 @@ import { DISTANZA_PUNIZIONE, PARTENZA_RIGORE, RAGGIO_PALLONE, ZONE_PUNIZIONE } f
 
 export type ScenarioRigore = { modalita: 'rigori'; seed: number; partenza: Vec3; portiere: SceltePortiere }
 
-/** Manca il portiere (#14): per ora si simulano solo i tiri senza. */
-export type ScenarioPunizione = { modalita: 'punizioni'; seed: number; partenza: Vec3; barriera: Barriera; portiere: null }
+export type ScenarioPunizione = { modalita: 'punizioni'; seed: number; partenza: Vec3; barriera: Barriera; portiere: SceltePortiere }
 
 /** Tutto ciò che è deciso prima del tiro: qui finiscono tutte le estrazioni casuali. */
 export type Scenario = ScenarioRigore | ScenarioPunizione
@@ -23,13 +23,19 @@ export function creaScenario(modalita: Modalita, seed: number, partenza?: Readon
   // Si estrae anche con una partenza fissa: la barriera usa i valori successivi.
   const estratta = estraiPartenza(casuale)
   const effettiva = { ...(partenza ?? estratta) }
-  return { modalita, seed, partenza: effettiva, barriera: estraiBarriera(casuale, effettiva), portiere: null }
+  const barriera = estraiBarriera(casuale, effettiva)
+  // Il portiere copre la metà di porta lasciata libera dalla barriera.
+  const xPortiere = -barriera.palo * uniforme(casuale, DISTANZA_PORTIERE_PUNIZIONI)
+  return { modalita, seed, partenza: effettiva, barriera, portiere: estraiPortiere(casuale, xPortiere) }
+}
+
+function uniforme(casuale: Casuale, { minima, massima }: { minima: number; massima: number }): number {
+  return minima + (massima - minima) * casuale()
 }
 
 /** Estrae sempre tre valori, nello stesso ordine: zona, distanza dalla linea, `x`. */
 function estraiPartenza(casuale: Casuale): Vec3 {
   const zona = ZONE_PUNIZIONE[Math.floor(casuale() * ZONE_PUNIZIONE.length)]!
-  const uniforme = ({ minima, massima }: { minima: number; massima: number }) => minima + (massima - minima) * casuale()
-  const z = uniforme(DISTANZA_PUNIZIONE)
-  return { x: uniforme(zona), y: RAGGIO_PALLONE, z }
+  const z = uniforme(casuale, DISTANZA_PUNIZIONE)
+  return { x: uniforme(casuale, zona), y: RAGGIO_PALLONE, z }
 }

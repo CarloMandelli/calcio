@@ -9,12 +9,14 @@ export const ALTEZZA_CENTRO = 0.95
 /** Oltre questa distanza dal centro della porta il pallone va in una zona laterale. */
 export const LIMITE_ZONA_CENTRALE = 1
 
-/** Il portiere delle punizioni arriva con la #14. */
-export type ModalitaConPortiere = Exclude<Modalita, 'punizioni'>
+/** Distanza di partenza dal centro della porta nelle punizioni, dal lato opposto al palo coperto dalla barriera. */
+export const DISTANZA_PORTIERE_PUNIZIONI = { minima: 0.3, massima: 1 }
 
-/** La probabilità di leggere la zona sale da 0 a `massima` tra i due tempi di volo. */
-export const LETTURA: Record<ModalitaConPortiere, { tempoMinimo: number; tempoMassimo: number; massima: number }> = {
-  rigori: { tempoMinimo: 0.42, tempoMassimo: 0.72, massima: 0.55 },
+/** Probabilità di leggere la zona del tiro: con `crescita` sale da 0 a `massima` tra i due tempi di volo. */
+export type Lettura = { massima: number; crescita?: { tempoMinimo: number; tempoMassimo: number } }
+export const LETTURA: Record<Modalita, Lettura> = {
+  rigori: { massima: 0.55, crescita: { tempoMinimo: 0.42, tempoMassimo: 0.72 } },
+  punizioni: { massima: 0.4 },
 }
 
 /** Deviazione standard dell'errore di mira, per asse. */

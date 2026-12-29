@@ -9,10 +9,10 @@ import { comandiGriglia } from '../../supporto/griglia'
 const SEED = Array.from({ length: 20 }, (_, i) => i)
 const TIRI = comandiGriglia().filter((_, i) => i % 31 === 0)
 
-/** Una partenza di S8.2, con le regole dei rigori finché le punizioni non hanno il portiere (#14). */
-const scenarioDi = (seed: number) => creaScenario('rigori', seed, { x: -9, y: 0.11, z: 22 })
+/** Una partenza di S8.2, con portiere e barriera. */
+const scenarioDi = (seed: number) => creaScenario('punizioni', seed, { x: -9, y: 0.11, z: 22 })
 
-it('da una partenza fissa diversa dal dischetto la misura coincide con i tiri simulati uno per uno', () => {
+it('da una partenza fissa di punizione la misura coincide con i tiri simulati uno per uno', () => {
   const golDiretti = (c: Comando) => SEED.filter((seed) => simulaTiro(scenarioDi(seed), c).esito === 'Gol').length
   const prepara = tiriIn(scenarioDi)
   const attesi = TIRI.map(golDiretti)
