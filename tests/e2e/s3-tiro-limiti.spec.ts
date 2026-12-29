@@ -65,8 +65,8 @@ async function tira(page: Page, ms: number, fine?: PuntoSchermo) {
 
 const COMANDI = [
   { u: 0, v: 0, ms: 360 },
-  { u: 0.75, v: 0, ms: 1200 },
-  { u: -0.75, v: -0.1, ms: 700 },
+  { u: 0.53, v: 0, ms: 1200 },
+  { u: -0.59, v: -0.1, ms: 700 },
   { u: -0.5, v: -0.5, ms: 1500 },
   { u: 0.4, v: -0.6, ms: 2400 + 900 },
   { u: 0, v: 0.7, ms: 120 },

@@ -1,4 +1,6 @@
+import { creaCasuale } from '../../src/comune/casuale'
 import type { Comando } from '../../src/comune/tipi'
+import { IMPATTO_MASSIMO, POTENZA_MINIMA } from '../../src/fisica/costanti'
 import { puntoValido } from '../../src/fisica/lancio'
 
 /** Griglia della spec (S8): 9 × 9 punti, riportati nel cerchio valido e senza doppioni, per 10 potenze. */
@@ -11,4 +13,15 @@ export function comandiGriglia(): Comando[] {
         comandi.set(`${u.toFixed(9)} ${v.toFixed(9)} ${k}`, { u, v, potenza: k / 10 })
       }
   return [...comandi.values()]
+}
+
+/** Combinazioni fuori griglia (S8.4): punti uniformi nel cerchio valido e potenze uniformi dal 10 al 100%. */
+export function comandiFuoriGriglia(quanti: number, seed: number): Comando[] {
+  const casuale = creaCasuale(seed)
+  return Array.from({ length: quanti }, () => {
+    const raggio = IMPATTO_MASSIMO * Math.sqrt(casuale())
+    const angolo = 2 * Math.PI * casuale()
+    const potenza = POTENZA_MINIMA + (1 - POTENZA_MINIMA) * casuale()
+    return { u: raggio * Math.cos(angolo), v: raggio * Math.sin(angolo), potenza }
+  })
 }

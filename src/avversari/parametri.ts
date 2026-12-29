@@ -20,9 +20,10 @@ export const BERSAGLIO_Y_MASSIMO = 2.5
 /** Dove si tuffa quando sceglie il lato sbagliato. */
 export const BERSAGLIO_LATO_SBAGLIATO = { x: 2, y: 0.9 }
 
-export const RITARDO_MINIMO = 0.05
-export const RITARDO_MASSIMO = 0.15
-export const ACCELERAZIONE_PORTIERE = 40
+// Uno scatto più lento non arriva sui tiri forti vicino al palo, che segnerebbero sempre (S8.4)
+export const RITARDO_MINIMO = 0.02
+export const RITARDO_MASSIMO = 0.06
+export const ACCELERAZIONE_PORTIERE = 80
 export const VELOCITA_PORTIERE = 6
 /** Tempo per passare dalla posizione in piedi a quella finale. */
 export const DURATA_POSA = 0.2

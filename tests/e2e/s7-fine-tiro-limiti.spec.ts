@@ -9,9 +9,9 @@ const SEED = 7
 /** Quanto si aspetta dopo l'esito prima di "Riprova", in ms: da subito a movimento finito. */
 const ATTESE = [0, 16, 50, 90, 150, 220, 350, 700, 1200, 1490]
 const TIRI = [
-  { u: 0.5, v: 0.2, ms: 1200 },
-  { u: -0.75, v: -0.27, ms: 900 },
-  { u: 0.7, v: -0.38, ms: 600 },
+  { u: 0.44, v: 0.2, ms: 1200 },
+  { u: -0.565, v: -0.27, ms: 900 },
+  { u: 0.575, v: -0.38, ms: 600 },
   { u: 0, v: -0.5, ms: 1200 },
 ]
 

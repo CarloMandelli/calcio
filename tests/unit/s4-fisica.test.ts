@@ -7,6 +7,8 @@ import {
   RAGGIO_PALLONE,
 } from '../../src/fisica/costanti'
 import { lancia } from '../../src/fisica/lancio'
+import { creaScenario } from '../../src/simulazione/scenario'
+import { simulaTiro } from '../../src/simulazione/tiro'
 import { PASSO, volaFinoAllaLinea } from '../supporto/volo'
 
 const POTENZE = [0.1, 0.4, 0.7, 1]
@@ -80,7 +82,7 @@ describe('S4.4 altezza del tiro', () => {
 
 describe('S4.5 effetto laterale', () => {
   const casi = POTENZE.flatMap((potenza) =>
-    ([[0.2, 0], [0.8, 0], [0.5, 0.5], [0.5, -0.5]] as const).map(([u, v]) => ({ u, v, potenza })),
+    ([[0.2, 0], [0.45, 0], [0.6, 0], [0.8, 0], [0.5, 0.5], [0.5, -0.5]] as const).map(([u, v]) => ({ u, v, potenza })),
   )
 
   /** Spostamento verso destra rispetto al piano verticale della direzione iniziale. */
@@ -105,6 +107,21 @@ describe('S4.5 effetto laterale', () => {
       const s = sinistra.traiettoria[i]!
       expect(Math.hypot(d.x + s.x, d.y - s.y, d.z - s.z)).toBeLessThanOrEqual(0.01)
     })
+  })
+})
+
+describe('S4.10 più il punto è laterale più il tiro si allarga', () => {
+  const POTENZE_GRIGLIA = Array.from({ length: 10 }, (_, i) => (i + 1) / 10)
+
+  it.each(POTENZE_GRIGLIA)('al %f di potenza la distanza dal tiro centrale non decresce mai su 9 punti', (potenza) => {
+    const scenario = creaScenario('rigori', 0)
+    for (const lato of [1, -1]) {
+      const arrivi = Array.from({ length: 9 }, (_, i) =>
+        simulaTiro(scenario, { u: (lato * i) / 10, v: 0, potenza }, { portiere: false }).arrivo,
+      )
+      const distanze = arrivi.map((a) => Math.hypot(a.x - arrivi[0]!.x, a.y - arrivi[0]!.y, a.z - arrivi[0]!.z))
+      distanze.slice(1).forEach((d, i) => expect(d, `punto ${i + 1}, lato ${lato}`).toBeGreaterThanOrEqual(distanze[i]!))
+    }
   })
 })
 

@@ -1,0 +1,60 @@
+import { expect, type Page } from '@playwright/test'
+
+export type Punto = { x: number; y: number }
+/** Ciò che il gioco ha disegnato in un fotogramma. */
+export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number }
+export type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number }
+
+/** Orologio fermo e registrazione dei disegni sul canvas, riconosciuti dal colore. */
+export async function apriRegistrando(page: Page, seed: number) {
+  await page.clock.install({ time: 0 })
+  await page.addInitScript(() => {
+    const finestra = window as Finestra
+    finestra.fotogrammi = []
+    let tracciato: Punto[] = []
+    let arco: (Punto & { raggio: number }) | null = null
+    const c = CanvasRenderingContext2D.prototype
+    const { createLinearGradient, beginPath, moveTo, lineTo, arc, stroke } = c
+    const fill = c.fill as (this: CanvasRenderingContext2D) => void
+    const ultimo = () => finestra.fotogrammi.at(-1)!
+    c.createLinearGradient = function (...a) {
+      const esito = document.querySelector<HTMLElement>('#gioco')?.dataset.esito ?? ''
+      finestra.fotogrammi.push({ t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0 })
+      return createLinearGradient.apply(this, a)
+    }
+    c.beginPath = function () {
+      tracciato = []
+      beginPath.call(this)
+    }
+    c.moveTo = function (x, y) {
+      tracciato.push({ x, y })
+      moveTo.call(this, x, y)
+    }
+    c.lineTo = function (x, y) {
+      tracciato.push({ x, y })
+      lineTo.call(this, x, y)
+    }
+    c.arc = function (...a) {
+      arco = { x: a[0], y: a[1], raggio: a[2] }
+      arc.apply(this, a)
+    }
+    c.fill = function (this: CanvasRenderingContext2D) {
+      const n = tracciato.length
+      if (this.fillStyle === '#f4f6f8') ultimo().pallone = arco
+      if (this.fillStyle === '#0b2a16' && n > 0) {
+        const media = (asse: 'x' | 'y') => tracciato.reduce((s, q) => s + q[asse], 0) / n
+        ultimo().ombra = { x: media('x'), y: media('y') }
+      }
+      if (this.fillStyle === '#ffc53d') ultimo().portiere += JSON.stringify(tracciato)
+      if (this.fillStyle === '#ffffff' && this.globalAlpha < 1) ultimo().scia++
+      fill.call(this)
+    } as typeof c.fill
+    c.stroke = function (this: CanvasRenderingContext2D) {
+      if (this.strokeStyle === '#afc1d4') ultimo().rete = JSON.stringify(tracciato)
+      ;(stroke as (this: CanvasRenderingContext2D) => void).call(this)
+    } as typeof c.stroke
+  })
+  await page.goto(`./?seed=${seed}`)
+  await page.clock.pauseAt(60_000)
+  await expect.poll(() => page.evaluate(() => (window as Finestra).fotogrammi.length)).toBeGreaterThan(0)
+}

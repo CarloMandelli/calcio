@@ -354,8 +354,8 @@ const TIRI = [
   { seed: 4, u: 0, v: 0, ms: 360, atteso: 'Gol', portiere: 'sinistra' },
   { seed: 1, u: 0, v: 0, ms: 360, atteso: 'Parata', portiere: 'centro' },
   { seed: 12, u: 0, v: 0, ms: 360, atteso: 'Palo', portiere: 'centro' },
-  { seed: 5, u: 0.75, v: 0, ms: 1200, atteso: 'Parata', portiere: 'sinistra' },
-  { seed: 9, u: -0.75, v: -0.1, ms: 700, atteso: 'Parata', portiere: 'destra' },
+  { seed: 5, u: 0.53, v: 0, ms: 1200, atteso: 'Parata', portiere: 'sinistra' },
+  { seed: 9, u: -0.59, v: -0.1, ms: 700, atteso: 'Parata', portiere: 'destra' },
   { seed: 1, u: -0.5, v: -0.5, ms: 1500, atteso: 'Fuori', portiere: 'destra' },
 ] as const
 

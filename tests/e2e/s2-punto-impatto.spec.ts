@@ -196,6 +196,28 @@ test('la riga dell\'effetto segue il punto scelto', async ({ page }) => {
   await expect(riga).toHaveText('Va a sinistra, basso')
 })
 
+test('S2.4 la riga non distingue poco e molto laterale: a 0,4 e a 0,8 raggi è la stessa', async ({ page }) => {
+  await page.goto('./?seed=42')
+  const { punto } = await sulPallone(page)
+  const d = dito(page)
+  const riga = page.locator('#effetto')
+  for (const [lato, direzione] of [[1, 'Va a sinistra'], [-1, 'Va a destra']] as const) {
+    // Lontano dal centro il punto più laterale è sul bordo valido, all'altezza data
+    for (const [v, altezza] of [[0, 'basso'], [0.3, 'raso'], [-0.35, 'medio']] as const) {
+      const testi: string[] = []
+      for (const u of [0.4, Math.sqrt(0.64 - v * v)]) {
+        await d.appoggia(punto(u * lato, v))
+        await d.alza(punto(u * lato, v))
+        const scelto = await puntoScelto(page)
+        expect(Math.abs(scelto.u - u * lato)).toBeLessThan(0.01)
+        expect(Math.abs(scelto.v - v)).toBeLessThan(0.01)
+        testi.push(await riga.innerText())
+      }
+      expect(testi).toEqual([`${direzione}, ${altezza}`, `${direzione}, ${altezza}`])
+    }
+  }
+})
+
 test.describe('taglia compatta', () => {
   test.use({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } })
   test('pallone da 144 px e riga dell\'effetto più lunga dentro la colonna', async ({ page }) => {
