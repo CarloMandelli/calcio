@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #36 (sviluppo, ramo card/36)
+Card corrente: #36 (PR #42, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #36, poi prova dell'utente (non blocca), #12, #13, #14, #15, #37, #16, #17
