@@ -98,13 +98,25 @@ describe('S4.7 rimbalzi', () => {
 })
 
 describe('Coefficienti dell\'architettura §4', () => {
+  // Fino a 0,4 la deviazione è 16° · (1 − 0,45q) · |u| / 0,8; da lì sale in linea retta fino a 18,5° al bordo.
   it.each([
-    { potenza: 0.1, gradi: 16 },
-    { potenza: 0.55, gradi: 12.4 },
-    { potenza: 1, gradi: 8.8 },
-  ])('al bordo laterale, con potenza $potenza, la deviazione è $gradi°', ({ potenza, gradi }) => {
-    const { velocita } = lancia('rigori', PARTENZA_RIGORE, { u: -0.8, v: 0, potenza })
-    expect((Math.atan2(velocita.x, -velocita.z) * 180) / Math.PI).toBeCloseTo(gradi, 9)
+    { potenza: 0.1, u: 0.2, gradi: 4 },
+    { potenza: 0.1, u: 0.4, gradi: 8 },
+    { potenza: 0.1, u: 0.6, gradi: 13.25 },
+    { potenza: 0.1, u: 0.8, gradi: 18.5 },
+    { potenza: 0.55, u: 0.2, gradi: 3.1 },
+    { potenza: 0.55, u: 0.4, gradi: 6.2 },
+    { potenza: 0.55, u: 0.6, gradi: 12.35 },
+    { potenza: 0.55, u: 0.8, gradi: 18.5 },
+    { potenza: 1, u: 0.2, gradi: 2.2 },
+    { potenza: 1, u: 0.4, gradi: 4.4 },
+    { potenza: 1, u: 0.6, gradi: 11.45 },
+    { potenza: 1, u: 0.8, gradi: 18.5 },
+  ])('nei rigori, a $u di lato con potenza $potenza, la deviazione è $gradi°', ({ potenza, u, gradi }) => {
+    for (const lato of [1, -1]) {
+      const { velocita } = lancia('rigori', PARTENZA_RIGORE, { u: -u * lato, v: 0, potenza })
+      expect((Math.atan2(velocita.x, -velocita.z) * 180) / Math.PI).toBeCloseTo(gradi * lato, 9)
+    }
   })
 
   it('resistenza dell\'aria', () => {

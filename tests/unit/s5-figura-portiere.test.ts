@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { portiereFermo, type Portiere } from '../../src/avversari/portiere'
+import { pianificaPortiere, portiereAl, portiereFermo, type Portiere, type SceltePortiere } from '../../src/avversari/portiere'
+import { PARTENZA_RIGORE } from '../../src/fisica/costanti'
+import { lancia } from '../../src/fisica/lancio'
 import { figuraPortiere, misuraFigura, type Parte } from '../../src/rendering/figura-portiere'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
@@ -60,6 +62,42 @@ describe('S5 posa', () => {
         tiro.passo()
       }
     }
+  })
+})
+
+describe('S5.2 figura con ritardo minimo e massimo (design §11)', () => {
+  /** Contorni della figura rispetto al centro del corpo: la forma, senza lo spostamento. */
+  const forma = (p: Portiere) =>
+    figuraPortiere(p).map(({ nome, contorno }) => ({
+      nome,
+      contorno: contorno.map(({ x, y }) => ({ x: x - p.centro.x, y: y - p.centro.y })),
+    }))
+  /** Lo stesso valore a meno dell'arrotondamento. */
+  const circa = (figura: ReturnType<typeof forma>) =>
+    figura.map(({ nome, contorno }) => ({ nome, contorno: contorno.map(({ x, y }) => ({ x: vicino(x), y: vicino(y) })) }))
+
+  it.each(
+    [0.02, 0.06].flatMap((ritardo) => (['sinistra', 'centro', 'destra'] as const).map((zona) => ({ ritardo, zona }))),
+  )('ritardo $ritardo s, $zona: in piedi fino alla fine del ritardo, in posizione finale 0,2 s dopo', ({ ritardo, zona }) => {
+    const scelte: SceltePortiere = {
+      posizione: { x: 0, y: 0.95, z: 0 },
+      lettura: 0.99,
+      zonaCasuale: zona,
+      errore: { x: 0, y: 0 },
+      ritardo,
+    }
+    const piano = pianificaPortiere('rigori', scelte, lancia('rigori', PARTENZA_RIGORE, { u: 0, v: 0, potenza: 0.5 }))
+    const inPiedi = circa(forma(portiereFermo(scelte)))
+    for (const t of [0, ritardo / 2, ritardo]) {
+      expect(portiereAl(piano, t).posa).toBe(0)
+      expect(portiereAl(piano, t).centro).toEqual(scelte.posizione)
+      expect(forma(portiereAl(piano, t))).toEqual(inPiedi)
+    }
+    expect(forma(portiereAl(piano, ritardo + 0.01))).not.toEqual(inPiedi)
+    expect(portiereAl(piano, ritardo + 0.19).posa).toBeLessThan(1)
+    const finale = portiereAl(piano, ritardo + 0.2 + 1e-9)
+    expect(finale.posa).toBe(1)
+    expect(forma(finale)).toEqual(circa(forma(portiereAl(piano, 5))))
   })
 })
 

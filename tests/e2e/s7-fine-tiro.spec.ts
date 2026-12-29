@@ -6,6 +6,7 @@ import { creaFineTiro, visibili, type Situazione } from '../../src/rendering/fin
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
+import { apriRegistrando as apri, type Finestra, type Punto } from '../supporto/disegni'
 import { dito } from '../supporto/gesti'
 import { MISURE } from '../supporto/misure'
 
@@ -21,76 +22,17 @@ type Tiro = { nome: string; situazione: Situazione; rete: boolean; seed: number;
 const GOL: Tiro = { nome: 'gol rasoterra', situazione: 'A', rete: true, seed: 0, u: 0.5, v: 0.2, ms: 1200 }
 const TIRI: Tiro[] = [
   GOL,
-  { nome: 'gol alto', situazione: 'A', rete: true, seed: 2, u: -0.75, v: -0.27, ms: 1200 },
-  { nome: 'gol dopo un palo', situazione: 'A', rete: true, seed: 2, u: 0.78, v: -0.1, ms: 150 },
+  { nome: 'gol alto', situazione: 'A', rete: true, seed: 2, u: -0.53, v: -0.27, ms: 1200 },
+  { nome: 'gol dopo un palo', situazione: 'A', rete: true, seed: 2, u: 0.698, v: -0.1, ms: 150 },
   { nome: 'gol che non arriva alla rete', situazione: 'A', rete: false, seed: 12, u: 0.4, v: -0.5, ms: 360 },
   { nome: 'fuori sopra la traversa', situazione: 'B', rete: false, seed: 0, u: 0.4, v: -0.5, ms: 900 },
   { nome: 'palo oltre la traversa', situazione: 'B', rete: false, seed: 2, u: 0.4, v: -0.5, ms: 600 },
-  { nome: 'parata sopra la traversa', situazione: 'B', rete: false, seed: 4, u: 0.65, v: -0.4, ms: 900 },
-  { nome: 'parata a lato', situazione: 'B', rete: false, seed: 287, u: 0.672, v: -0.434, ms: 838 },
-  { nome: 'palo che torna in campo', situazione: 'C', rete: false, seed: 2, u: 0.7, v: -0.38, ms: 900 },
+  { nome: 'parata sopra la traversa', situazione: 'B', rete: false, seed: 80, u: 0.5, v: -0.42, ms: 900 },
+  { nome: 'parata a lato', situazione: 'B', rete: false, seed: 130, u: 0.74, v: -0.2, ms: 838 },
+  { nome: 'palo che torna in campo', situazione: 'C', rete: false, seed: 2, u: 0.5, v: -0.378, ms: 900 },
   { nome: 'parata respinta', situazione: 'C', rete: false, seed: 0, u: 0.5, v: 0.2, ms: 360 },
   { nome: 'parata trattenuta', situazione: 'D', rete: false, seed: 3748714503, u: 0.4, v: -0.6, ms: 360 },
 ]
-
-type Punto = { x: number; y: number }
-/** Ciò che il gioco ha disegnato in un fotogramma. */
-type Fotogramma = { t: number; esito: string; pallone: Punto | null; ombra: Punto | null; rete: string; portiere: string; scia: number }
-type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number }
-
-/** Orologio fermo e registrazione dei disegni sul canvas, riconosciuti dal colore. */
-async function apri(page: Page, seed: number) {
-  await page.clock.install({ time: 0 })
-  await page.addInitScript(() => {
-    const finestra = window as Finestra
-    finestra.fotogrammi = []
-    let tracciato: Punto[] = []
-    let arco: Punto | null = null
-    const c = CanvasRenderingContext2D.prototype
-    const { createLinearGradient, beginPath, moveTo, lineTo, arc, stroke } = c
-    const fill = c.fill as (this: CanvasRenderingContext2D) => void
-    const ultimo = () => finestra.fotogrammi.at(-1)!
-    c.createLinearGradient = function (...a) {
-      const esito = document.querySelector<HTMLElement>('#gioco')?.dataset.esito ?? ''
-      finestra.fotogrammi.push({ t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0 })
-      return createLinearGradient.apply(this, a)
-    }
-    c.beginPath = function () {
-      tracciato = []
-      beginPath.call(this)
-    }
-    c.moveTo = function (x, y) {
-      tracciato.push({ x, y })
-      moveTo.call(this, x, y)
-    }
-    c.lineTo = function (x, y) {
-      tracciato.push({ x, y })
-      lineTo.call(this, x, y)
-    }
-    c.arc = function (...a) {
-      arco = { x: a[0], y: a[1] }
-      arc.apply(this, a)
-    }
-    c.fill = function (this: CanvasRenderingContext2D) {
-      const n = tracciato.length
-      if (this.fillStyle === '#f4f6f8') ultimo().pallone = arco
-      if (this.fillStyle === '#0b2a16' && n > 0) {
-        const media = (asse: 'x' | 'y') => tracciato.reduce((s, q) => s + q[asse], 0) / n
-        ultimo().ombra = { x: media('x'), y: media('y') }
-      }
-      if (this.fillStyle === '#ffc53d') ultimo().portiere += JSON.stringify(tracciato)
-      if (this.fillStyle === '#ffffff' && this.globalAlpha < 1) ultimo().scia++
-      fill.call(this)
-    } as typeof c.fill
-    c.stroke = function (this: CanvasRenderingContext2D) {
-      if (this.strokeStyle === '#afc1d4') ultimo().rete = JSON.stringify(tracciato)
-      ;(stroke as (this: CanvasRenderingContext2D) => void).call(this)
-    } as typeof c.stroke
-  })
-  await page.goto(`./?seed=${seed}`)
-  await page.clock.pauseAt(60_000)
-  await expect.poll(() => page.evaluate(() => (window as Finestra).fotogrammi.length)).toBeGreaterThan(0)
-}
 
 const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
 const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())

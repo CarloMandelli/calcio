@@ -1,5 +1,6 @@
 import type { Comando, Modalita, Vec3 } from '../comune/tipi'
 import {
+  DEVIAZIONE_AL_BORDO_GRADI,
   DEVIAZIONE_MASSIMA_GRADI,
   EFFETTO_LATERALE,
   EFFETTO_VERTICALE,
@@ -21,6 +22,14 @@ export function puntoValido(u: number, v: number): { u: number; v: number } {
   if (distanza <= IMPATTO_MASSIMO) return { u, v }
   const scala = IMPATTO_MASSIMO / distanza
   return { u: u * scala, v: v * scala }
+}
+
+/** Gradi tra la direzione del centro della porta e quella del tiro, con il segno di `lato`, da -1 a 1. */
+function deviazione(modalita: Modalita, q: number, lato: number): number {
+  const base = DEVIAZIONE_MASSIMA_GRADI * (1 - RIDUZIONE_DEVIAZIONE * q)
+  const alBordo = DEVIAZIONE_AL_BORDO_GRADI[modalita] ?? base
+  const oltreMeta = Math.max(0, 2 * Math.abs(lato) - 1)
+  return base * lato + Math.sign(lato) * (alBordo - base) * oltreMeta
 }
 
 /** Presuppone un comando valido: punto già passato da `puntoValido` e potenza tra 0,1 e 1. */
@@ -45,8 +54,7 @@ export function lancia(
 
   // Azimut positivo verso destra; 0 è la direzione perpendicolare alla porta.
   const versoCentroPorta = Math.atan2(-partenza.x, partenza.z)
-  const azimut =
-    versoCentroPorta - RADIANTI * DEVIAZIONE_MASSIMA_GRADI * (1 - RIDUZIONE_DEVIAZIONE * q) * lato
+  const azimut = versoCentroPorta - RADIANTI * deviazione(modalita, q, lato)
 
   const laterale = opzioni.effetto ? (EFFETTO_LATERALE * c.u * s) / RAGGIO_PALLONE : 0
   const verticale = opzioni.effetto ? (-EFFETTO_VERTICALE * alto * s) / RAGGIO_PALLONE : 0

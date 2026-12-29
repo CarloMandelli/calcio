@@ -21,6 +21,11 @@ export const ELEVAZIONE_AGGIUNTA_GRADI = 25
 export const DEVIAZIONE_MASSIMA_GRADI = 16
 /** Quota di deviazione persa alla potenza massima: più il tiro è forte, meno si allarga. */
 export const RIDUZIONE_DEVIAZIONE = 0.45
+/**
+ * Deviazione di un colpo al bordo laterale, uguale a ogni potenza: oltre metà zona laterale ci si arriva
+ * in linea retta e il tiro può uscire accanto al palo (D18). Dove manca non c'è aggiunta.
+ */
+export const DEVIAZIONE_AL_BORDO_GRADI: Partial<Record<Modalita, number>> = { rigori: 18.5 }
 export const EFFETTO_LATERALE = 0.2
 export const EFFETTO_VERTICALE = 0.12
 

@@ -11,7 +11,7 @@ const PARTENZA = { x: 0, y: 0.11, z: 11 }
 const TIRI = [
   { esito: 'Gol', titolo: 'Gol!', frase: 'Il pallone è in rete.', seed: 7001, u: 0.3, v: -0.3, ms: 900 },
   { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha deviato il pallone.', seed: 7000, u: 0.3, v: -0.3, ms: 900 },
-  { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', seed: 7003, u: 0.6, v: -0.4, ms: 900 },
+  { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', seed: 7003, u: 0.5, v: -0.396, ms: 900 },
   { esito: 'Fuori', titolo: 'Fuori', frase: 'Il pallone non è entrato in porta.', seed: 7000, u: -0.2, v: -0.6, ms: 900 },
 ] as const
 
@@ -116,49 +116,57 @@ for (const { width, height, scena } of FORMATI) {
   })
 }
 
-test('D15 ventiquattro tiri con annulli in mezzo: ogni esito è quello simulato e lo stato iniziale non cambia', async ({ page }) => {
-  test.setTimeout(120_000)
-  const SEED = 90_210
-  await apri(page, SEED)
-  const immagine = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
-  await expect.poll(immagine).not.toBe('data:,')
-  const iniziale = await dati(page)
-  const scenaIniziale = await immagine()
-  const PUNTI = [[0.3, -0.3], [0.6, -0.4], [-0.2, -0.6], [-0.4, 0.2], [0, 0.7]] as const
-  const DURATE = [300, 900, 1200, 1700, 2100, 500, 650]
-  const visti = new Set<string>()
-  for (let indice = 0; indice < 24; indice++) {
-    const [u, v] = PUNTI[indice % PUNTI.length]!
-    const ms = DURATE[indice % DURATE.length]!
-    // Annulli di ogni tipo: troppo breve, dito fuori, gesto interrotto
-    const d = dito(page, undefined, '#tira')
-    const p = await centro(page, '#tira')
-    if (indice % 4 === 1) await tira(page, 80)
-    if (indice % 4 === 2) {
-      await d.appoggia(p)
-      await page.clock.runFor(500)
-      await d.sposta({ x: 5, y: 60 })
-      await d.alza({ x: 5, y: 60 })
+// 24 tiri, sei per test: in CI, in un test solo, arrivavano a 72 s su 120. Seed e comandi di ogni gruppo danno tutti
+// e quattro gli esiti. Che nulla si accumuli in serie più lunghe lo provano i dodici tiri di s7-esito.
+const GRUPPI = [
+  { seed: 90_210, tiri: [[0.3, -0.3, 300], [0.5, -0.385, 900], [-0.2, -0.6, 1200], [-0.4, 0.2, 1700], [0, 0.7, 2100], [0.3, -0.3, 500]] },
+  { seed: 90_225, tiri: [[0.5, -0.45, 650], [-0.2, -0.6, 1700], [-0.4, 0.2, 900], [0, 0.7, 1200], [0.3, -0.3, 1700], [0.5, -0.4, 2100]] },
+  { seed: 90_213, tiri: [[-0.2, -0.6, 500], [-0.4, 0.2, 650], [0, 0.7, 300], [0.3, -0.3, 900], [0.5, -0.325, 1200], [-0.2, -0.6, 300]] },
+  { seed: 90_211, tiri: [[-0.4, 0.2, 2100], [0, 0.7, 500], [0.3, -0.3, 650], [0.33, -0.71, 300], [-0.2, -0.6, 900], [-0.4, 0.2, 1200]] },
+] as const
+
+for (const [gruppo, { seed, tiri }] of GRUPPI.entries()) {
+  test(`D15 sei tiri con annulli in mezzo, seed ${seed}: ogni esito è quello simulato e lo stato iniziale non cambia`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await apri(page, seed)
+    const immagine = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
+    // Finché la scena non è disegnata il canvas ha la misura predefinita, 300 px
+    await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(720)
+    const iniziale = await dati(page)
+    const scenaIniziale = await immagine()
+    const visti = new Set<string>()
+    for (const [indice, [u, v, ms]] of tiri.entries()) {
+      // Annulli di ogni tipo: troppo breve, dito fuori, gesto interrotto. Ogni gruppo li prova tutti.
+      const tipo = (gruppo * tiri.length + indice) % 4
+      const d = dito(page, undefined, '#tira')
+      const p = await centro(page, '#tira')
+      if (tipo === 1) await tira(page, 80)
+      if (tipo === 2) {
+        await d.appoggia(p)
+        await page.clock.runFor(500)
+        await d.sposta({ x: 5, y: 60 })
+        await d.alza({ x: 5, y: 60 })
+      }
+      if (tipo === 3) {
+        await d.appoggia(p)
+        await page.clock.runFor(500)
+        await d.interrompi(p)
+      }
+      expect((await dati(page)).fase).toBe('mira')
+      await scegliPunto(page, u, v)
+      await tira(page, ms)
+      const atteso = simulaTiro(creaScenario('rigori', mescola(seed, indice)), await comandoLetto(page, ms)).esito
+      await finoAllEsito(page)
+      expect((await dati(page)).esito, `tiro ${indice}`).toBe(atteso)
+      visti.add(atteso)
+      await page.locator('#riprova').tap()
+      expect(await dati(page), `dopo il tiro ${indice}`).toEqual(iniziale)
+      expect((await immagine()) === scenaIniziale, `scena dopo il tiro ${indice}`).toBe(true)
+      await page.clock.runFor(400)
     }
-    if (indice % 4 === 3) {
-      await d.appoggia(p)
-      await page.clock.runFor(500)
-      await d.interrompi(p)
-    }
-    expect((await dati(page)).fase).toBe('mira')
-    await scegliPunto(page, u, v)
-    await tira(page, ms)
-    const atteso = simulaTiro(creaScenario('rigori', mescola(SEED, indice)), await comandoLetto(page, ms)).esito
-    await finoAllEsito(page)
-    expect((await dati(page)).esito, `tiro ${indice}`).toBe(atteso)
-    visti.add(atteso)
-    await page.locator('#riprova').tap()
-    expect(await dati(page), `dopo il tiro ${indice}`).toEqual(iniziale)
-    expect((await immagine()) === scenaIniziale, `scena dopo il tiro ${indice}`).toBe(true)
-    await page.clock.runFor(400)
-  }
-  expect([...visti].sort()).toEqual(['Fuori', 'Gol', 'Palo', 'Parata'])
-})
+    expect([...visti].sort()).toEqual(['Fuori', 'Gol', 'Palo', 'Parata'])
+  })
+}
 
 test.describe('fuori inquadratura a 320 × 568', () => {
   test.use({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } })
