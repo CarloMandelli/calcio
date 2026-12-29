@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #12 (sviluppo, ramo card/12)
+Card corrente: #12 (PR #43 con CI verde; domanda al product-owner su S4.10, architetto al lavoro sui dubbi per #13 e #14)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #12, #13, #14, #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
