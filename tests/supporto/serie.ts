@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { dito } from './gesti'
 
 /** Quanto resta l'esito prima che la serie prosegua, in ms (S7.6). */
@@ -48,12 +48,34 @@ export async function prossimoTiro(page: Page) {
   expect(await fase(page)).toBe('mira')
 }
 
+/** Durata dei fotogrammi radi, in ms. */
+export const FOTOGRAMMA_RADO = 50
+
+/**
+ * Dà un fotogramma ogni 50 ms invece di 16, finché non si chiama la funzione restituita. WebKit in CI disegna senza
+ * scheda grafica: una serie intera a 60 fotogrammi al secondo vi dura 30 s. L'esito non dipende dal ritmo (S4.8) e i
+ * tempi a 60 al secondo li provano s7-esito e s7-fine-tiro.
+ */
+export async function fotogrammiRadi(page: Page) {
+  type Finestra = typeof window & { ripristina: () => void }
+  await page.evaluate((ms) => {
+    const { requestAnimationFrame, cancelAnimationFrame } = window
+    window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), ms)
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id)
+    ;(window as Finestra).ripristina = () => Object.assign(window, { requestAnimationFrame, cancelAnimationFrame })
+  }, FOTOGRAMMA_RADO)
+  return () => page.evaluate(() => (window as Finestra).ripristina())
+}
+
 /** Da un tiro pronto all'esito dell'ultimo della serie. */
 export async function finoAllUltimoEsito(page: Page, ms = 360) {
+  // Cinque tiri che non si possono dividere: la fine arriva solo dopo l'ultimo
+  test.setTimeout(60_000)
+  const ripristina = await fotogrammiRadi(page)
   for (;;) {
     await calcia(page, ms)
     await finoAllEsito(page, 20)
-    if ((await page.locator('#gioco').getAttribute('data-tiro')) === '5') return
+    if ((await page.locator('#gioco').getAttribute('data-tiro')) === '5') return ripristina()
     await dopoLEsito(page)
   }
 }

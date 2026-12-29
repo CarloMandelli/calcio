@@ -5,7 +5,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { dito } from '../supporto/gesti'
-import { ATTESA, calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, prossimoTiro, traRigiocaE } from '../supporto/serie'
+import { ATTESA, calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, FOTOGRAMMA_RADO, fotogrammiRadi, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 /** Con questo seed ognuno dei primi sei tiri, dal centro, può essere gol oppure no: dipende dalla potenza. */
 const SEED = 2959
@@ -81,7 +81,10 @@ for (const { width, height } of FORMATI) {
 
     for (const { gol: totale, esiti } of SERIE) {
       test(`S7.4 S7.5 S7.6 S7.7 S9.4 una serie da ${totale} gol, dal primo tiro a "Rigioca"`, async ({ page }) => {
+        // La serie non si può dividere: fotogrammi radi e il doppio del limite predefinito
+        test.setTimeout(60_000)
         await apri(page)
+        await fotogrammiRadi(page)
         const scenaIniziale = await immagine(page)
         let gol = 0
         for (const [indice, voluto] of esiti.entries()) {
@@ -105,10 +108,10 @@ for (const { width, height } of FORMATI) {
           await controllaBarra(page, 'esito', tiro, gol)
           await expect(page.getByText('Riprova')).toHaveCount(0)
 
-          // finoAllEsito arriva 0-20 ms dopo la comparsa, i fotogrammi hanno 16 ms
+          // finoAllEsito arriva 0-20 ms dopo la comparsa; il tiro nuovo al primo fotogramma utile
           await page.clock.runFor(ATTESA - 20)
           expect((await dati(page)).fase).toBe('esito')
-          await page.clock.runFor(40)
+          await page.clock.runFor(20 + FOTOGRAMMA_RADO)
           expect((await dati(page)).fase).toBe(tiro < 5 ? 'mira' : 'fine')
           await expect(page.locator('#esito')).toBeEmpty()
           expect(await dati(page)).toMatchObject({ esito: '', uscita: '', potenza: '0', u: '0', v: '0' })
@@ -268,7 +271,8 @@ test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ pag
   await finoAllUltimoEsito(page)
   await dopoLEsito(page)
   const finita = await conti()
-  expect(finita.fotogrammi).toBeGreaterThan(100)
+  // I fotogrammi radi passano da setTimeout
+  expect(finita.fotogrammi! + finita.timer!).toBeGreaterThan(100)
   expect(finita.dissolvenze, 'una per ogni tiro preparato dopo un esito').toBe(4)
   const fine = await dati(page)
   await page.clock.runFor(10_000)
