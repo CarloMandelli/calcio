@@ -18,6 +18,22 @@ describe('S3.5 velocità iniziale nei rigori', () => {
   })
 })
 
+describe('S3.5 velocità iniziale nelle punizioni', () => {
+  it.each([
+    { potenza: 0.1, attesa: 15 },
+    { potenza: 0.325, attesa: 19.25 },
+    { potenza: 0.55, attesa: 23.5 },
+    { potenza: 0.775, attesa: 27.75 },
+    { potenza: 1, attesa: 32 },
+  ])('potenza $potenza: $attesa m/s, qualunque siano punto e partenza', ({ potenza, attesa }) => {
+    for (const x of [-9, 0, 9])
+      for (const [u, v] of [[0, 0], [0.8, 0], [-0.4, 0.5], [0.3, -0.7]] as const) {
+        const { velocita } = lancia('punizioni', { x, y: 0.11, z: 22 }, { u, v, potenza })
+        expect(Math.hypot(velocita.x, velocita.y, velocita.z)).toBeCloseTo(attesa, 9)
+      }
+  })
+})
+
 describe('S3.1 curva di potenza', () => {
   it.each([
     [0, 0],

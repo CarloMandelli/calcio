@@ -1,4 +1,4 @@
-import type { Modalita, Vec3 } from '../comune/tipi'
+import type { ModalitaGiocabile, Vec3 } from '../comune/tipi'
 import { interpola, modulo, sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
 import { figuraPortiere, type Parte } from './figura-portiere'
@@ -41,7 +41,7 @@ export const COLORI = {
 type Portiere = NonNullable<Istantanea['portiere']>
 
 export type Vista = {
-  modalita: Modalita
+  modalita: ModalitaGiocabile
   partenza: Vec3
   istantanea: Istantanea
   scia: readonly PuntoScia[]

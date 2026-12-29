@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { Comando } from '../../../src/comune/tipi'
-import { creaScenario, type Scenario } from '../../../src/simulazione/scenario'
+import { creaScenario } from '../../../src/simulazione/scenario'
 import { simulaTiro } from '../../../src/simulazione/tiro'
 import { contaGol, miglioreConAbbandono, migliorePerEsteso, tiriIn } from '../../supporto/difficolta'
 import { comandiGriglia } from '../../supporto/griglia'
@@ -9,8 +9,8 @@ import { comandiGriglia } from '../../supporto/griglia'
 const SEED = Array.from({ length: 20 }, (_, i) => i)
 const TIRI = comandiGriglia().filter((_, i) => i % 31 === 0)
 
-/** Una partenza di S8.2, con le regole dei rigori finché le punizioni non esistono. */
-const scenarioDi = (seed: number): Scenario => ({ ...creaScenario('rigori', seed), partenza: { x: -9, y: 0.11, z: 22 } })
+/** Una partenza di S8.2, con le regole dei rigori finché le punizioni non hanno il portiere (#14). */
+const scenarioDi = (seed: number) => creaScenario('rigori', seed, { x: -9, y: 0.11, z: 22 })
 
 it('da una partenza fissa diversa dal dischetto la misura coincide con i tiri simulati uno per uno', () => {
   const golDiretti = (c: Comando) => SEED.filter((seed) => simulaTiro(scenarioDi(seed), c).esito === 'Gol').length

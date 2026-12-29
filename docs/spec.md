@@ -44,7 +44,7 @@ Come giocatore voglio una traiettoria credibile, per imparare a controllare il t
 7. **[P]** Il pallone rimbalza su terreno, pali e traversa e dopo ogni rimbalzo la sua energia non aumenta. (U)
 8. **[P]** Stesso seed e stessi comandi danno lo stesso esito; aggiornando il disegno a 30 o 60 fotogrammi al secondo, il punto di arrivo cambia al massimo di 1 cm. (U)
 9. Il tiro in sé non ha errore casuale: il seed influenza solo posizione di partenza, barriera e portiere (D07). (U)
-10. A parità di potenza, più il punto è laterale più il tiro si allarga: senza avversari, su 9 punti equidistanti dal centro al bordo valido, a metà altezza, la distanza tra il punto di arrivo e quello del tiro centrale non decresce mai (D18). (U)
+10. A parità di potenza, più il punto è laterale più il tiro si allarga: senza avversari, su 9 punti equidistanti dal centro al bordo valido, a metà altezza, la distanza tra il punto di arrivo e quello del tiro centrale non decresce mai. Qui il punto di arrivo è quello in cui il pallone raggiungerebbe la linea di porta senza ostacoli, pali e traversa compresi; i rimbalzi sul terreno contano (D18, D23). (U)
 
 ### S5. Rigori
 Come tiratore voglio sfidare il portiere dal dischetto.

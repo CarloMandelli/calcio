@@ -1,13 +1,13 @@
 import { mescola } from '../comune/casuale'
-import type { Comando, Esito, Modalita, Uscita } from '../comune/tipi'
-import { creaScenario, type Scenario } from '../simulazione/scenario'
+import type { Comando, Esito, ModalitaGiocabile, Uscita } from '../comune/tipi'
+import { creaScenario, type ScenarioRigore } from '../simulazione/scenario'
 import { siAnnulla } from './potenza'
 
 export type Fase = 'mira' | 'carica' | 'volo' | 'esito'
 
 export type StatoGioco = {
   fase: Fase
-  modalita: Modalita
+  modalita: ModalitaGiocabile
   seedSerie: number
   /** Quanti tiri sono stati preparati prima di questo: con il seed della serie dà il seed del tiro. */
   indice: number
@@ -19,7 +19,7 @@ export type StatoGioco = {
   uscita: Uscita | null
   comando: Comando
   /** Il tiro preparato. */
-  scenario: Scenario
+  scenario: ScenarioRigore
 }
 
 export type EventoGioco =

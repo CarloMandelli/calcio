@@ -7,6 +7,14 @@ export const ALTEZZA_PORTA = 2.44
 export const DISTANZA_RIGORE = 11
 export const PARTENZA_RIGORE: Readonly<Vec3> = { x: 0, y: RAGGIO_PALLONE, z: DISTANZA_RIGORE }
 
+// Partenza delle punizioni (S6.2): distanza dalla linea di porta e, in ogni zona, `x` rispetto al centro della porta
+export const DISTANZA_PUNIZIONE = { minima: 18, massima: 25 }
+export const ZONE_PUNIZIONE = [
+  { minima: -12, massima: -6 },
+  { minima: -3, massima: 3 },
+  { minima: 6, massima: 12 },
+] as const
+
 // Comando
 export const IMPATTO_MASSIMO = 0.8
 export const POTENZA_MINIMA = 0.1
@@ -15,6 +23,7 @@ export const POTENZA_MINIMA = 0.1
 /** Velocità iniziale in m/s alla potenza minima e a quella massima. */
 export const VELOCITA_LANCIO: Record<Modalita, { minima: number; massima: number }> = {
   rigori: { minima: 12, massima: 30 },
+  punizioni: { minima: 15, massima: 32 },
 }
 export const ELEVAZIONE_CENTRALE_GRADI = 5
 export const ELEVAZIONE_AGGIUNTA_GRADI = 25
@@ -52,7 +61,7 @@ export const DECELERAZIONE_ROTOLAMENTO = 0.6
 export const VELOCITA_APPOGGIO = 0.05
 /**
  * Distanza del pallone dalla linea di porta, in m, oltre la quale non può toccare portiere, pali o traversa:
- * il contatto avviene al massimo a 0,41 m e un passo a 30 m/s è lungo 0,125 m.
+ * il contatto avviene al massimo a 0,41 m e un passo a 32 m/s è lungo 0,133 m.
  */
 export const DISTANZA_CONTATTI_PORTA = 0.6
 
