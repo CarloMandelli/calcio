@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest'
+import type { Comando, Vec3 } from '../../src/comune/tipi'
+import { puntoValido } from '../../src/fisica/lancio'
+import { creaScenario } from '../../src/simulazione/scenario'
+import { creaTiro, creaTiroDaPallone, type Tiro } from '../../src/simulazione/tiro'
+
+type Caso = Comando & { seed: number }
+
+/** Senza la regola di appoggio il pallone restava immobile sulla traversa fino a 5 s. */
+const CASO_NOTO: Caso = { seed: 64, u: 0.11938560817940023, v: -0.6195986403421782, potenza: 0.3239363290480973 }
+const BLOCCATI: Caso[] = [
+  CASO_NOTO,
+  { seed: 68, u: -0.2355516789180933, v: -0.3924534723593171, potenza: 0.6788156618731169 },
+  { seed: 98, u: 0.037227035284613796, v: -0.5431101117949514, potenza: 0.4027716173803302 },
+]
+
+/** Generatore a seed fisso, solo per scegliere i casi di prova. */
+function casuale(seed: number) {
+  let a = seed
+  return (min: number, max: number) => {
+    a = (a * 48271) % 2147483647
+    return min + ((max - min) * a) / 2147483647
+  }
+}
+
+/** Colpi bassi e quasi centrali; restano solo quelli che toccano la porta sopra i 2,3 m. */
+function mirati(): Caso[] {
+  const tra = casuale(5)
+  const casi: Caso[] = []
+  for (let seed = 0; casi.length < 300; seed++) {
+    const c = { ...puntoValido(tra(-0.5, 0.5), tra(-0.8, -0.3)), potenza: tra(0.1, 1), seed }
+    const tiro = lancia(c)
+    let istantanea = tiro.istantanea()
+    while (istantanea.esito === null && istantanea.ultimoContatto !== 'palo') {
+      tiro.passo()
+      istantanea = tiro.istantanea()
+    }
+    if (istantanea.ultimoContatto === 'palo' && istantanea.pallone.posizione.y > 2.3) casi.push(c)
+  }
+  return casi
+}
+
+const lancia = ({ seed, ...comando }: Caso) => creaTiro(creaScenario('rigori', seed), comando)
+
+// Misure scritte qui e non importate: asse dei pali a 3,72 m, asse della traversa a 2,50 m, contatto a 0,17 m.
+function distanzaDallaPorta({ x, y, z }: Vec3): number {
+  const palo = Math.hypot(Math.abs(x) - 3.72, Math.max(0, y - 2.5), z)
+  const traversa = Math.hypot(Math.max(0, Math.abs(x) - 3.72), y - 2.5, z)
+  return Math.min(palo, traversa)
+}
+
+/** Porta a termine il tiro e misura ciò che accade passo per passo. */
+function osserva(tiro: Tiro) {
+  let prima = tiro.istantanea()
+  let fermi = 0
+  const visto = { immobile: 0, aumento: -Infinity, contatti: 0, minima: Infinity }
+  while (prima.esito === null) {
+    tiro.passo()
+    const dopo = tiro.istantanea()
+    const [a, b] = [prima.pallone, dopo.pallone]
+    // Lo spostamento, non la velocità: nel difetto la velocità restava 1,85 m/s.
+    const spostamento = Math.hypot(b.posizione.x - a.posizione.x, b.posizione.y - a.posizione.y, b.posizione.z - a.posizione.z)
+    fermi = spostamento < 1e-6 && b.posizione.y > 0.11 + 1e-4 ? fermi + 1 : 0
+    visto.immobile = Math.max(visto.immobile, fermi)
+    const distanza = distanzaDallaPorta(b.posizione)
+    visto.minima = Math.min(visto.minima, distanza)
+    if (distanza < 0.17 + 1e-6) {
+      const [ea, eb] = [a, b].map(({ posizione, velocita: v }) => (v.x ** 2 + v.y ** 2 + v.z ** 2) / 2 + 9.81 * posizione.y)
+      visto.aumento = Math.max(visto.aumento, eb! - ea!)
+      visto.contatti++
+    }
+    prima = dopo
+  }
+  return { ...visto, fine: prima }
+}
+
+describe('Appoggio su pali e traversa', () => {
+  it('S7.3 caso noto: scivola giù dalla traversa e finisce "Palo" prima di 5 s', () => {
+    const { immobile, fine } = osserva(lancia(CASO_NOTO))
+    expect(fine).toMatchObject({ esito: 'Palo', ultimoContatto: 'palo' })
+    expect(fine.tempo).toBeCloseTo(4.15, 1)
+    expect(immobile).toBeLessThanOrEqual(5)
+  })
+
+  it('S7.3 e S4.7 tiri mirati alla traversa: nessun pallone immobile in aria, nessuna energia in più', () => {
+    for (const c of [...BLOCCATI, ...mirati()]) {
+      const { immobile, aumento, contatti, minima } = osserva(lancia(c))
+      const caso = JSON.stringify(c)
+      expect(contatti, caso).toBeGreaterThan(0)
+      expect(immobile, caso).toBeLessThanOrEqual(5)
+      expect(aumento, caso).toBeLessThanOrEqual(1e-9)
+      expect(minima, caso).toBeGreaterThan(0.17 - 1e-6)
+    }
+  })
+
+  it('S7.3 e S4.7 palloni lenti lasciati cadere sulla traversa e sugli incroci', () => {
+    const tra = casuale(9)
+    let contatti = 0
+    for (let i = 0; i < 1000; i++) {
+      const posizione = { x: tra(-3.95, 3.95), y: tra(2.68, 2.8), z: tra(-0.1, 0.17) }
+      const velocita = { x: tra(-2, 2), y: tra(-1, 1), z: tra(-1, 1) }
+      const effetto = { x: tra(-40, 40), y: tra(-40, 40), z: tra(-40, 40) }
+      const visto = osserva(creaTiroDaPallone({ posizione, velocita, effetto }))
+      const caso = JSON.stringify({ posizione, velocita, effetto })
+      contatti += visto.contatti
+      expect(visto.immobile, caso).toBeLessThanOrEqual(5)
+      expect(visto.aumento, caso).toBeLessThanOrEqual(1e-9)
+      expect(visto.minima, caso).toBeGreaterThan(0.17 - 1e-6)
+    }
+    expect(contatti).toBeGreaterThan(1000)
+  })
+})

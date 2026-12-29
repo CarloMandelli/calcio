@@ -43,6 +43,13 @@ export const EFFETTO_DOPO_RIMBALZO = 0.7
 /** Sotto questa velocità verticale, in m/s, il pallone non rimbalza più sul terreno: rotola. */
 export const VELOCITA_ROTOLAMENTO = 0.3
 export const DECELERAZIONE_ROTOLAMENTO = 0.6
+/** Sotto questa velocità verso il palo, in m/s, il pallone non rimbalza più su pali e traversa: scivola. */
+export const VELOCITA_APPOGGIO = 0.05
+/**
+ * Distanza del pallone dalla linea di porta, in m, oltre la quale non può toccare portiere, pali o traversa:
+ * il contatto avviene al massimo a 0,41 m e un passo a 30 m/s è lungo 0,125 m.
+ */
+export const DISTANZA_CONTATTI_PORTA = 0.6
 
 // Passo e fine del tiro
 export const DT = 1 / 240
