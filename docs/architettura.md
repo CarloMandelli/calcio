@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5, non ancora nel codice.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Di queste, l'appoggio su pali e traversa e il limite di 0,6 m sono nel codice dalla #34; le altre non ancora.
 
 ## 1. Stack
 
@@ -74,6 +74,7 @@ avanza(p: Pallone, dt: number, opzioni?: { aria: boolean }): void
 creaScenario(modalita: Modalita, seed: number, partenza?: Vec3): Scenario  // partenza fissa per S8.2
 creaTiro(s: Scenario, c: Comando, opzioni?: { portiere: boolean }): Tiro
 tiro.passo(): void                 // avanza di DT
+tiro.finito(): boolean             // senza costruire l'istantanea
 tiro.istantanea(): Istantanea      // tempo, pallone, portiere, giocatori della barriera, esito | null, uscita | null
 simulaTiro(s: Scenario, c: Comando, opzioni?): { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: string | null; uscita: Uscita | null }
 
@@ -138,7 +139,8 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 
 - Attrito: la velocità tangente cala di `μ · (1 + e) · |vn|`, senza invertirsi.
 - Terreno: il pallone torna ad altezza 0,11 m e rimbalza. Con velocità normale sotto 0,3 m/s rotola e rallenta di 0,6 m/s².
-- **Appoggio su pali e traversa.** Se il pallone tocca con velocità normale verso il palo sotto 0,05 m/s, o se ne sta già allontanando, non rimbalza e il passo **non** si perde: scivola. Si tiene la posizione di fine passo, spinta lungo la normale solo se è dentro il palo, e si toglie la velocità normale entrante. Se la spinta alza il pallone, si riduce la velocità di quanto serve a non aumentare l'energia. La regola non vale se nello stesso passo il pallone è a terra. Motivo: vedi §10, "Pallone bloccato sulla traversa".
+- **Appoggio su pali e traversa.** Se il pallone tocca con velocità normale verso il palo sotto 0,05 m/s (`VELOCITA_APPOGGIO`), o se ne sta già allontanando, non rimbalza e il passo **non** si perde: scivola. Si tiene la posizione di fine passo, spinta lungo la normale solo se è dentro il palo, e si toglie la velocità normale entrante. Se la spinta alza il pallone, si riduce la velocità di quanto serve a non aumentare l'energia. La regola non vale se a fine passo il pallone è a terra. Motivo: vedi §10, "Pallone bloccato sulla traversa".
+- **Incrocio tra palo e traversa.** Se scivolando sul primo elemento toccato il pallone finirebbe dentro un altro (tolleranza 10⁻⁹ m), scivola su quello più vicino alla posizione di fine passo. Vale solo se anche contro questo la velocità normale è sotto 0,05 m/s e se la nuova posizione è libera; altrimenti il pallone torna al punto del primo tocco e vale il rimbalzo normale.
 - Pali, traversa e portiere: negli altri casi si cerca il primo tocco lungo il tratto percorso nel passo. Il pallone torna in quel punto e lì si calcola il rimbalzo; il resto del passo si perde. A 30 m/s un passo è lungo 12,5 cm: controllare solo la posizione finale farebbe sfuggire i tocchi di striscio.
 - Portiere e palo toccati nello stesso passo: vale solo il contatto che avviene prima lungo il percorso.
 - Portiere che, muovendosi, finisce sul pallone: lo sposta solo lungo z, dal lato della linea in cui si trova il centro del pallone. Portiere e pali stanno nel piano della porta, quindi così il pallone non entra in un palo o nel terreno e non guadagna quota. Se il pallone si sta già allontanando, velocità ed effetto non cambiano, ma il tocco conta per l'esito; se però nello stesso passo tocca anche un palo, vale il palo.
@@ -151,7 +153,8 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 - Il pallone è fermo se a fine passo la sua velocità è sotto 0,3 m/s e in quel passo è a terra o ha toccato portiere, barriera, palo o traversa. Un pallone che si appoggia sul portiere è quindi trattenuto: `Parata`, subito. In aria e senza contatti la soglia non vale: un pallone quasi fermo può ancora cadere in porta. Il controllo del gol viene prima.
 - Se non è gol, l'esito è l'ultimo contatto con portiere, palo o barriera; altrimenti `Fuori`.
 - **Lato di uscita (S7.8).** `uscita` si decide insieme all'esito, in `simulazione`, dal punto di arrivo. Vale `null` se l'esito non è `Fuori`. Se il pallone non ha superato `z = −0,11`: `non-arrivato`. Altrimenti `sinistra` con `x ≤ −3,66`, `destra` con `x ≥ 3,66`, `sopra` negli altri casi: il lato vince quindi sull'altezza. `gioco` conserva il dato nello stato e `rendering/esito.ts` sceglie la frase; il testo è del designer. Nessun altro modulo ricalcola il lato.
-- Il contatto con il portiere si calcola solo quando il pallone è a meno di 0,6 m dalla linea: più lontano non può esserci. Nelle prove **[P27]** i risultati sono identici e la misura di S8 dura meno della metà.
+- I contatti con portiere, pali e traversa si calcolano solo se a fine passo il pallone è a meno di 0,6 m dalla linea, da entrambi i lati (`DISTANZA_CONTATTI_PORTA`). Più lontano non possono esserci: il contatto avviene al massimo a 0,41 m e un passo a 30 m/s è lungo 0,125 m. Sulla griglia i risultati sono identici con e senza limite (`limite-contatti.test.ts`). Il limite **non** vale per la barriera, che sta a 9,15 m dal pallone: il suo contatto va calcolato fuori da questa condizione.
+- `simulaTiro` avanza finché `finito()` non diventa vero e costruisce l'istantanea una volta sola, alla fine: farlo a ogni passo ricalcolerebbe il portiere anche lontano dalla porta.
 
 ## 5. Avversari
 
@@ -214,13 +217,17 @@ Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per 
 
 **S8.4** usa lo stesso metodo su 1000 combinazioni estratte con seed 99: punto uniforme nel cerchio valido (`0,8 · √r` e angolo casuale), potenza uniforme 10-100%. Sta in `npm test`, nel file `unit/difficolta/rigori-fuori-griglia.test.ts`, separato da S8.1 per girare in parallelo. Non va spostato in un comando a parte: ogni ritocco al tiro o al portiere deve farlo scattare.
 
-| Misura **[P27]**, locale, un processo | Simulazioni | Codice attuale | Con il limite di 0,6 m del §4 |
-|---|---|---|---|
-| S8.1 | 72.000 + 1000 | 11 s | 4,5 s |
-| S8.4 | 99.000 + 1000 | 15 s | 6 s |
-| Tutta la suite unit attuale, 10 core | | 29 s | 12 s |
+Tempi in locale. "Misurato" viene dalla PR #40; S8.4 non è ancora nel codice.
 
-In CI la suite unit dura 97 s, circa 3,5 volte il tempo locale: S8.4 costa quindi circa 20 s con il limite di 0,6 m e 50 s senza **[S]**. Ogni scenario di punizioni costa almeno quanto S8.1, più la barriera **[S]**. Il limite va perciò introdotto prima di S8.4 e della card #14.
+| Misura | Simulazioni | Prima della #34 | Dopo la #34 | Fonte |
+|---|---|---|---|---|
+| S8.1 | 72.000 + 1000 | 10,4 s | 4,3 s | misurato |
+| S8.4 | 99.000 + 1000 | 15 s | 6 s | P27 |
+| `npm test` completo | | 33,0 s | 13,4 s | misurato |
+
+Con il limite di 0,6 m sul solo portiere S8.1 scendeva a 9,0 s: il resto viene dal limite su pali e traversa e dall'istantanea costruita solo alla fine (§4).
+
+In CI Vitest dura ora 31-61 s secondo la macchina, contro gli 81 s dell'ultima corsa prima della #34. S8.4 dovrebbe aggiungere 15-30 s **[S]**. Ogni scenario di punizioni costa almeno quanto S8.1, più la barriera **[S]**.
 
 ### E2E (Playwright)
 - Progetti: `chromium` (da `Pixel 7`) e `webkit` (da `iPhone 13`), entrambi a 360 × 640. S9.4 si ripete a 390 × 844.
@@ -248,16 +255,29 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 - Vitest include solo `tests/unit/**/*.test.ts`, Playwright solo `tests/e2e`.
 
 ### CI
-**[V]** Il 2026-12-27 il job è durato circa 13 minuti: `npm test` 98 s, installazione dei browser 78 s (41 per Firefox, mai usato), 400 E2E in 10,1 minuti con 2 worker, build meno di 1 s. In locale gli stessi E2E occupano 306 s di lavoro, 185 Chromium e 121 WebKit: il tempo si divide, non dipende da pochi test lenti.
+Il workflow è `.github/workflows/deploy.yml`: job in parallelo dalla #33, cinque job E2E dalla #34. Prima della #33 un job unico durava circa 13 minuti.
 
-Workflow da realizzare, senza togliere né spostare alcun test:
 1. Job `unit`: `npm ci`, `npm test`, `npm run build` e, su `main`, caricamento di `dist` per Pages.
-2. Job `e2e`, matrice di quattro: `{chromium, webkit} × {1/2, 2/2}`. Ognuno esegue `npx playwright install --with-deps <browser>` e `npm run test:e2e -- --project=<browser> --shard=<n>/2`. `fail-fast: false`, così un errore non nasconde gli altri.
+2. Cinque job `e2e`: Chromium in 2 parti, WebKit in 3. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno installa solo il proprio browser ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
 3. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
-4. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: oggi ogni aggiornamento di `docs/state.md` su `main` rifà tutto e ripubblica. Nessun test legge quei file.
+4. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file.
 5. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
 
-Durata attesa **[S]**: circa 4-5 minuti, il tempo della metà Chromium più lenta. I job in più non costano: il repository è pubblico. Se non basta, si aumentano le parti della matrice. Restano validi `npm test` e `npm run test:e2e` completi in locale.
+**[V]** Il 2026-12-29, in tre esecuzioni dello stesso commit, il job più lento è durato da 2 min 48 s a 3 min 33 s. Se non basta, si aumentano le parti della matrice. I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
+
+### Durata degli E2E lunghi
+**[V]** Misure in CI su WebKit, 2026-12-29:
+- **Worker.** Playwright ne usa due per job. La durata di un singolo test quasi raddoppia rispetto a un worker solo: 24 tiri a 60 fotogrammi al secondo passano da 49 a 90 s.
+- **Macchina assegnata.** Lo stesso test, non modificato, è durato da 41,6 a 72 s; un altro da 14,2 a 30,4 s.
+- **Effetto.** I 24 tiri in un test solo hanno superato tre volte il limite di 120 s. Divisi in quattro test da sei durano 16-32 s ciascuno.
+
+Regola per le prossime card:
+1. Una serie di tiri si divide in test indipendenti, al massimo sei tiri ciascuno, con seed e comandi propri. I controlli sull'insieme, come "almeno tre esiti diversi", devono valere in ogni gruppo.
+2. In CI un test non supera un terzo del proprio limite di tempo. La durata si legge nel log, dove il reporter `list` la mostra per ogni test: quella in locale non basta.
+3. Se la serie non si può dividere, perché ogni tiro parte da ciò che lascia il precedente, il limite è circa il doppio, o più, della durata peggiore vista in CI e un commento spiega il motivo.
+4. Se un test supera il limite, prima si divide; alzare il limite è l'ultima scelta. Seed, comandi e tolleranze non si riducono per farlo passare.
+
+Il margine più stretto rimasto è "ventiquattro tiri con annulli in mezzo" (`s7-esito-limiti.spec.ts`): 72 s su 120. Va sistemato alla prima card che lo tocca.
 
 ## 10. Verifica delle soglie
 
@@ -294,7 +314,16 @@ S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
 **Punizioni e S6.9 [P27].** La formula del §4 senza aggiunta basta: da ogni partenza oltre 160 combinazioni escono da ciascun lato, e S4.10 vale. Le card #12-#14 non cambiano progetto. Provata con i 18,5° dei rigori, S8.2 resta uguale ma i tiri larghi finiscono fino a 13,4 m oltre il palo invece di 8,5. Le percentuali di S8.2 vengono da una barriera scritta per la prova e differiscono dalla stima precedente (63,8, 52,9 e 62,1%): la #14 le rimisura sul codice.
 
-**Pallone bloccato sulla traversa.** Su un comando noto (`docs/state.md`: seed 64) il pallone resta immobile sulla traversa da 1,48 s a 5 s, poi "Palo". La versione precedente di questo documento lo escludeva perché controllava la velocità: qui la velocità resta 1,85 m/s, ma la **posizione** non cambia. A ogni passo il pallone, appoggiato e in lieve allontanamento, risulta toccare all'inizio del passo; `urtaPorta` lo riporta lì con la velocità di partenza e il passo si ripete identico. Con la regola "Appoggio" del §4 **[P27]**, su 60.000 tiri mirati alla traversa i casi passano da 24 a 0, senza aumenti di energia e con gli stessi totali per esito; il caso noto scivola giù e finisce "Palo" a 4,15 s. Il test deve controllare lo spostamento: nessun pallone in aria può spostarsi meno di 10⁻⁶ m per più di 5 passi di seguito.
+**Pallone bloccato sulla traversa: risolto nella #34.** Prima, su un comando noto (seed 64, in `s7-traversa.test.ts`), il pallone restava immobile sulla traversa da 1,48 s a 5 s, poi "Palo". La velocità restava 1,85 m/s, ma la **posizione** non cambiava: `urtaPorta` riportava il pallone al punto del tocco, all'inizio del passo, e il passo si ripeteva identico. Con le regole "Appoggio" e "Incrocio" del §4 il caso noto scivola giù e finisce "Palo" a 4,15 s.
+
+| Prova (PR #40 e card #34) | Palloni | Bloccati prima | Bloccati dopo |
+|---|---|---|---|
+| Messi a mano sull'incrocio | 723.575 | 80 | 0 |
+| Tiri veri verso la parte alta della porta, con la sola regola "Appoggio" | 5.802.590 | 38 su 1.203.780 | 0 |
+
+- L'energia non aumenta in nessuna di queste prove sull'incrocio.
+- Sulla griglia di S8, seed 0-29, esito, tempo, arrivo e ultimo contatto sono identici a prima. Fuori griglia cambiano 25 tiri su 2.400.000, uno da "Palo" a "Parata": il pallone, liberato, arriva al portiere.
+- `s7-traversa.test.ts` controlla lo spostamento, non la velocità: nessun pallone in aria può spostarsi meno di 10⁻⁶ m per più di 5 passi di seguito.
 
 Altre prove **[V]**, fatte prima delle regole nuove:
 - Velocità del pallone, codice: su 231.000 rigori della griglia (300 seed) e 320.000 fuori griglia, il pallone non resta mai in aria sotto 0,3 m/s per più di 0,08 s. Lo stesso vale per 320.000 tiri dalle partenze delle punizioni, con il portiere spostato di 0,3-1,0 m e senza barriera; velocità di tiro e lettura erano quelle dei rigori.
