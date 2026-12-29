@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #15 (sviluppo, ramo card/15)
+Card corrente: #15 (PR #46, in prova dal tester; product-owner, designer e architetto allineano i documenti alla serie)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
