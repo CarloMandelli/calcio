@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #13 (pianificatore aggiorna #13, #14 e #16 secondo architettura, poi sviluppo sul ramo card/13)
+Card corrente: #13 (sviluppo, ramo card/13)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #13, #14, #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
