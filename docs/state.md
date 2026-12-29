@@ -1,13 +1,13 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #35 (PR #41, in prova dal tester)
+Card corrente: #36 (sviluppo, ramo card/36)
 Tentativi: 0
 Blocchi: nessuno
-Ordine: #35, #36, poi prova dell'utente (non blocca), #12, #13, #14, #15, #37, #16, #17
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40)
+Ordine: #36, poi prova dell'utente (non blocca), #12, #13, #14, #15, #37, #16, #17
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
-- S8 per i rigori è rispettato (S8.1 69,5%, S8.3 33,2%); S8.2 si misura nella #14, soglie da non allargare.
+- S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.
 - Titolo "Punizioni e rigori" confermato dall'utente; fine serie 2 s dopo il quinto esito.
 - La #17 si chiude solo dopo la suite E2E sul sito pubblicato; S9.6 su telefono reale spetta all'utente.
 - Da valutare con l'utente quando le punizioni saranno giocabili: il tiro migliore è rasoterra accanto alla barriera, non sopra; leggibilità di porta e portiere da lontano.
@@ -16,7 +16,7 @@ Note:
 - Da guardare a schermo: linea di porta sottile (circa 0,5 px nel rigore, 0,35 px nelle punizioni a 22 m); se poco leggibile il designer fissa uno spessore minimo.
 - Focus da tastiera (design §9): card #37, dopo la serie.
 - Prova dell'utente sul telefono (iPhone, Safari), 2026-12-27: gesti corretti, invito orizzontale leggibile, mira dal solo punto sul pallone confermata, difficoltà giusta, barra per ora bene così, secondo dito che non risponde accettato. Da cambiare: nei rigori si deve poter sbagliare anche di lato (oggi mai, su 120.000 tiri a caso).
-- CI in parallelo: circa 4 minuti; il deploy parte solo a sei job verdi (unit e cinque E2E). E2E lunghi: al massimo sei tiri per test (architettura §9). "Ventiquattro tiri con annulli" (s7-esito-limiti) arriva a 72 s su 120: da sistemare alla prima card che lo tocca.
+- CI in parallelo: circa 4 minuti; il deploy parte solo a sei job verdi (unit e cinque E2E). E2E lunghi: al massimo sei tiri per test (architettura §9).
 - Dopo il deploy della #36 l'utente riprova il gioco: uscita di lato e scatto del portiere, ora più rapido, mai guardato a schermo.
 - Id nel Project delle card nuove: #33 PVTI_lAHOAPLM184BxONHzhVdHp8, #34 PVTI_lAHOAPLM184BxONHzhVdHsk, #35 PVTI_lAHOAPLM184BxONHzhVdHvw, #36 PVTI_lAHOAPLM184BxONHzhVdHzs, #37 PVTI_lAHOAPLM184BxONHzhVdH3o.
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
