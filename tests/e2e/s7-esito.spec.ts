@@ -77,9 +77,11 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         if (u !== 0 || v !== 0) await scegliPunto(page, u, v)
         await tira(page, ms)
 
-        // Il riquadro e data-esito cambiano nello stesso momento, entro 6 s
+        // Il riquadro e data-esito cambiano nello stesso momento, entro 6 s. Vicino all'esito le letture sono ogni 10 ms:
+        // più sotto serve sapere quando è comparso
+        const { tempo } = simulaTiro(creaScenario('rigori', mescola(seed, 0)), await comandoLetto(page, ms))
         let trascorsi = 0
-        for (; trascorsi <= 6000; trascorsi += 10) {
+        for (let passo = 50; trascorsi <= 6000; trascorsi += passo) {
           const letti = await page.evaluate(() => ({
             esito: document.querySelector<HTMLElement>('#gioco')!.dataset.esito,
             uscita: document.querySelector<HTMLElement>('#gioco')!.dataset.uscita,
@@ -90,7 +92,8 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
           expect(letti.gol).toBe(letti.esito === 'Gol' ? '1' : '0')
           expect(letti.uscita).toBe(letti.esito === 'Fuori' ? 'sopra' : '')
           if (letti.esito) break
-          await page.clock.runFor(10)
+          passo = trascorsi + 50 < tempo * 1000 ? 50 : 10
+          await page.clock.runFor(passo)
         }
         expect(trascorsi).toBeLessThanOrEqual(6000)
         expect(await dati(page)).toMatchObject({ fase: 'esito', esito, tiro: '1', gol: esito === 'Gol' ? '1' : '0' })
