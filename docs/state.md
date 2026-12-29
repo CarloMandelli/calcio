@@ -1,7 +1,7 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #34 (PR #40, in prova dal tester)
-Tentativi: 0
+Card corrente: #34 (PR #40, tornata allo sviluppatore: CI rossa due volte per timeout di un test WebKit)
+Tentativi: 1
 Blocchi: nessuno
 Ordine: #34, #35, #36, poi prova dell'utente (non blocca), #12, #13, #14, #15, #37, #16, #17
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38)
