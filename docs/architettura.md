@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Di queste, l'appoggio su pali e traversa e il limite di 0,6 m sono nel codice dalla #34; le altre non ancora.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice arrivano con #13 e #14.
 
 ## 1. Stack
 
@@ -72,16 +72,35 @@ avanza(p: Pallone, dt: number, opzioni?: { aria: boolean }): void
 
 // simulazione
 creaScenario(modalita: Modalita, seed: number, partenza?: Vec3): Scenario  // partenza fissa per S8.2
-creaTiro(s: Scenario, c: Comando, opzioni?: { portiere: boolean }): Tiro
+type OpzioniTiro = {
+  portiere?: boolean               // predefinito true
+  barriera?: boolean               // predefinito true; nei rigori non ha effetto
+  arrivoPrevisto?: ArrivoPrevisto  // già calcolato per la stessa partenza e lo stesso comando
+}
+creaTiro(s: Scenario, c: Comando, opzioni?: OpzioniTiro): Tiro
 tiro.passo(): void                 // avanza di DT
 tiro.finito(): boolean             // senza costruire l'istantanea
 tiro.istantanea(): Istantanea      // tempo, pallone, portiere, giocatori della barriera, esito | null, uscita | null
-simulaTiro(s: Scenario, c: Comando, opzioni?): { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: string | null; uscita: Uscita | null }
+simulaTiro(s: Scenario, c: Comando, opzioni?: OpzioniTiro): { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: string | null; uscita: Uscita | null }
 
 // gioco
 riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco
 potenzaDopo(ms: number): number    // triangolo 0-1-0 in 2400 ms, periodico
 ```
+
+**Avversari assenti.** Le due opzioni sono indipendenti e tolgono l'avversario solo dal tiro: lo scenario e le estrazioni non cambiano.
+
+| Misura | `portiere` | `barriera` |
+|---|---|---|
+| S4.10, S6.9 | `false` | `false` |
+| S6.8 | `false` | presente |
+| Gioco, S8.2 | presente | presente |
+
+Dalla #13 `{ portiere: false }` da solo lascia quindi la barriera: i test delle punizioni senza avversari devono passare anche `barriera: false`.
+
+**Scenario delle punizioni.** Contiene partenza, barriera (palo coperto, posizioni dei giocatori, ritardo e altezza del salto) e portiere. **Non** conserva la zona, che si può sempre ricavare: è centrale se `|x| ≤ 3`, altrimenti laterale dal lato del segno di `x`. La ricava solo `estraiBarriera` in `avversari/barriera.ts`, dalla partenza effettiva, usando il limite di `ZONE_PUNIZIONE`. Così una partenza fissa ha la barriera giusta anche se il seed aveva estratto un'altra zona. Il portiere non usa la zona ma il palo coperto.
+
+`Istantanea.barriera` contiene i piedi di ogni giocatore, `null` se la barriera manca. `creaVolo` li interpola come il portiere.
 
 ### Flusso
 
@@ -119,7 +138,7 @@ Deviazione `D(L)`, con `B = 16° · (1 − 0,45q)`:
 
 `18,5°` è la costante `DEVIAZIONE_AL_BORDO_GRADI`, definita per modalità: dove manca vale `B`, cioè nessuna aggiunta.
 
-Nei rigori, a metà altezza e a porta vuota **[P27]**, il pallone tocca il palo da `|u|` circa 0,71 ed esce di lato da circa 0,75, a **ogni** potenza dal 10 al 100%. Con `|u| = 0,8` passa a 4,13-4,34 m dal centro. L'errore si impara dal segno sul pallone; il tiro non ha errore casuale (S4.9).
+Nei rigori, a metà altezza e a porta vuota **[P27]**, il pallone tocca il palo da `|u|` circa 0,70 (tra 0,697 e 0,707 secondo la potenza; il minimo è al 50%) ed esce di lato da circa 0,75 (tra 0,746 e 0,765), a **ogni** potenza dal 10 al 100% **[P29]**. Con `|u| = 0,8` passa a 4,13-4,34 m dal centro. L'errore si impara dal segno sul pallone; il tiro non ha errore casuale (S4.9).
 
 ### Volo
 - `g = 9,81`, massa 0,43 kg, raggio 0,11 m, aria 1,2 kg/m³, `K = ½ · ρ · π r² / m`.
@@ -145,6 +164,8 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 - Portiere e palo toccati nello stesso passo: vale solo il contatto che avviene prima lungo il percorso.
 - Portiere che, muovendosi, finisce sul pallone: lo sposta solo lungo z, dal lato della linea in cui si trova il centro del pallone. Portiere e pali stanno nel piano della porta, quindi così il pallone non entra in un palo o nel terreno e non guadagna quota. Se il pallone si sta già allontanando, velocità ed effetto non cambiano, ma il tocco conta per l'esito; se però nello stesso passo tocca anche un palo, vale il palo.
 
+- **Barriera.** Tra i giocatori vale il primo toccato lungo il percorso, saltando quelli da cui il pallone si sta già allontanando. Se un giocatore, saltando o ricadendo, finisce sul pallone, lo sposta solo in orizzontale, lungo la perpendicolare alla barriera e dal lato in cui si trova il pallone, fuori da **tutti** i giocatori: il pallone non guadagna quota e non finisce nel vicino. Il tocco conta per l'esito.
+
 ### Passo ed esito
 - `DT = 1/240 s`. Ordine: volo, terreno, portiere, barriera, pali, linea di porta, fine.
 - Il ciclo di disegno accumula il tempo reale ed esegue passi interi; un fotogramma vale al massimo 0,1 s. L'interpolazione serve solo al disegno.
@@ -153,7 +174,8 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 - Il pallone è fermo se a fine passo la sua velocità è sotto 0,3 m/s e in quel passo è a terra o ha toccato portiere, barriera, palo o traversa. Un pallone che si appoggia sul portiere è quindi trattenuto: `Parata`, subito. In aria e senza contatti la soglia non vale: un pallone quasi fermo può ancora cadere in porta. Il controllo del gol viene prima.
 - Se non è gol, l'esito è l'ultimo contatto con portiere, palo o barriera; altrimenti `Fuori`.
 - **Lato di uscita (S7.8).** `uscita` si decide insieme all'esito, in `simulazione`, dal punto di arrivo. Vale `null` se l'esito non è `Fuori`. Se il pallone non ha superato `z = −0,11`: `non-arrivato`. Altrimenti `sinistra` con `x ≤ −3,66`, `destra` con `x ≥ 3,66`, `sopra` negli altri casi: il lato vince quindi sull'altezza. `gioco` conserva il dato nello stato e `rendering/esito.ts` sceglie la frase; il testo è del designer. Nessun altro modulo ricalcola il lato.
-- I contatti con portiere, pali e traversa si calcolano solo se a fine passo il pallone è a meno di 0,6 m dalla linea, da entrambi i lati (`DISTANZA_CONTATTI_PORTA`). Più lontano non possono esserci: il contatto avviene al massimo a 0,41 m e un passo a 30 m/s è lungo 0,125 m. Sulla griglia i risultati sono identici con e senza limite (`limite-contatti.test.ts`). Il limite **non** vale per la barriera, che sta a 9,15 m dal pallone: il suo contatto va calcolato fuori da questa condizione.
+- I contatti con portiere, pali e traversa si calcolano solo se a fine passo il pallone è a meno di 0,6 m dalla linea, da entrambi i lati (`DISTANZA_CONTATTI_PORTA`). Più lontano non possono esserci: il contatto avviene al massimo a 0,41 m e un passo a 30 m/s è lungo 0,125 m. Sulla griglia i risultati sono identici con e senza limite (`limite-contatti.test.ts`). Il limite **non** vale per la barriera, che sta a 9,15 m dal pallone.
+- La barriera ha un limite proprio, `DISTANZA_CONTATTI_BARRIERA = 0,6 m`, misurato a fine passo dal **piano verticale** che contiene i giocatori: un prodotto scalare per passo. Il contatto avviene al massimo a 0,36 m dal piano e un passo a 32 m/s è lungo 0,133 m, quindi oltre 0,5 m non può esserci. Le capsule si costruiscono solo entro il limite. **[P29]** Su 9.240 tiri il risultato è identico con e senza limite; la barriera costa circa 0,05 ms per tiro, un terzo in più di un tiro con il solo portiere.
 - `simulaTiro` avanza finché `finito()` non diventa vero e costruisce l'istantanea una volta sola, alla fine: farlo a ogni passo ricalcolerebbe il portiere anche lontano dalla porta.
 
 ## 5. Avversari
@@ -161,18 +183,25 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
 ### Portiere
 "Corpo" in S5.2 e S5.4 significa il suo **centro**, a 0,95 m di altezza da fermo; mani e braccia possono essere più veloci.
 
-1. Rigori: parte da `x = 0`. Punizioni: tra 0,3 e 1,0 m dal centro, dal lato opposto al palo coperto.
+1. Rigori: parte da `x = 0`. Punizioni: distanza uniforme tra 0,3 e 1,0 m dal centro, dal lato opposto al palo coperto. `estraiPortiere(casuale, x = 0)` riceve la posizione già estratta: le sue cinque estrazioni restano uguali nelle due modalità.
 2. Alla partenza la simulazione calcola punto e tempo di arrivo del pallone alla linea `z = 0`, con il terreno ma senza ostacoli. Se non ci arriva, usa la posizione finale entro 5 s. Zona: centro se `|x| ≤ 1,0`, altrimenti sinistra o destra.
-3. Con probabilità `L` legge la zona giusta, altrimenti sceglie a caso una delle tre. Rigori: `L` sale da 0 a 0,55 quando il tempo di volo va da 0,42 a 0,72 s. Punizioni: `L = 0,40`.
+3. Con probabilità `L` legge la zona giusta, altrimenti sceglie a caso una delle tre. Rigori: `L` sale da 0 a 0,55 quando il tempo di volo va da 0,42 a 0,72 s. Punizioni: `L = 0,40` a ogni tempo di volo. Forma dei parametri, con la crescita solo dove serve:
+   ```ts
+   type Lettura = { massima: number; crescita?: { tempoMinimo: number; tempoMassimo: number } }
+   const LETTURA: Record<Modalita, Lettura> = {
+     rigori: { massima: 0.55, crescita: { tempoMinimo: 0.42, tempoMassimo: 0.72 } },
+     punizioni: { massima: 0.4 },   // senza crescita la probabilità è sempre la massima
+   }
+   ```
 4. Zona giusta: mira al punto di arrivo con errore gaussiano di 0,15 m per asse, limitato a `|x| ≤ 3,8` e `0,15 ≤ y ≤ 2,5`. Zona sbagliata: `(±2,0; 0,9)` o il centro.
 5. Ritardo uniforme 0,02-0,06 s, poi il centro va in linea retta alla posizione finale, con accelerazione 80 m/s² fino a 6 m/s, e lì si ferma. Fino al prototipo erano 0,05-0,15 s e 40 m/s². Con quei valori il portiere che indovina il lato non arriva in tempo sui tiri forti vicino al palo, e poiché ora quei tiri esistono segnerebbero fino al 100%. Probabilità di lettura, errore di mira e velocità massima restano invariati.
 6. Tuffo laterale: il centro va verso il bersaglio e si ferma a 1,26 m **dal bersaglio**, che le mani raggiungono. Se il bersaglio è già a portata di mani, il centro si sposta comunque di 0,3 m verso di esso, così il movimento richiesto da S5.2 c'è sempre. Capsula di raggio 0,20 m che in 0,2 s ruota da verticale verso il bersaglio: 0,8 m dietro il centro, da 0,95 a 1,40 m davanti. Centro mai sotto 0,20 m, estremi mai sotto 0,15 m.
 7. Centro: il corpo si sposta di lato fino alla `x` del bersaglio e sale da 0,95 a 1,20 m, metà della capsula a braccia alzate. La salita fa muovere anche chi non deve spostarsi di lato (S5.2). La capsula resta verticale e in 0,2 s passa da quella in piedi (raggio 0,20 m, da 0,15 a 1,90 m) a quella finale (raggio 0,30 m, da 0,10 a 2,30 m).
 
 ### Barriera
-- Centro a 9,15 m dal pallone verso il palo più vicino; giocatori a 0,50 m l'uno dall'altro, perpendicolari a quella direzione. Zona centrale: palo scelto dal seed.
+- Centro a 9,15 m dal pallone verso il palo più vicino; giocatori a 0,50 m l'uno dall'altro, perpendicolari a quella direzione. Zona centrale: palo scelto dal seed. La normale alla barriera è la direzione orizzontale pallone-palo.
 - Giocatore: capsula verticale alta 1,80 m, raggio 0,25 m.
-- Salto unico per tutti: ritardo uniforme 0-0,3 s, altezza uniforme 0,3-0,5 m, moto balistico.
+- Salto unico per tutti: ritardo uniforme 0-0,3 s, altezza `h` uniforme 0,3-0,5 m, moto balistico con velocità iniziale `√(2gh)`. Dopo la ricaduta i giocatori restano a terra.
 
 ### Partenza delle punizioni
 Zona con probabilità 1/3 ciascuna; distanza uniforme 18-25 m; `x` uniforme in ±3 m al centro, 6-12 m ai lati.
@@ -183,6 +212,16 @@ Zona con probabilità 1/3 ciascuna; distanza uniforme 18-25 m; `x` uniforme in �
 - `?seed=<intero 0-4294967295>` fissa il seed della serie. Se manca o non è valido si usa `crypto.getRandomValues`.
 - Seed di ogni tiro = `mescola(seedSerie, indice)`, con indice che cresce anche dopo "Riprova", "Rigioca" e "Cambia modalità". Un tiro annullato non lo fa crescere.
 - `creaScenario` estrae **subito** tutti i valori casuali, comprese le scelte del portiere, in ordine fisso e in numero costante. La potenza e il punto non cambiano quindi le estrazioni. Il portiere ne usa cinque: lettura, zona casuale, due per l'errore di mira, ritardo.
+- Ordine delle estrazioni. Rigori: le cinque del portiere. Punizioni, sempre 12:
+
+  | Estrazioni | Valori | Card |
+  |---|---|---|
+  | 1-3 | zona, distanza, `x` della partenza | #12 |
+  | 4-6 | palo della zona centrale, ritardo del salto, altezza del salto | #13 |
+  | 7 | distanza del portiere dal centro | #14 |
+  | 8-12 | le cinque del portiere | #14 |
+
+  Partenza e palo si estraggono **sempre**, anche se la partenza è fissa o la zona è laterale, e in quel caso si scartano. Ogni card aggiunge estrazioni solo in coda, quindi ciò che era già estratto non cambia.
 - Unit test: seed passato a `creaScenario`. E2E: `?seed=`.
 
 ## 7. Input, rendering e piattaforma
@@ -217,17 +256,19 @@ Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per 
 
 **S8.4** usa lo stesso metodo su 1000 combinazioni estratte con seed 99: punto uniforme nel cerchio valido (`0,8 · √r` e angolo casuale), potenza uniforme 10-100%. Sta in `npm test`, nel file `unit/difficolta/rigori-fuori-griglia.test.ts`, separato da S8.1 per girare in parallelo. Non va spostato in un comando a parte: ogni ritocco al tiro o al portiere deve farlo scattare.
 
-Tempi in locale. "Misurato" viene dalla PR #40; S8.4 non è ancora nel codice.
+Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]**; il locale ne ha 10.
 
-| Misura | Simulazioni | Prima della #34 | Dopo la #34 | Fonte |
-|---|---|---|---|---|
-| S8.1 | 72.000 + 1000 | 10,4 s | 4,3 s | misurato |
-| S8.4 | 99.000 + 1000 | 15 s | 6 s | P27 |
-| `npm test` completo | | 33,0 s | 13,4 s | misurato |
+| Suite | Locale | Locale con 3 worker | CI |
+|---|---|---|---|
+| Con S8.4 (#35, #36) | - | - | 39-67 s, 447 test |
+| Con le partenze (#12) | 17,6 s | - | 68,5 s, 499 test, una sola corsa |
+| Stesso codice, copia **[P29]** | 15,9 s | 28,5 s | |
+| Con barriera, portiere e S8.2 per tre zone **[P29]** | 23,4 s | 47,8 s | 65-115 s **[S]** |
 
-Con il limite di 0,6 m sul solo portiere S8.1 scendeva a 9,0 s: il resto viene dal limite su pali e traversa e dall'istantanea costruita solo alla fine (§4).
-
-In CI Vitest dura ora 31-61 s secondo la macchina, contro gli 81 s dell'ultima corsa prima della #34. S8.4 dovrebbe aggiungere 15-30 s **[S]**. Ogni scenario di punizioni costa almeno quanto S8.1, più la barriera **[S]**.
+- In CI conta soprattutto la macchina assegnata: gli stessi 447 test sono durati da 39 a 67 s. I 47 test di `s6-punizioni` pesano 1,6 s: i 68,5 s non sono un peggioramento dovuto alla card.
+- S8.1 dura in CI 10-18 s, S8.4 15-24 s.
+- **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto; in CI 20-40 s per zona **[S]**, entro il limite di 120 s.
+- **`npm test` non va diviso in più job, né prima né con la #14.** Il job `unit` dura 55-79 s e salirebbe a circa 85-130 s **[S]**, mentre il job WebKit più lento dura 2 min 56 s - 4 min 9 s nelle stesse corse: è quello a decidere l'attesa. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
 
 ### E2E (Playwright)
 - Progetti: `chromium` (da `Pixel 7`) e `webkit` (da `iPhone 13`), entrambi a 360 × 640. S9.4 si ripete a 390 × 844.
@@ -263,7 +304,7 @@ Il workflow è `.github/workflows/deploy.yml`: job in parallelo dalla #33, cinqu
 4. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file.
 5. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
 
-**[V]** Il 2026-12-29, in tre esecuzioni dello stesso commit, il job più lento è durato da 2 min 48 s a 3 min 33 s. Se non basta, si aumentano le parti della matrice. I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
+**[V]** Il 2026-12-29, in tre esecuzioni dello stesso commit, il job più lento è durato da 2 min 48 s a 3 min 33 s; in quattro corse successive, #36 e #12, da 2 min 56 s a 4 min 9 s. Se non basta, si aumentano le parti della matrice. I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
 
 ### Durata degli E2E lunghi
 **[V]** Misure in CI su WebKit, 2026-12-29:
@@ -289,7 +330,8 @@ Il margine più stretto rimasto è "ventiquattro tiri con annulli in mezzo" (`s7
 | S4.3 | più lento con aria | 19,8 contro 23,0 m/s | prototipo |
 | S4.4 | mai decrescente | 0; 1,3; 2,5; 3,8; 5; 11,3; 17,5; 23,8; 30° | prototipo |
 | S4.5 | speculare entro 1 cm | differenza 0 | prototipo |
-| S4.6 | ≥ 0,5 m; ≤ 0,05 m | 2,11 m; 0 m | prototipo |
+| S4.6 | ≥ 0,5 m; ≤ 0,05 m | 1,91 m; 0 m | codice, PR #43 |
+| S6.1 | 25-42% per zona | sinistra 37,0%, centro 30,7%, destra 32,3% | codice, PR #43 |
 | S5.2 | si muove entro 0,3 s | a 0,3 s il centro si è spostato di almeno 0,25 m | codice |
 | S5.3 | ≥ 10% ciascuna | 12,3% sui seed 0-299 del test; più basso su altri blocchi, vedi sotto | codice e P27, uguali |
 | S4.10 | mai decrescente | vero a ogni potenza | P27 |
@@ -298,11 +340,11 @@ Il margine più stretto rimasto è "ventiquattro tiri con annulli in mezzo" (`s7
 | S5.7 | gol, 10-100% | gol a tutte le potenze; `\|x\|` 1,12-1,74 m, come oggi | P27 |
 | S5.8 | ≤ 0,8 m oltre il palo | 0,68 m | P27 |
 | S5.9 | fuori ≥ 40%, gol ≤ 5% | fuori 100%, gol 0%, su entrambi i lati | P27 |
-| S6.8 | almeno una per zona | 140-189 senza toccare la barriera; in ogni zona almeno una le passa sopra | prototipo |
-| S6.9 | almeno una a sinistra e una a destra | sinistra/destra: 194/229 da −9 m, 165/165 dal centro, 229/194 da +9 m | P27 |
+| S6.8 | almeno una per zona | seed 0: 224, 272 e 224 (sinistra, centro, destra) senza toccare la barriera; in ogni zona almeno una le passa sopra sui seed 0-9 | P29 |
+| S6.9 | almeno una a sinistra e una a destra | sinistra/destra: 194/229 da −9 m, 165/165 dal centro, 229/194 da +9 m | codice, PR #43, e P29 |
 | S7.3 | entro 6 s | massimo 5 s, il limite del §4; ci arrivano 64 tiri su 40.040 | codice |
 | S8.1 | 65-85% | 69,6% (prima 69,5%) | P27 |
-| S8.2 | 40-70% | sinistra 54,8%, centro 55,9%, destra 55,6% | P27 |
+| S8.2 | 40-70% | sinistra 54,8%, centro 55,9%, destra 56,1% | P29 |
 | S8.3 | ≤ 40% | 33,2% (invariato) | P27 |
 | S8.4 | ≤ 85% | 68,4%; 69,1% su altre 10.000 combinazioni | P27 |
 
@@ -312,7 +354,20 @@ S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
 **Sopra il 60% di potenza [P27].** L'uscita di lato funziona allo stesso modo fino al 100%. Il ritocco al portiere (§5) serve a questo: con il portiere del prototipo, S8.4 darebbe 99,1%. I tiri dell'80, 90 e 100% che arrivano a 3,45 m dal centro segnerebbero il 77, 94 e 100% delle volte. Lasciando invariato il portiere, l'uscita di lato andrebbe limitata a circa il 75% di potenza. Con il ritocco, la media dei gol sulle combinazioni con `|u| ≤ 0,4` resta 36,98%, identica a prima. Su 20.000 tiri a caso i gol passano dal 39,6 al 37,2%, i pali dall'1,4 al 2,6% e i fuori di lato da 0 all'1,2%.
 
-**Punizioni e S6.9 [P27].** La formula del §4 senza aggiunta basta: da ogni partenza oltre 160 combinazioni escono da ciascun lato, e S4.10 vale. Le card #12-#14 non cambiano progetto. Provata con i 18,5° dei rigori, S8.2 resta uguale ma i tiri larghi finiscono fino a 13,4 m oltre il palo invece di 8,5. Le percentuali di S8.2 vengono da una barriera scritta per la prova e differiscono dalla stima precedente (63,8, 52,9 e 62,1%): la #14 le rimisura sul codice.
+**Punizioni e S6.9 [P27].** La formula del §4 senza aggiunta basta: da ogni partenza oltre 160 combinazioni escono da ciascun lato, e S4.10 vale. Le card #12-#14 non cambiano progetto. Provata con i 18,5° dei rigori, S8.2 resta uguale ma i tiri larghi finiscono fino a 13,4 m oltre il palo invece di 8,5.
+
+**S8.2 è raggiungibile [P29]** con il portiere della #35 e `L = 0,40`, senza ritocchi. La colonna "altri seed" usa 4000 seed diversi da quelli del test, sulla stessa combinazione.
+
+| Zona | Migliore `(u; v; potenza)` | S8.2 | Altri seed | `L = 0,20` | `L = 0,30` | `L = 0,50` |
+|---|---|---|---|---|---|---|
+| sinistra | (−0,2; 0,6; 100%) | 54,8% | 56,4% | 65,6% | 60,3% | 49,9% |
+| centro | (−0,2; 0,6; 100%) | 55,9% | 57,7% | 66,5% | 61,8% | 51,3% |
+| destra | (0,2; 0,6; 100%) | 56,1% | 56,3% | 66,7% | 61,8% | 51,9% |
+
+- `L` è quindi un comando prevedibile: 0,1 in più toglie circa 5 punti, e tra 0,20 e 0,50 S8.2 resta nella soglia.
+- Dai lati la combinazione migliore passa **di fianco** alla barriera, verso la metà del portiere: a regolare la difficoltà lì è il portiere, non la barriera. Dal centro passa di fianco o sotto, secondo il palo coperto.
+- Con barriera e portiere, sulla griglia dalle tre partenze con seed 0-9 (23.100 tiri): durata massima 5 s, pallone sospeso al massimo 0,063 s, mai più di un passo immobile, energia mai in aumento. Gol dopo un tocco della barriera: 7 dal centro, nessuno dai lati; il test di S7.1 parte quindi dal centro o da un pallone preparato.
+- I rigori non cambiano: 0 differenze su 27.700 tiri rispetto al ramo `card/12`.
 
 **Pallone bloccato sulla traversa: risolto nella #34.** Prima, su un comando noto (seed 64, in `s7-traversa.test.ts`), il pallone restava immobile sulla traversa da 1,48 s a 5 s, poi "Palo". La velocità restava 1,85 m/s, ma la **posizione** non cambiava: `urtaPorta` riportava il pallone al punto del tocco, all'inizio del passo, e il passo si ripeteva identico. Con le regole "Appoggio" e "Incrocio" del §4 il caso noto scivola giù e finisce "Palo" a 4,15 s.
 
@@ -331,7 +386,7 @@ Altre prove **[V]**, fatte prima delle regole nuove:
 - Effetto nel rotolamento, codice: conservarlo o azzerarlo non cambia S8.1 e S8.3; gli angoli bassi passano da 37 a 33 combinazioni per lato.
 - Passo, codice: tra 240 e 960 Hz, a porta vuota e senza tocchi di palo, il punto di arrivo cambia in mediana di 0,02 mm. Dopo i rimbalzi può cambiare di più: 36 mm al 99° percentile, 89 mm al massimo. Nessun esito cambia. `DT` è fisso e non dipende dai fotogrammi, quindi S4.8 non ne risente; cambiarlo richiede di rimisurare S8.
 
-Non provati: distribuzione delle partenze (S6.1), comandi e schermate reali, prestazioni su telefono, tempi della CI divisa in più job, aspetto a schermo del portiere più rapido.
+Non provati: comandi e schermate reali, prestazioni su telefono, tempi in CI di S8.2, aspetto a schermo del portiere più rapido.
 
 ### Regolare la difficoltà
 Lo sviluppatore verifica S8 appena portiere o barriera cambiano. Ordine di intervento:

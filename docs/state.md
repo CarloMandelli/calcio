@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: nessuna. Architetto al lavoro su #13 e #14, poi pianificatore per il testo di #13, #14, #16, poi sviluppo della #13
+Card corrente: #13 (pianificatore aggiorna #13, #14 e #16 secondo architettura, poi sviluppo sul ramo card/13)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #13, #14, #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
@@ -12,7 +12,7 @@ Note:
 - La #17 si chiude solo dopo la suite E2E sul sito pubblicato; S9.6 su telefono reale spetta all'utente.
 - Da valutare con l'utente quando le punizioni saranno giocabili: il tiro migliore è rasoterra accanto alla barriera, non sopra; leggibilità di porta e portiere da lontano.
 - Non alzare la probabilità di lettura del portiere nei rigori: S5.3 ha un minimo di 10,3% (soglia 10%). Su 1000 blocchi di 300 seed il minimo è 9,0% (10 blocchi sotto il 10%): il test a seed fisso passa, ma non c'è margine.
-- Per la #14: dopo la #34 npm test dura circa 13 s in locale; tre scenari di punizioni lo allungheranno. Il contatto con la barriera va calcolato fuori dal limite di 0,6 m dalla linea.
+- Per la #14: S8.2 misurata su prototipo 54,8 / 55,9 / 56,1% (soglia 40-70%); npm test resta un job solo salvo che un test di difficoltà superi 60 s in CI. Dai lati la combinazione migliore è un tiro al 100% accanto alla barriera: da far provare all'utente.
 - Da guardare a schermo: linea di porta sottile (circa 0,5 px nel rigore, 0,35 px nelle punizioni a 22 m); se poco leggibile il designer fissa uno spessore minimo.
 - Focus da tastiera (design §9): card #37, dopo la serie.
 - Prova dell'utente sul telefono (iPhone, Safari), 2026-12-27: gesti corretti, invito orizzontale leggibile, mira dal solo punto sul pallone confermata, difficoltà giusta, barra per ora bene così, secondo dito che non risponde accettato. Da cambiare: nei rigori si deve poter sbagliare anche di lato (oggi mai, su 120.000 tiri a caso).
@@ -21,5 +21,4 @@ Note:
 - Id nel Project delle card nuove: #33 PVTI_lAHOAPLM184BxONHzhVdHp8, #34 PVTI_lAHOAPLM184BxONHzhVdHsk, #35 PVTI_lAHOAPLM184BxONHzhVdHvw, #36 PVTI_lAHOAPLM184BxONHzhVdHzs, #37 PVTI_lAHOAPLM184BxONHzhVdH3o.
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
 - Da far provare all'utente dopo la #36: al bordo, tra il 10 e il 30% di potenza, il portiere tocca il 64-71% dei tiri che uscirebbero ("Parata" invece di "Fuori"); la spec lo ammette.
-- Architettura §4: il palo si tocca già da 0,70 raggi tra il 30 e il 70% di potenza, non da 0,71 (dettaglio da allineare).
 - S6.1 e S5.3 passano sui seed fissi 0-299 con poco margine: cambiare l'ordine delle estrazioni casuali può farli fallire.
