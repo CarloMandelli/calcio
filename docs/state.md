@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #13 (sviluppo, ramo card/13)
+Card corrente: #13 (PR #44, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #13, #14, #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
@@ -22,3 +22,5 @@ Note:
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
 - Da far provare all'utente dopo la #36: al bordo, tra il 10 e il 30% di potenza, il portiere tocca il 64-71% dei tiri che uscirebbero ("Parata" invece di "Fuori"); la spec lo ammette.
 - S6.1 e S5.3 passano sui seed fissi 0-299 con poco margine: cambiare l'ordine delle estrazioni casuali può farli fallire.
+- Per la #14: job unit in CI già a 1 min 38 s con la barriera (Vitest 87 s, una sola corsa): ricontrollare con l'architetto la regola di divisione.
+- Per la #16, da guardare a schermo: spinta laterale fino a 7,3 cm in un passo quando un giocatore finisce sul pallone; esito a mezz'aria accanto alla barriera; colore #ff9f5a di "Barriera" da aggiungere in stile.css.
