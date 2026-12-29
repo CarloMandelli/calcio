@@ -1,8 +1,8 @@
 # Stato
-Fase: sviluppo dopo il feedback sul prototipo (in pausa su richiesta dell'utente, 2026-12-27)
-Card corrente: #34 (In Progress, ramo card/34 senza codice: lo sviluppatore è stato fermato all'inizio, va rilanciato da capo)
-Tentativi: 0
-Blocchi: nessuno. Alla ripresa controllare che la corsa 52066157139 su main (unione PR #38) abbia pubblicato il sito: ultimo criterio della #33 ancora da confermare
+Fase: sviluppo dopo il feedback sul prototipo
+Card corrente: #34 (PR #40, seconda prova dal tester)
+Tentativi: 1
+Blocchi: nessuno
 Ordine: #34, #35, #36, poi prova dell'utente (non blocca), #12, #13, #14, #15, #37, #16, #17
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38)
 Note:
@@ -21,3 +21,4 @@ Note:
 - Dopo il deploy della #36 l'utente riprova il gioco: uscita di lato e scatto del portiere, ora più rapido, mai guardato a schermo.
 - Id nel Project delle card nuove: #33 PVTI_lAHOAPLM184BxONHzhVdHp8, #34 PVTI_lAHOAPLM184BxONHzhVdHsk, #35 PVTI_lAHOAPLM184BxONHzhVdHvw, #36 PVTI_lAHOAPLM184BxONHzhVdHzs, #37 PVTI_lAHOAPLM184BxONHzhVdH3o.
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
+- Architettura §4 da allineare dopo la #34: il limite di 0,6 m dalla linea vale anche per pali e traversa, non solo per il portiere (npm test da 33 a 13 s in locale).

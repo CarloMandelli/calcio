@@ -12,6 +12,7 @@ import { interpola, modulo } from '../comune/vettori'
 import { urtaPorta, urtaPortiere, urtaTerreno } from '../fisica/contatti'
 import {
   ALTEZZA_PORTA,
+  DISTANZA_CONTATTI_PORTA,
   DISTANZA_RITORNO,
   DT,
   DURATA_MASSIMA,
@@ -48,6 +49,9 @@ export type Tiro = {
   istantanea(): Istantanea
 }
 
+/** Dice se il tiro è finito senza costruire l'istantanea, che ricalcola il portiere. */
+type TiroSimulato = Tiro & { finito(): boolean }
+
 export type OpzioniTiro = {
   portiere: boolean
   /** Risultato di `prevediArrivoTiro` per la stessa partenza e lo stesso comando, per non ricalcolarlo a ogni seed. */
@@ -72,14 +76,14 @@ export function prevediArrivoTiro(s: Scenario, c: Comando): ArrivoPrevisto {
   return prevediArrivo(lancia(s.modalita, s.partenza, c))
 }
 
-export function creaTiro(s: Scenario, c: Comando, opzioni: OpzioniTiro = { portiere: true }): Tiro {
+export function creaTiro(s: Scenario, c: Comando, opzioni: OpzioniTiro = { portiere: true }): TiroSimulato {
   const pallone = lancia(s.modalita, s.partenza, c)
   const piano = opzioni.portiere ? pianificaPortiere(s.modalita, s.portiere, pallone, opzioni.arrivoPrevisto) : null
   return creaTiroDaPallone(pallone, piano)
 }
 
 /** Tiro con un pallone già in moto, senza passare dal comando. */
-export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null = null): Tiro {
+export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null = null): TiroSimulato {
   const pallone = { ...iniziale }
   let passi = 0
   let ultimoContatto: Contatto | null = null
@@ -99,8 +103,11 @@ export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null
       urtaTerreno(pallone, DT)
       passi++
       let contatto: Contatto | null = null
-      if (piano !== null && urtaPortiere(prima, pallone, portiereAl(piano, passi * DT).capsula)) contatto = 'portiere'
-      else if (urtaPorta(prima, pallone)) contatto = 'palo'
+      // Lontano dalla linea nessun contatto è possibile: non calcolarli dimezza i tempi della misura di S8.
+      if (Math.abs(pallone.posizione.z) < DISTANZA_CONTATTI_PORTA) {
+        if (piano !== null && urtaPortiere(prima, pallone, portiereAl(piano, passi * DT).capsula)) contatto = 'portiere'
+        else if (urtaPorta(prima, pallone)) contatto = 'palo'
+      }
       ultimoContatto = contatto ?? ultimoContatto
 
       const { posizione, velocita } = pallone
@@ -116,6 +123,7 @@ export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null
       const fermo = appoggiato && modulo(velocita) < VELOCITA_FERMO
       if (tornaIndietro || fermo || passi * DT >= DURATA_MASSIMA) concludi({ ...posizione }, false)
     },
+    finito: () => esito !== null,
     istantanea: () => ({
       tempo: passi * DT,
       pallone: {
@@ -190,9 +198,8 @@ export type Risultato = { esito: Esito; tempo: number; arrivo: Vec3; ultimoConta
 
 export function simulaTiro(s: Scenario, c: Comando, opzioni?: OpzioniTiro): Risultato {
   const tiro = creaTiro(s, c, opzioni)
-  for (;;) {
-    tiro.passo()
-    const { esito, tempo, arrivo, ultimoContatto } = tiro.istantanea()
-    if (esito !== null && arrivo !== null) return { esito, tempo, arrivo, ultimoContatto }
-  }
+  while (!tiro.finito()) tiro.passo()
+  const { esito, tempo, arrivo, ultimoContatto } = tiro.istantanea()
+  if (esito === null || arrivo === null) throw new Error('Il tiro è finito senza un esito')
+  return { esito, tempo, arrivo, ultimoContatto }
 }

@@ -19,6 +19,8 @@ const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as 
 const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
 
 test('D15 "Riprova" per 10 tiri di seguito, in momenti diversi del movimento: la scena torna sempre quella iniziale', async ({ page }) => {
+  // La serie non si può dividere: ogni tiro parte da ciò che ha lasciato il precedente
+  test.setTimeout(60_000)
   await page.clock.install({ time: 0 })
   await page.goto(`./?seed=${SEED}`)
   await page.clock.pauseAt(60_000)

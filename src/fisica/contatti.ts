@@ -4,12 +4,14 @@ import {
   ALTEZZA_PORTA,
   DECELERAZIONE_ROTOLAMENTO,
   EFFETTO_DOPO_RIMBALZO,
+  GRAVITA,
   LARGHEZZA_PORTA,
   PALO,
   PORTIERE,
   RAGGIO_PALLONE,
   RAGGIO_PALO,
   TERRENO,
+  VELOCITA_APPOGGIO,
   VELOCITA_ROTOLAMENTO,
   type Superficie,
 } from './costanti'
@@ -160,7 +162,39 @@ export function urtaPortiere(prima: Readonly<Pallone>, p: Pallone, capsula: Caps
 }
 
 /**
- * Rimbalzo su pali e traversa nel passo che ha portato il pallone da `prima` a `p`.
+ * Pallone che sfiora il palo o vi è appoggiato: tiene la posizione di fine passo, così non resta immobile.
+ * Restituisce false, senza cambiare nulla, se finirebbe dentro un altro palo.
+ */
+function scivola(p: Pallone, c: Capsula): boolean {
+  const normale = versoreDallAsse(p.posizione, c)
+  const dentro = Math.max(0, RAGGIO_PALLONE + c.raggio - modulo(distaccoDallAsse(p.posizione, c)))
+  const posizione = sommaScalata(p.posizione, normale, dentro)
+  const libero = PORTA.every((altra) => modulo(distaccoDallAsse(posizione, altra)) >= RAGGIO_PALLONE + altra.raggio - 1e-9)
+  if (!libero) return false
+
+  const tangente = sommaScalata(p.velocita, normale, -Math.min(0, prodottoScalare(p.velocita, normale)))
+  // La quota guadagnata con la spinta si paga in velocità.
+  const salita = Math.max(0, posizione.y - p.posizione.y)
+  const massima = Math.sqrt(Math.max(0, modulo(p.velocita) ** 2 - 2 * GRAVITA * salita))
+  const s = modulo(tangente)
+  const resta = s > massima ? massima / s : 1
+  p.posizione = posizione
+  p.velocita = { x: tangente.x * resta, y: tangente.y * resta, z: tangente.z * resta }
+  return true
+}
+
+/**
+ * Pallone che nel passo rotola da un palo alla traversa, o viceversa: a fine passo l'appoggio è l'altro,
+ * e la spinta fuori dal primo lo lascerebbe dentro il secondo. Un urto vero contro il secondo resta un rimbalzo.
+ */
+function scivolaSulPiuVicino(p: Pallone): boolean {
+  const distanza = (c: Capsula) => modulo(distaccoDallAsse(p.posizione, c)) - c.raggio
+  const vicino = PORTA.reduce((a, b) => (distanza(b) < distanza(a) ? b : a))
+  return prodottoScalare(p.velocita, versoreDallAsse(p.posizione, vicino)) > -VELOCITA_APPOGGIO && scivola(p, vicino)
+}
+
+/**
+ * Rimbalzo o appoggio su pali e traversa nel passo che ha portato il pallone da `prima` a `p`.
  * Riporta il pallone all'istante del tocco invece di spingerlo fuori dal palo: a 30 m/s un passo
  * è lungo 12,5 cm, quindi un tocco di striscio sfuggirebbe e la spinta aggiungerebbe energia.
  */
@@ -172,6 +206,10 @@ export function urtaPorta(prima: Readonly<Pallone>, p: Pallone): boolean {
   const velocita = velocitaAlTocco(prima, p, primo.t)
   const normale = versoreDallAsse(posizione, primo.capsula)
   if (prodottoScalare(sommaScalata(p.posizione, prima.posizione, -1), normale) >= 0) return false
+
+  // Riportare al punto del tocco un pallone appoggiato farebbe ripetere all'infinito lo stesso passo.
+  const appoggiato = prodottoScalare(velocita, normale) > -VELOCITA_APPOGGIO && p.posizione.y > RAGGIO_PALLONE
+  if (appoggiato && (scivola(p, primo.capsula) || scivolaSulPiuVicino(p))) return true
 
   p.posizione = posizione
   p.velocita = velocita
