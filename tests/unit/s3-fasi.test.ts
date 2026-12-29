@@ -13,7 +13,7 @@ const EVENTI: EventoGioco[] = [
   { tipo: 'rilascia', potenza: 0.9, dentro: true },
   { tipo: 'rilascia', potenza: 0.9, dentro: false },
   { tipo: 'interrompi' },
-  { tipo: 'concludi', esito: 'Gol' },
+  { tipo: 'concludi', esito: 'Gol', uscita: null },
   { tipo: 'riprova' },
 ]
 
@@ -41,7 +41,9 @@ describe('S3 fasi del tiro', () => {
   })
 
   it('il tiro finisce con il suo esito e conserva punto, potenza e numero', () => {
-    expect(riduci(inFase('volo', 0.64), { tipo: 'concludi', esito: 'Parata' })).toEqual({ ...inFase('esito', 0.64), esito: 'Parata' })
+    for (const fine of [{ esito: 'Parata', uscita: null }, { esito: 'Fuori', uscita: 'destra' }] as const) {
+      expect(riduci(inFase('volo', 0.64), { tipo: 'concludi', ...fine })).toEqual({ ...inFase('esito', 0.64), ...fine })
+    }
   })
 
   it('D15 S2.3 "Riprova" prepara da capo un rigore con il seed successivo; un annullo non lo consuma', () => {
@@ -52,7 +54,7 @@ describe('S3 fasi del tiro', () => {
         { tipo: 'punto', u: 0.3, v: -0.4 },
         { tipo: 'premi' },
         { tipo: 'rilascia', potenza: 0.6, dentro: true },
-        { tipo: 'concludi', esito: 'Gol' },
+        { tipo: 'concludi', esito: 'Fuori', uscita: 'sopra' },
         { tipo: 'riprova' },
       ] satisfies EventoGioco[]) {
         stato = riduci(stato, evento)

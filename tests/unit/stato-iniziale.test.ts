@@ -48,6 +48,7 @@ describe('D15 stato iniziale', () => {
       tiro: 1,
       gol: 0,
       esito: null,
+      uscita: null,
       comando: { u: 0, v: 0, potenza: 0 },
       scenario: creaScenario('rigori', mescola(42, 0)),
     })

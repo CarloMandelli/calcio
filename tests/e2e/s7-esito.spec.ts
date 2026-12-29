@@ -12,7 +12,7 @@ const ESITI = [
   { esito: 'Gol', titolo: 'Gol!', frase: 'Il pallone è in rete.', fondo: 'rgb(91, 227, 138)', seed: 4, u: 0, v: 0, ms: 360 },
   { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha deviato il pallone.', fondo: 'rgb(255, 197, 61)', seed: 1, u: 0, v: 0, ms: 360 },
   { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', fondo: 'rgb(255, 255, 255)', seed: 12, u: 0, v: 0, ms: 360 },
-  { esito: 'Fuori', titolo: 'Fuori', frase: 'Il pallone non è entrato in porta.', fondo: 'rgb(175, 193, 212)', seed: 1, u: -0.5, v: -0.5, ms: 1500 },
+  { esito: 'Fuori', titolo: 'Fuori', frase: 'Sopra la traversa.', fondo: 'rgb(175, 193, 212)', seed: 1, u: -0.5, v: -0.5, ms: 1500 },
 ] as const
 
 const FORMATI = [
@@ -86,10 +86,12 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         for (; trascorsi <= 6000; trascorsi += 50) {
           const letti = await page.evaluate(() => ({
             esito: document.querySelector<HTMLElement>('#gioco')!.dataset.esito,
+            uscita: document.querySelector<HTMLElement>('#gioco')!.dataset.uscita,
             testo: document.querySelector('#esito')!.textContent!.trim(),
             riprova: !document.querySelector<HTMLElement>('#riprova')!.hidden,
           }))
           expect([letti.testo !== '', letti.riprova]).toEqual([letti.esito !== '', letti.esito !== ''])
+          expect(letti.uscita).toBe(letti.esito === 'Fuori' ? 'sopra' : '')
           if (letti.esito) break
           await page.clock.runFor(50)
         }
@@ -210,7 +212,7 @@ test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il
     // Un solo ciclo di disegno: al massimo un fotogramma ogni 16 ms
     expect((await conti()).disegni - prima, `tiro ${indice}`).toBeLessThanOrEqual(14)
     await finoAllEsito(page)
-    expect((await dati(page)).esito, `tiro ${indice}`).toBe(previsto.esito)
+    expect(await dati(page), `tiro ${indice}`).toMatchObject({ esito: previsto.esito, uscita: previsto.uscita ?? '' })
     esiti.add(previsto.esito)
 
     // Dalla seconda volta si riprova subito, con la scia ancora visibile
@@ -218,7 +220,7 @@ test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il
     await page.locator('#riprova').tap()
     const dopo = await stato()
     expect(dopo.dati).toEqual({
-      fase: 'mira', modalita: 'rigori', seed: '42', tiro: '1', gol: '0', esito: '', potenza: '0', u: '0', v: '0',
+      fase: 'mira', modalita: 'rigori', seed: '42', tiro: '1', gol: '0', esito: '', uscita: '', potenza: '0', u: '0', v: '0',
     })
     expect(dopo.scena === scenaIniziale, `scena dopo il tiro ${indice}`).toBe(true)
     iniziale ??= dopo

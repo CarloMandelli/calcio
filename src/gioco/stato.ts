@@ -1,5 +1,5 @@
 import { mescola } from '../comune/casuale'
-import type { Comando, Esito, Modalita } from '../comune/tipi'
+import type { Comando, Esito, Modalita, Uscita } from '../comune/tipi'
 import { creaScenario, type Scenario } from '../simulazione/scenario'
 import { siAnnulla } from './potenza'
 
@@ -15,6 +15,8 @@ export type StatoGioco = {
   tiro: number
   gol: number
   esito: Esito | null
+  /** Dov'è finito il pallone, solo con esito "Fuori": lo decide la simulazione. */
+  uscita: Uscita | null
   comando: Comando
   /** Il tiro preparato. */
   scenario: Scenario
@@ -32,7 +34,7 @@ export type EventoGioco =
   /** La pressione è finita senza un rilascio. */
   | { tipo: 'interrompi' }
   /** Il tiro è finito. */
-  | { tipo: 'concludi'; esito: Esito }
+  | { tipo: 'concludi'; esito: Esito; uscita: Uscita | null }
   /** "Riprova" toccato. */
   | { tipo: 'riprova' }
 
@@ -51,6 +53,7 @@ function rigorePronto(seedSerie: number, indice: number): StatoGioco {
     tiro: 1,
     gol: 0,
     esito: null,
+    uscita: null,
     comando: { u: 0, v: 0, potenza: 0 },
     scenario: creaScenario(modalita, mescola(seedSerie, indice)),
   }
@@ -73,7 +76,7 @@ export function riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco {
     case 'interrompi':
       return stato.fase === 'carica' ? conPotenza(stato, 'mira', 0) : stato
     case 'concludi':
-      return stato.fase === 'volo' ? { ...stato, fase: 'esito', esito: evento.esito } : stato
+      return stato.fase === 'volo' ? { ...stato, fase: 'esito', esito: evento.esito, uscita: evento.uscita } : stato
     case 'riprova':
       // Prototipo (D15): un nuovo rigore, senza punteggio né serie
       return stato.fase === 'esito' ? rigorePronto(stato.seedSerie, stato.indice + 1) : stato

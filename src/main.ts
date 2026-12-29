@@ -116,7 +116,7 @@ function avviaGioco(radice: HTMLElement): void {
       istantanea = volo.avanza(secondi)
       if (istantanea.esito !== null) {
         movimento = creaFineTiro(istantanea, MISURE_CAMPO)
-        stato = riduci(stato, { tipo: 'concludi', esito: istantanea.esito })
+        stato = riduci(stato, { tipo: 'concludi', esito: istantanea.esito, uscita: istantanea.uscita })
         aggiorna()
       }
     }

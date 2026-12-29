@@ -98,7 +98,7 @@ describe('Sbagliare di lato a porta vuota (D18)', () => {
 })
 
 describe('S5.9 sbagliare di lato con il portiere', () => {
-  it.each([0.8, -0.8])('punto %f, potenza 50%%, 300 seed: Fuori almeno il 40%% e gol al massimo il 5%%', (u) => {
+  it.each([0.8, -0.8])('punto %f, metà potenza, 300 seed: Fuori almeno 40 volte su 100 e gol al massimo 5', (u) => {
     const conta: Record<Esito, number> = { Gol: 0, Parata: 0, Palo: 0, Fuori: 0 }
     for (let seed = 0; seed < 300; seed++) conta[simulaTiro(creaScenario('rigori', seed), { u, v: 0, potenza: 0.5 }).esito]++
     expect(conta.Fuori, JSON.stringify(conta)).toBeGreaterThanOrEqual(0.4 * 300)

@@ -32,8 +32,8 @@ describe('S7.3 S4.8 il tiro mostrato è quello di simulaTiro', () => {
       const volo = creaVolo(creaTiro(scenario, comando))
       let ultima = volo.avanza(0)
       for (let i = 0; ultima.esito === null; i++) ultima = volo.avanza(RITMI[ritmo]!(i))
-      const { esito, tempo, arrivo, ultimoContatto } = ultima
-      expect({ esito, tempo, arrivo, ultimoContatto }).toEqual(simulaTiro(scenario, comando))
+      const { esito, tempo, arrivo, ultimoContatto, uscita } = ultima
+      expect({ esito, tempo, arrivo, ultimoContatto, uscita }).toEqual(simulaTiro(scenario, comando))
       expect(tempo).toBeLessThanOrEqual(6)
       esiti.add(esito!)
       // A tiro finito tutto resta fermo

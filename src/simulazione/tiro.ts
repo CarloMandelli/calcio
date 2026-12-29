@@ -7,7 +7,7 @@ import {
   type PianoPortiere,
   type Portiere,
 } from '../avversari/portiere'
-import type { Comando, Esito, Vec3 } from '../comune/tipi'
+import type { Comando, Esito, Uscita, Vec3 } from '../comune/tipi'
 import { interpola, modulo } from '../comune/vettori'
 import { urtaPorta, urtaPortiere, urtaTerreno } from '../fisica/contatti'
 import {
@@ -41,6 +41,8 @@ export type Istantanea = {
   esito: Esito | null
   /** A tiro finito, dove il pallone ha superato del tutto la linea o, se non l'ha fatto, dove si trova. */
   arrivo: Vec3 | null
+  /** Solo con esito "Fuori". */
+  uscita: Uscita | null
 }
 
 export type Tiro = {
@@ -68,6 +70,7 @@ export function istantaneaIniziale(s: Scenario): Istantanea {
     ultimoContatto: null,
     esito: null,
     arrivo: null,
+    uscita: null,
   }
 }
 
@@ -89,10 +92,13 @@ export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null
   let ultimoContatto: Contatto | null = null
   let esito: Esito | null = null
   let arrivo: Vec3 | null = null
+  let uscita: Uscita | null = null
 
-  function concludi(punto: Vec3, gol: boolean) {
+  function concludi(punto: Vec3, oltreLinea: boolean) {
     arrivo = punto
+    const gol = oltreLinea && Math.abs(punto.x) < LARGHEZZA_PORTA / 2 && punto.y < ALTEZZA_PORTA
     esito = gol ? 'Gol' : ultimoContatto === null ? 'Fuori' : ESITO_CONTATTO[ultimoContatto]
+    if (esito === 'Fuori') uscita = oltreLinea ? uscitaOltreLinea(punto.x) : 'non-arrivato'
   }
 
   return {
@@ -113,8 +119,7 @@ export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null
       const { posizione, velocita } = pallone
       if (posizione.z <= -RAGGIO_PALLONE) {
         const t = (prima.posizione.z + RAGGIO_PALLONE) / (prima.posizione.z - posizione.z)
-        const punto = interpola(prima.posizione, posizione, t)
-        concludi(punto, Math.abs(punto.x) < LARGHEZZA_PORTA / 2 && punto.y < ALTEZZA_PORTA)
+        concludi(interpola(prima.posizione, posizione, t), true)
         return
       }
       const tornaIndietro = velocita.z > 0 && posizione.z > DISTANZA_RITORNO
@@ -135,8 +140,15 @@ export function creaTiroDaPallone(iniziale: Pallone, piano: PianoPortiere | null
       ultimoContatto,
       esito,
       arrivo: arrivo && { ...arrivo },
+      uscita,
     }),
   }
+}
+
+/** Fuori sia di lato sia in alto vale il lato (S7.8). */
+function uscitaOltreLinea(x: number): Uscita {
+  if (x <= -LARGHEZZA_PORTA / 2) return 'sinistra'
+  return x >= LARGHEZZA_PORTA / 2 ? 'destra' : 'sopra'
 }
 
 /**
@@ -194,12 +206,18 @@ function interpolaIstantanee(a: Istantanea, b: Istantanea, t: number): Istantane
   return { ...b, pallone: { ...b.pallone, posizione: interpola(a.pallone.posizione, b.pallone.posizione, t) }, portiere }
 }
 
-export type Risultato = { esito: Esito; tempo: number; arrivo: Vec3; ultimoContatto: Contatto | null }
+export type Risultato = {
+  esito: Esito
+  tempo: number
+  arrivo: Vec3
+  ultimoContatto: Contatto | null
+  uscita: Uscita | null
+}
 
 export function simulaTiro(s: Scenario, c: Comando, opzioni?: OpzioniTiro): Risultato {
   const tiro = creaTiro(s, c, opzioni)
   while (!tiro.finito()) tiro.passo()
-  const { esito, tempo, arrivo, ultimoContatto } = tiro.istantanea()
+  const { esito, tempo, arrivo, ultimoContatto, uscita } = tiro.istantanea()
   if (esito === null || arrivo === null) throw new Error('Il tiro è finito senza un esito')
-  return { esito, tempo, arrivo, ultimoContatto }
+  return { esito, tempo, arrivo, ultimoContatto, uscita }
 }

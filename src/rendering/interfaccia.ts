@@ -203,7 +203,7 @@ export function aggiornaSchermataTiro(
   const { gioco, effetto, pallone, copia, esito, riprova } = schermata
   const { u, v } = stato.comando
   // Solo quando cambia: riscriverlo ripeterebbe annuncio e dissolvenza
-  if (gioco.dataset.esito !== (stato.esito ?? '')) esito.innerHTML = contenutoEsito(stato.esito)
+  if (gioco.dataset.esito !== (stato.esito ?? '')) esito.innerHTML = contenutoEsito(stato.esito, stato.uscita)
   esponiStato(gioco, stato, potenza.percentuale)
   // Lette da segno e mirino, nel pallone e nella copia
   gioco.style.setProperty('--u', String(u))
@@ -259,6 +259,7 @@ function esponiStato(gioco: HTMLElement, stato: StatoGioco, percentuale: number)
   gioco.dataset.tiro = String(stato.tiro)
   gioco.dataset.gol = String(stato.gol)
   gioco.dataset.esito = stato.esito ?? ''
+  gioco.dataset.uscita = stato.uscita ?? ''
   gioco.dataset.potenza = String(percentuale)
   gioco.dataset.u = String(stato.comando.u)
   gioco.dataset.v = String(stato.comando.v)
