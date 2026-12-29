@@ -2,7 +2,7 @@ import type { Esito, Uscita } from '../comune/tipi'
 
 type Dettaglio = { frase: string; icona: string }
 
-const TITOLI: Record<Esito, string> = { Gol: 'Gol!', Parata: 'Parata', Palo: 'Palo', Fuori: 'Fuori' }
+const TITOLI: Record<Esito, string> = { Gol: 'Gol!', Parata: 'Parata', Palo: 'Palo', Barriera: 'Barriera', Fuori: 'Fuori' }
 
 /** Icone da 56 × 56, disegnate con il colore del testo (design §7). */
 const DETTAGLI: Record<Exclude<Esito, 'Fuori'>, Dettaglio> = {
@@ -18,6 +18,11 @@ const DETTAGLI: Record<Exclude<Esito, 'Fuori'>, Dettaglio> = {
   Palo: {
     frase: 'Il pallone ha colpito il palo o la traversa.',
     icona: '<path class="tratto" d="M13 48V13H48" /><path d="M36 20L22 36H31L27 50L43 31H33Z" />',
+  },
+  Barriera: {
+    frase: 'La barriera ha deviato il pallone.',
+    icona: `<circle cx="12" cy="15" r="5" /><circle cx="28" cy="15" r="5" /><circle cx="44" cy="15" r="5" />
+      <path d="M6 23H18V48H6ZM22 23H34V48H22ZM38 23H50V48H38Z" />`,
   },
 }
 

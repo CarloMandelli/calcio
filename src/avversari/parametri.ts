@@ -1,6 +1,8 @@
 import type { Modalita } from '../comune/tipi'
 
-// Portiere: lunghezze in m, tempi in s
+// Lunghezze in m, tempi in s
+
+// Portiere
 
 /** Altezza del centro del corpo da fermo. */
 export const ALTEZZA_CENTRO = 0.95
@@ -47,3 +49,15 @@ export const ALTEZZA_MINIMA_ESTREMI = 0.15
 export const RAGGIO_AL_CENTRO = 0.3
 export const BASE_AL_CENTRO = 0.1
 export const CIMA_AL_CENTRO = 2.3
+
+// Barriera
+/** Distanza regolamentare tra il pallone e il centro della barriera. */
+export const DISTANZA_BARRIERA = 9.15
+export const GIOCATORI_BARRIERA = { laterale: 3, centrale: 4 }
+/** Tra i centri di due giocatori vicini. */
+export const PASSO_BARRIERA = 0.5
+export const ALTEZZA_GIOCATORE = 1.8
+export const RAGGIO_GIOCATORE = 0.25
+/** Secondi tra la partenza del tiro e il salto. */
+export const RITARDO_SALTO = { minimo: 0, massimo: 0.3 }
+export const ALTEZZA_SALTO = { minima: 0.3, massima: 0.5 }

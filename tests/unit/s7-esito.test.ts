@@ -74,15 +74,16 @@ describe('S7.2 esito senza gol', () => {
   })
 
   it('su tutta la griglia, con e senza portiere, l\'esito corrisponde all\'ultimo contatto', () => {
-    const contatti = { Parata: 0, Palo: 0, Fuori: 0 }
+    const contatti = { Parata: 0, Palo: 0, Barriera: 0, Fuori: 0 }
     for (const portiere of [true, false])
       for (const c of comandiGriglia()) {
         const { esito, ultimoContatto } = simulaTiro(creaScenario('rigori', 1), c, { portiere })
         if (!portiere) expect(ultimoContatto).not.toBe('portiere')
         if (esito === 'Gol') continue
-        expect(ultimoContatto).toBe({ Parata: 'portiere', Palo: 'palo', Fuori: null }[esito])
+        expect(ultimoContatto).toBe({ Parata: 'portiere', Palo: 'palo', Barriera: 'barriera', Fuori: null }[esito])
         contatti[esito]++
       }
+    expect(contatti.Barriera).toBe(0)
     expect(contatti.Parata).toBeGreaterThan(0)
     expect(contatti.Palo).toBeGreaterThan(0)
     expect(contatti.Fuori).toBeGreaterThan(0)

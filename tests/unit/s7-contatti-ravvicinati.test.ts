@@ -122,7 +122,7 @@ describe('S7.1, S7.2 e S7.3 fuori dalla griglia', () => {
         JSON.stringify(comando),
       )
       if (esito === 'Parata') parate++
-      if (esito !== 'Gol') expect(ultimoContatto).toBe({ Parata: 'portiere', Palo: 'palo', Fuori: null }[esito!])
+      if (esito !== 'Gol') expect(ultimoContatto).toBe({ Parata: 'portiere', Palo: 'palo', Barriera: 'barriera', Fuori: null }[esito!])
       else if (ultimoContatto === 'palo') golDopoPalo++
       expect(tempo).toBeLessThanOrEqual(6)
     }
