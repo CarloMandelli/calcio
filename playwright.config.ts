@@ -13,6 +13,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // Anche in CI si vede la durata di ogni test.
+  reporter: 'list',
   use: { baseURL: indirizzoEsterno || indirizzoLocale },
   projects: [
     { name: 'chromium', use: { ...devices['Pixel 7'], ...schermo } },

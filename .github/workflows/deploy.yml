@@ -43,6 +43,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.parte }}/2
+      - if: always() && matrix.browser == 'webkit' && matrix.parte == 1
+        run: nproc; uptime; npm run test:e2e -- --project=webkit --workers=1 tests/e2e/s3-tiro-limiti.spec.ts -g "24 tiri"
   deploy:
     # Senza always() o simili: se un job richiesto fallisce, è annullato o saltato, non si pubblica.
     needs: [unit, e2e]

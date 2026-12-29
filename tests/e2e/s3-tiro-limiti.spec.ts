@@ -89,12 +89,15 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
 
     for (let seed = 0; seed < 24; seed++) {
       const { u, v, ms } = COMANDI[seed % COMANDI.length]!
+      const T = [performance.now()]
       await apri(page, seed)
+      T.push(performance.now())
       const r = await rettangolo(page, '#pallone')
       const punto = { x: r.x + (r.width / 2) * (1 + u), y: r.y + (r.height / 2) * (1 - v) }
       await dito(page).appoggia(punto)
       await dito(page).alza(punto)
       await tira(page, ms)
+      T.push(performance.now())
       const partenza = await page.evaluate(() => {
         const finestra = window as Finestra
         finestra.palloni.length = 0
@@ -110,7 +113,9 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
       const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
       const scenario = creaScenario('rigori', mescola(seed, 0))
       const previsto = simulaTiro(scenario, comando)
+      T.push(performance.now())
       await page.clock.runFor(6000)
+      T.push(performance.now())
       expect(await dati(page), caso).toMatchObject({ fase: 'esito', esito: previsto.esito, tiro: '1' })
       esiti.add(previsto.esito)
 
@@ -144,6 +149,8 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
         )
         expect(Math.hypot(x - atteso.x, y - atteso.y), `${caso}, fotogramma ${i}`).toBeLessThanOrEqual(1)
       })
+      T.push(performance.now())
+      console.log('MISURA', ritmo, seed, palloni.length, ...T.slice(1).map((t, i) => Math.round(t - T[i]!)))
     }
     expect(esiti.size).toBeGreaterThanOrEqual(3)
   })
