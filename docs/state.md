@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #34 (sviluppo, ramo card/34)
+Card corrente: #34 (PR #40, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #34, #35, #36, poi prova dell'utente (non blocca), #12, #13, #14, #15, #37, #16, #17
@@ -21,3 +21,4 @@ Note:
 - Dopo il deploy della #36 l'utente riprova il gioco: uscita di lato e scatto del portiere, ora più rapido, mai guardato a schermo.
 - Id nel Project delle card nuove: #33 PVTI_lAHOAPLM184BxONHzhVdHp8, #34 PVTI_lAHOAPLM184BxONHzhVdHsk, #35 PVTI_lAHOAPLM184BxONHzhVdHvw, #36 PVTI_lAHOAPLM184BxONHzhVdHzs, #37 PVTI_lAHOAPLM184BxONHzhVdH3o.
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
+- Architettura §4 da allineare dopo la #34: il limite di 0,6 m dalla linea vale anche per pali e traversa, non solo per il portiere (npm test da 33 a 13 s in locale).
