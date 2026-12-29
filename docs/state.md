@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #14 (sviluppo, ramo card/14)
+Card corrente: #14 (PR #45, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #14, #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
@@ -10,9 +10,8 @@ Note:
 - S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.
 - Titolo "Punizioni e rigori" confermato dall'utente; fine serie 2 s dopo il quinto esito.
 - La #17 si chiude solo dopo la suite E2E sul sito pubblicato; S9.6 su telefono reale spetta all'utente.
-- Da valutare con l'utente quando le punizioni saranno giocabili: il tiro migliore è rasoterra accanto alla barriera, non sopra; leggibilità di porta e portiere da lontano.
+- Da valutare con l'utente quando le punizioni saranno giocabili (#16): il tiro migliore è al 100% di potenza accanto alla barriera (55-56%); sopra la barriera serve il 20-30% di potenza e si segna al massimo il 42-44%, è facile scoprirlo?; leggibilità di porta e portiere da lontano.
 - Non alzare la probabilità di lettura del portiere nei rigori: S5.3 ha un minimo di 10,3% (soglia 10%). Su 1000 blocchi di 300 seed il minimo è 9,0% (10 blocchi sotto il 10%): il test a seed fisso passa, ma non c'è margine.
-- Per la #14: S8.2 misurata su prototipo 54,8 / 55,9 / 56,1% (soglia 40-70%); npm test resta un job solo salvo che un test di difficoltà superi 60 s in CI. Dai lati la combinazione migliore è un tiro al 100% accanto alla barriera: da far provare all'utente.
 - Da guardare a schermo: linea di porta sottile (circa 0,5 px nel rigore, 0,35 px nelle punizioni a 22 m); se poco leggibile il designer fissa uno spessore minimo.
 - Focus da tastiera (design §9): card #37, dopo la serie.
 - Prova dell'utente sul telefono (iPhone, Safari), 2026-12-27: gesti corretti, invito orizzontale leggibile, mira dal solo punto sul pallone confermata, difficoltà giusta, barra per ora bene così, secondo dito che non risponde accettato. Da cambiare: nei rigori si deve poter sbagliare anche di lato (oggi mai, su 120.000 tiri a caso).
@@ -22,5 +21,6 @@ Note:
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
 - Da far provare all'utente dopo la #36: al bordo, tra il 10 e il 30% di potenza, il portiere tocca il 64-71% dei tiri che uscirebbero ("Parata" invece di "Fuori"); la spec lo ammette.
 - S6.1 e S5.3 passano sui seed fissi 0-299 con poco margine: cambiare l'ordine delle estrazioni casuali può farli fallire.
-- Per la #14: job unit in CI già a 1 min 38 s con la barriera (Vitest 87 s, una sola corsa): ricontrollare con l'architetto la regola di divisione.
 - Per la #16, da guardare a schermo: spinta laterale fino a 7,3 cm in un passo quando un giocatore finisce sul pallone; esito a mezz'aria accanto alla barriera; colore #ff9f5a di "Barriera" da aggiungere in stile.css.
+- Tempi: S8.2 dura 17-35 s per zona in CI, job unit 93-116 s. Se un test di difficoltà supera 60 s si torna dall'architetto.
+- L'utente ha chiesto come decide il portiere (2026-12-29): spiegato; nessuna modifica richiesta. Se dopo la prova sembra indovinare troppo, passare al product-owner.
