@@ -14,7 +14,7 @@ const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
 function finale(esito: Esito, posizione: Vec3, velocita: Vec3): Istantanea {
   const pallone = { posizione, velocita, effetto: v(0, 0, 0) }
   // Il movimento finale non guarda `uscita`
-  return { tempo: 1, pallone, portiere: null, ultimoContatto: null, esito, arrivo: posizione, uscita: null }
+  return { tempo: 1, pallone, portiere: null, barriera: null, ultimoContatto: null, esito, arrivo: posizione, uscita: null }
 }
 const fine = (esito: Esito, posizione: Vec3, velocita: Vec3) => creaFineTiro(finale(esito, posizione, velocita), MISURE)
 

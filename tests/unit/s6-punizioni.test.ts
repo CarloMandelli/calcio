@@ -7,7 +7,7 @@ import { comandiGriglia } from '../supporto/griglia'
 
 const SEED = Array.from({ length: 300 }, (_, i) => i)
 const POTENZE = Array.from({ length: 10 }, (_, i) => (i + 1) / 10)
-const SENZA_AVVERSARI = { portiere: false }
+const SENZA_AVVERSARI = { portiere: false, barriera: false }
 
 /** Le tre partenze di S8.2. */
 const PARTENZE = [

@@ -51,7 +51,9 @@ export type Superficie = { restituzione: number; attrito: number }
 export const TERRENO: Superficie = { restituzione: 0.6, attrito: 0.3 }
 export const PALO: Superficie = { restituzione: 0.7, attrito: 0.2 }
 /** Avversari: al posto dell'attrito resta una quota fissa della velocità tangente. */
-export const PORTIERE = { restituzione: 0.3, tangenteResidua: 0.2 }
+export type Corpo = { restituzione: number; tangenteResidua: number }
+export const PORTIERE: Corpo = { restituzione: 0.3, tangenteResidua: 0.2 }
+export const BARRIERA: Corpo = { restituzione: 0.3, tangenteResidua: 0.3 }
 /** Quota di effetto che resta dopo un rimbalzo su terreno, pali o traversa. */
 export const EFFETTO_DOPO_RIMBALZO = 0.7
 /** Sotto questa velocità verticale, in m/s, il pallone non rimbalza più sul terreno: rotola. */
@@ -64,6 +66,8 @@ export const VELOCITA_APPOGGIO = 0.05
  * il contatto avviene al massimo a 0,41 m e un passo a 32 m/s è lungo 0,133 m.
  */
 export const DISTANZA_CONTATTI_PORTA = 0.6
+/** Come sopra, dal piano verticale che contiene i giocatori della barriera: il contatto avviene al massimo a 0,36 m. */
+export const DISTANZA_CONTATTI_BARRIERA = 0.6
 
 // Passo e fine del tiro
 export const DT = 1 / 240

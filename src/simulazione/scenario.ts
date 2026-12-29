@@ -1,3 +1,4 @@
+import { estraiBarriera, type Barriera } from '../avversari/barriera'
 import { estraiPortiere, type SceltePortiere } from '../avversari/portiere'
 import { creaCasuale, type Casuale } from '../comune/casuale'
 import type { Modalita, Vec3 } from '../comune/tipi'
@@ -5,8 +6,8 @@ import { DISTANZA_PUNIZIONE, PARTENZA_RIGORE, RAGGIO_PALLONE, ZONE_PUNIZIONE } f
 
 export type ScenarioRigore = { modalita: 'rigori'; seed: number; partenza: Vec3; portiere: SceltePortiere }
 
-/** Mancano la barriera (#13) e il portiere (#14): per ora si simula solo il tiro senza avversari. */
-export type ScenarioPunizione = { modalita: 'punizioni'; seed: number; partenza: Vec3; portiere: null }
+/** Manca il portiere (#14): per ora si simulano solo i tiri senza. */
+export type ScenarioPunizione = { modalita: 'punizioni'; seed: number; partenza: Vec3; barriera: Barriera; portiere: null }
 
 /** Tutto ciò che è deciso prima del tiro: qui finiscono tutte le estrazioni casuali. */
 export type Scenario = ScenarioRigore | ScenarioPunizione
@@ -19,9 +20,10 @@ export function creaScenario(modalita: Modalita, seed: number, partenza?: Readon
   if (modalita === 'rigori') {
     return { modalita, seed, partenza: { ...(partenza ?? PARTENZA_RIGORE) }, portiere: estraiPortiere(casuale) }
   }
-  // Si estrae anche con una partenza fissa: barriera e portiere useranno i valori successivi.
+  // Si estrae anche con una partenza fissa: la barriera usa i valori successivi.
   const estratta = estraiPartenza(casuale)
-  return { modalita, seed, partenza: { ...(partenza ?? estratta) }, portiere: null }
+  const effettiva = { ...(partenza ?? estratta) }
+  return { modalita, seed, partenza: effettiva, barriera: estraiBarriera(casuale, effettiva), portiere: null }
 }
 
 /** Estrae sempre tre valori, nello stesso ordine: zona, distanza dalla linea, `x`. */

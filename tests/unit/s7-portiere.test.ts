@@ -52,7 +52,7 @@ function controlla(tiro: Tiro, caso: string): { fine: Istantanea; contatti: Cont
   }
   const { x, y, z } = prima.arrivo!
   const dentro = z <= -0.11 + 1e-9 && Math.abs(x) < 3.592 && y < 2.372
-  const atteso = dentro ? 'Gol' : { portiere: 'Parata', palo: 'Palo', nessuno: 'Fuori' }[contatti.at(-1) ?? 'nessuno']
+  const atteso = dentro ? 'Gol' : { portiere: 'Parata', palo: 'Palo', barriera: 'Barriera', nessuno: 'Fuori' }[contatti.at(-1) ?? 'nessuno']
   if (prima.esito !== atteso) throw new Error(`esito ${prima.esito} invece di ${atteso}: ${caso}`)
   return { fine: prima, contatti }
 }

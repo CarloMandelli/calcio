@@ -2,6 +2,7 @@ import type { Vec3 } from '../comune/tipi'
 import { interpola, modulo, prodottoScalare, sommaScalata } from '../comune/vettori'
 import {
   ALTEZZA_PORTA,
+  BARRIERA,
   DECELERAZIONE_ROTOLAMENTO,
   EFFETTO_DOPO_RIMBALZO,
   GRAVITA,
@@ -13,6 +14,7 @@ import {
   TERRENO,
   VELOCITA_APPOGGIO,
   VELOCITA_ROTOLAMENTO,
+  type Corpo,
   type Superficie,
 } from './costanti'
 import type { Pallone } from './pallone'
@@ -76,6 +78,14 @@ function rimbalza(p: Pallone, normale: Vec3, { restituzione, attrito }: Superfic
     y: p.effetto.y * EFFETTO_DOPO_RIMBALZO,
     z: p.effetto.z * EFFETTO_DOPO_RIMBALZO,
   }
+}
+
+/** Urto contro un avversario, considerato fermo; `velocita` è quella al tocco e va verso il corpo. */
+function rimbalzaSulCorpo(p: Pallone, velocita: Vec3, normale: Vec3, { restituzione, tangenteResidua }: Corpo): void {
+  const vn = prodottoScalare(velocita, normale)
+  const tangente = sommaScalata(velocita, normale, -vn)
+  p.velocita = sommaScalata(sommaScalata({ x: 0, y: 0, z: 0 }, tangente, tangenteResidua), normale, -restituzione * vn)
+  p.effetto = { x: 0, y: 0, z: 0 }
 }
 
 /** Rimbalzo o rotolamento sul terreno, dopo un passo di `dt` secondi. */
@@ -150,14 +160,55 @@ export function urtaPortiere(prima: Readonly<Pallone>, p: Pallone, capsula: Caps
     return true
   }
 
-  const tangente = sommaScalata(velocita, normale, -vn)
   p.posizione = posizione
-  p.velocita = sommaScalata(
-    sommaScalata({ x: 0, y: 0, z: 0 }, tangente, PORTIERE.tangenteResidua),
-    normale,
-    -PORTIERE.restituzione * vn,
-  )
-  p.effetto = { x: 0, y: 0, z: 0 }
+  rimbalzaSulCorpo(p, velocita, normale, PORTIERE)
+  return true
+}
+
+/**
+ * Porta fuori da tutti i giocatori un pallone che è finito dentro uno di loro. La spinta è orizzontale,
+ * lungo la perpendicolare alla barriera e dal lato del pallone: non fa guadagnare quota e, poiché i
+ * giocatori sono allineati, non porta il pallone in quello vicino.
+ */
+function separaDallaBarriera(posizione: Vec3, giocatori: readonly Capsula[], normale: Vec3): Vec3 {
+  let spinta = 0
+  let lato = 1
+  for (const c of giocatori) {
+    const distacco = distaccoDallAsse(posizione, c)
+    const soglia = RAGGIO_PALLONE + c.raggio
+    if (modulo(distacco) >= soglia) continue
+    const lungoNormale = prodottoScalare(distacco, normale)
+    const nelPiano = modulo(sommaScalata(distacco, normale, -lungoNormale))
+    lato = lungoNormale < 0 ? -1 : 1
+    spinta = Math.max(spinta, Math.sqrt(soglia ** 2 - nelPiano ** 2) - Math.abs(lungoNormale))
+  }
+  return spinta === 0 ? posizione : sommaScalata(posizione, normale, lato * spinta)
+}
+
+/**
+ * Tocco della barriera, con i giocatori considerati fermi nella posizione di fine passo.
+ * `normale` è la direzione orizzontale perpendicolare alla barriera.
+ */
+export function urtaBarriera(prima: Readonly<Pallone>, p: Pallone, giocatori: readonly Capsula[], normale: Vec3): boolean {
+  const tocchi = giocatori
+    .map((capsula) => ({ capsula, t: istanteContatto(prima.posizione, p.posizione, capsula) }))
+    .filter((tocco): tocco is { capsula: Capsula; t: number } => tocco.t !== null)
+    .sort((a, b) => a.t - b.t)
+
+  for (const { capsula, t } of tocchi) {
+    const posizione = separaDallaBarriera(interpola(prima.posizione, p.posizione, t), giocatori, normale)
+    const velocita = velocitaAlTocco(prima, p, t)
+    const versoIlPallone = versoreDallAsse(posizione, capsula)
+    if (prodottoScalare(velocita, versoIlPallone) >= 0) continue
+    p.posizione = posizione
+    rimbalzaSulCorpo(p, velocita, versoIlPallone, BARRIERA)
+    return true
+  }
+
+  // Il pallone si allontana già da tutti: conta come tocco solo se è un giocatore ad averlo raggiunto.
+  const posizione = separaDallaBarriera(p.posizione, giocatori, normale)
+  if (posizione === p.posizione) return false
+  p.posizione = posizione
   return true
 }
 
