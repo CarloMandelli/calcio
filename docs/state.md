@@ -1,10 +1,10 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #12 (PR #43, in prova dal tester; S4.10 chiarito con D23). Architetto al lavoro su #13 e #14, poi pianificatore per il testo di #12, #13, #14, #16
+Card corrente: nessuna. Architetto al lavoro su #13 e #14, poi pianificatore per il testo di #13, #14, #16, poi sviluppo della #13
 Tentativi: 0
 Blocchi: nessuno
-Ordine: #12, #13, #14, #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42)
+Ordine: #13, #14, #15, #37, #16, #17. In parallelo la prova dell'utente sull'iPhone di #35 e #36 (non blocca): il feedback va al product-owner
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.
@@ -22,3 +22,4 @@ Note:
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
 - Da far provare all'utente dopo la #36: al bordo, tra il 10 e il 30% di potenza, il portiere tocca il 64-71% dei tiri che uscirebbero ("Parata" invece di "Fuori"); la spec lo ammette.
 - Architettura §4: il palo si tocca già da 0,70 raggi tra il 30 e il 70% di potenza, non da 0,71 (dettaglio da allineare).
+- S6.1 e S5.3 passano sui seed fissi 0-299 con poco margine: cambiare l'ordine delle estrazioni casuali può farli fallire.
