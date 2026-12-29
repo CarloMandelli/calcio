@@ -32,6 +32,7 @@ test('D15 la pagina apre un rigore in fase mira, senza scelta', async ({ page })
     tiro: '1',
     gol: '0',
     esito: '',
+    uscita: '',
     potenza: '0',
     u: '0',
     v: '0',

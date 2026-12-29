@@ -12,7 +12,7 @@ const TIRI = [
   { esito: 'Gol', titolo: 'Gol!', frase: 'Il pallone è in rete.', seed: 7001, u: 0.3, v: -0.3, ms: 900 },
   { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha deviato il pallone.', seed: 7000, u: 0.3, v: -0.3, ms: 900 },
   { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', seed: 7003, u: 0.5, v: -0.396, ms: 900 },
-  { esito: 'Fuori', titolo: 'Fuori', frase: 'Il pallone non è entrato in porta.', seed: 7000, u: -0.2, v: -0.6, ms: 900 },
+  { esito: 'Fuori', titolo: 'Fuori', frase: 'Sopra la traversa.', seed: 7000, u: -0.2, v: -0.6, ms: 900 },
 ] as const
 
 /** Altezza della scena = altezza − barra − pannello (design §3). */
@@ -155,10 +155,10 @@ for (const [gruppo, { seed, tiri }] of GRUPPI.entries()) {
       expect((await dati(page)).fase).toBe('mira')
       await scegliPunto(page, u, v)
       await tira(page, ms)
-      const atteso = simulaTiro(creaScenario('rigori', mescola(seed, indice)), await comandoLetto(page, ms)).esito
+      const atteso = simulaTiro(creaScenario('rigori', mescola(seed, indice)), await comandoLetto(page, ms))
       await finoAllEsito(page)
-      expect((await dati(page)).esito, `tiro ${indice}`).toBe(atteso)
-      visti.add(atteso)
+      expect(await dati(page), `tiro ${indice}`).toMatchObject({ esito: atteso.esito, uscita: atteso.uscita ?? '' })
+      visti.add(atteso.esito)
       await page.locator('#riprova').tap()
       expect(await dati(page), `dopo il tiro ${indice}`).toEqual(iniziale)
       expect((await immagine()) === scenaIniziale, `scena dopo il tiro ${indice}`).toBe(true)

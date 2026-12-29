@@ -6,3 +6,6 @@ export type Modalita = 'rigori'
 export type Comando = { u: number; v: number; potenza: number }
 
 export type Esito = 'Gol' | 'Parata' | 'Palo' | 'Fuori'
+
+/** Dov'è finito un tiro con esito "Fuori", visto da chi calcia. */
+export type Uscita = 'sinistra' | 'destra' | 'sopra' | 'non-arrivato'
