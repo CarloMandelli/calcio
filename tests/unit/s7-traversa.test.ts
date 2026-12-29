@@ -82,6 +82,23 @@ describe('Appoggio su pali e traversa', () => {
     expect(immobile).toBeLessThanOrEqual(5)
   })
 
+  it('S7.3 e S4.7 pallone che rotola dal palo alla traversa: non resta immobile sull\'incrocio', () => {
+    // Restava fermo per 1167 passi: la spinta fuori dal palo lo lasciava dentro la traversa di 2,8e-7 m.
+    const { immobile, aumento, contatti, minima, fine } = osserva(
+      creaTiroDaPallone({
+        posizione: { x: -3.777974057884421, y: 2.6614038731716576, z: -0.003079780377447605 },
+        velocita: { x: 0.6043574493378401, y: 0.20429095020517707, z: -0.21404141886159778 },
+        effetto: { x: 4.468950368463993, y: -7.209718134254217, z: 15.407989714294672 },
+      }),
+    )
+    expect(contatti).toBeGreaterThan(0)
+    expect(immobile).toBeLessThanOrEqual(5)
+    expect(aumento).toBeLessThanOrEqual(1e-9)
+    expect(minima).toBeGreaterThan(0.17 - 1e-6)
+    expect(fine.esito).toBe('Palo')
+    expect(fine.tempo).toBeLessThan(1)
+  })
+
   it('S7.3 e S4.7 tiri mirati alla traversa: nessun pallone immobile in aria, nessuna energia in più', () => {
     for (const c of [...BLOCCATI, ...mirati()]) {
       const { immobile, aumento, contatti, minima } = osserva(lancia(c))
