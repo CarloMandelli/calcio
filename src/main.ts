@@ -14,10 +14,10 @@ import {
 } from './fisica/costanti'
 import { puntoValido } from './fisica/lancio'
 import { percentuale, siAnnulla } from './gioco/potenza'
-import { riduci, statoIniziale, type EventoGioco } from './gioco/stato'
+import { riduci, statoIniziale, TIRI_PER_SERIE, type EventoGioco } from './gioco/stato'
 import { collegaMira } from './input/mira'
 import { collegaTira } from './input/pulsante-tira'
-import { collegaRiprova, osservaScambio } from './input/riprova'
+import { collegaRigioca, osservaScambio } from './input/rigioca'
 import {
   eSmartphone,
   inVerticale,
@@ -27,10 +27,10 @@ import {
 } from './piattaforma/dispositivo'
 import { creaFineTiro, DURATA_MOVIMENTO, type FineTiro, type MisureCampo } from './rendering/fine-tiro'
 import {
-  aggiornaSchermataTiro,
+  aggiornaSchermataGioco,
   dissolviScena,
   mostraInvitoTelefono,
-  mostraSchermataTiro,
+  mostraSchermataGioco,
   mostraVelo,
   portaFocusAlTitolo,
   type Gesti,
@@ -52,6 +52,9 @@ const MISURE_CAMPO: MisureCampo = {
 /** Per quanto resta "Tiro annullato", in ms (design §6). */
 const DURATA_AVVISO_ANNULLO = 1200
 
+/** Per quanto si vede l'esito prima che la serie prosegua, in s (S7.6). */
+const DURATA_ESITO = 2
+
 function avviaGioco(radice: HTMLElement): void {
   const seed = leggiSeed(new URLSearchParams(location.search).get('seed'))
   let stato = statoIniziale(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!)
@@ -62,18 +65,25 @@ function avviaGioco(radice: HTMLElement): void {
   let tempoTiro = 0
   /** Dall'esito in poi. */
   let movimento: FineTiro | null = null
+  /** Secondi in cui l'esito è stato visibile. */
+  let esitoVisto = 0
+  /** Dopo l'esito non si muove più nulla: inutile ridisegnare. */
+  let scenaFerma = false
   const scia = creaScia()
   /** Istante dell'ultimo avanzamento della scena. */
   let ultimoIstante = 0
   let fotogrammaRichiesto = 0
   let avvisoAnnullo: ReturnType<typeof setTimeout> | undefined
 
-  const schermata = mostraSchermataTiro(radice, stato.modalita, IMPATTO_MASSIMO)
-  const { scena, pallone, azione, tira, riprova } = schermata
+  const schermata = mostraSchermataGioco(radice, stato.modalita, {
+    impattoMassimo: IMPATTO_MASSIMO,
+    tiriPerSerie: TIRI_PER_SERIE,
+  })
+  const { gioco, scena, pallone, tira, rigioca } = schermata
 
   function aggiorna() {
     const { potenza } = stato.comando
-    aggiornaSchermataTiro(schermata, stato, gesti, { percentuale: percentuale(potenza), annulla: siAnnulla(potenza) })
+    aggiornaSchermataGioco(schermata, stato, gesti, { percentuale: percentuale(potenza), annulla: siAnnulla(potenza) })
   }
   function disegna() {
     const { modalita, partenza } = stato.scenario
@@ -107,23 +117,32 @@ function avviaGioco(radice: HTMLElement): void {
     }
   }
 
-  /** Dopo l'esito i fotogrammi continuano finché pallone, rete e scia si fermano. */
+  /**
+   * Dopo l'esito la scena si ridisegna finché pallone, rete e scia si fermano; i fotogrammi continuano per contare
+   * l'attesa. Contando i fotogrammi, e non con un timer, l'attesa si ferma quando la pagina è nascosta.
+   */
   function avanzaScena(secondi: number) {
     const passati = Math.min(secondi, FOTOGRAMMA_MASSIMO)
     tempoTiro += passati
-    scia.invecchia(passati)
+    // Sotto "Ruota il telefono" l'esito non si vede: l'attesa riprende in verticale
+    if (stato.fase === 'esito' && inVerticale()) esitoVisto += passati
     if (stato.fase === 'volo' && volo) {
       istantanea = volo.avanza(secondi)
       if (istantanea.esito !== null) {
         movimento = creaFineTiro(istantanea, MISURE_CAMPO)
+        esitoVisto = 0
         stato = riduci(stato, { tipo: 'concludi', esito: istantanea.esito, uscita: istantanea.uscita })
         aggiorna()
       }
     }
-    lasciaScia()
-    disegna()
-    const siMuove = movimento === null || secondiDallaFine() < movimento.durata
-    if (siMuove || scia.punti().length > 0) chiediFotogramma()
+    if (!scenaFerma) {
+      scia.invecchia(passati)
+      lasciaScia()
+      disegna()
+      scenaFerma = movimento !== null && secondiDallaFine() >= movimento.durata && scia.punti().length === 0
+    }
+    if (stato.fase === 'esito' && esitoVisto >= DURATA_ESITO) prosegui({ tipo: 'prosegui' })
+    else chiediFotogramma()
   }
   function lasciaScia() {
     if (movimentoRidotto()) return
@@ -133,15 +152,18 @@ function avviaGioco(radice: HTMLElement): void {
     }
   }
 
-  function preparaNuovoTiro() {
-    if (stato.fase !== 'esito') return
+  /** Dall'esito al tiro successivo o alla fine della serie, e da qui alla serie nuova: del tiro precedente non resta nulla. */
+  function prosegui(evento: EventoGioco) {
+    const dopoEsito = stato.fase === 'esito'
+    // Un dito rimasto sul pallone dal tiro precedente non sposta il punto del nuovo
+    mira.interrompi()
     cancelAnimationFrame(fotogrammaRichiesto)
-    stato = riduci(stato, { tipo: 'riprova' })
+    stato = riduci(stato, evento)
     volo = null
     movimento = null
     istantanea = istantaneaIniziale(stato.scenario)
     scia.svuota()
-    if (!movimentoRidotto()) dissolviScena(schermata)
+    if (dopoEsito && stato.fase === 'mira' && !movimentoRidotto()) dissolviScena(schermata)
     disegna()
     aggiorna()
   }
@@ -152,6 +174,7 @@ function avviaGioco(radice: HTMLElement): void {
     if (stato.fase === 'volo') {
       volo = creaVolo(creaTiro(stato.scenario, stato.comando))
       tempoTiro = 0
+      scenaFerma = false
       ultimoIstante = performance.now()
       lasciaScia()
       chiediFotogramma()
@@ -165,9 +188,11 @@ function avviaGioco(radice: HTMLElement): void {
     aggiorna()
   }
 
+  const ignora = osservaScambio(gioco, () => (stato.fase === 'fine' ? 'fine' : 'tiro'))
+
   // Le misure cambiano poco prima dell'avviso di rotazione: un gesto che arriva in mezzo si leggerebbe sbagliato,
   // quindi i comandi guardano l'orientamento da sé.
-  const mira = collegaMira(pallone, {
+  const mira = collegaMira(pallone, () => ignora('tiro'), {
     punta(u, v) {
       if (stato.fase !== 'mira' || !inVerticale()) return
       stato = riduci(stato, { tipo: 'punto', ...puntoValido(u, v) })
@@ -180,9 +205,8 @@ function avviaGioco(radice: HTMLElement): void {
     },
   })
 
-  const ignora = osservaScambio(azione, () => (stato.fase === 'esito' ? riprova : tira))
-  collegaRiprova(riprova, () => !inVerticale() || ignora(riprova), preparaNuovoTiro)
-  const carica = collegaTira(tira, () => !inVerticale() || ignora(tira), {
+  collegaRigioca(rigioca, () => !inVerticale() || ignora('fine'), () => prosegui({ tipo: 'rigioca' }))
+  const carica = collegaTira(tira, () => !inVerticale() || ignora('tiro'), {
     premi() {
       clearTimeout(avvisoAnnullo)
       stato = riduci(stato, { tipo: 'premi' })

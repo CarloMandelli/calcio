@@ -4,6 +4,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { dito } from '../supporto/gesti'
+import { finoAllEsito, prossimoTiro } from '../supporto/serie'
 
 const FORMATI = [
   { width: 360, height: 640 },
@@ -39,7 +40,7 @@ const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as 
 /** S9.4: nella fase indicata i comandi sono interi sullo schermo, abbastanza grandi, e la pagina non scorre. */
 async function controllaComandi(page: Page, fase: string) {
   expect((await dati(page)).fase).toBe(fase)
-  for (const id of ['#pallone', fase === 'esito' ? '#riprova' : '#tira']) {
+  for (const id of ['#barra', '#pallone', '#tira']) {
     const comando = page.locator(id)
     await expect(comando, `${id} in ${fase}`).toBeVisible()
     await expect(comando, `${id} in ${fase}`).toBeInViewport({ ratio: 1 })
@@ -57,7 +58,7 @@ for (const { width, height } of FORMATI) {
   test.describe(`${width} × ${height}`, () => {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
-    test('S10.1 S10.2 S10.3 S9.4 dal punto all\'esito e a "Riprova", senza errori e con i comandi sempre a portata', async ({
+    test('S10.1 S10.2 S10.3 S9.4 dal punto all\'esito e al tiro successivo, senza errori e con i comandi sempre a portata', async ({
       page,
       baseURL,
     }) => {
@@ -89,14 +90,14 @@ for (const { width, height } of FORMATI) {
       await controllaComandi(page, 'carica')
       await suTira.alza(centro)
       await controllaComandi(page, 'volo')
-      await page.clock.runFor(6000)
+      await finoAllEsito(page)
       const comando = { u: Number(u), v: Number(v), potenza: potenzaDopo(600) }
       const previsto = simulaTiro(creaScenario('rigori', mescola(SEED, 0)), comando)
       expect(await dati(page)).toMatchObject({ fase: 'esito', esito: previsto.esito })
       await controllaComandi(page, 'esito')
 
-      await page.locator('#riprova').tap()
-      expect(await dati(page)).toMatchObject({ fase: 'mira', esito: '', u: '0', v: '0' })
+      await prossimoTiro(page)
+      expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', esito: '', u: '0', v: '0' })
       await controllaComandi(page, 'mira')
       expect(problemi).toEqual([])
     })

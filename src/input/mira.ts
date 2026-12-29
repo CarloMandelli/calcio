@@ -11,7 +11,7 @@ export type GestoMira = {
 }
 
 /** L'area di tocco è tutto il quadrato di `pallone`; il gesto continua anche se il dito ne esce. */
-export function collegaMira(pallone: HTMLElement, { punta, rilascia }: AzioniMira): GestoMira {
+export function collegaMira(pallone: HTMLElement, ignora: () => boolean, { punta, rilascia }: AzioniMira): GestoMira {
   let puntatore: number | null = null
 
   const leggi = (e: PointerEvent) => {
@@ -28,7 +28,7 @@ export function collegaMira(pallone: HTMLElement, { punta, rilascia }: AzioniMir
   }
 
   pallone.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary) return
+    if (!e.isPrimary || ignora()) return
     puntatore = e.pointerId
     leggi(e)
   })

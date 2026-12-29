@@ -6,6 +6,7 @@ import { contenutoEsito } from '../../src/rendering/esito'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { dito } from '../supporto/gesti'
+import { prossimoTiro } from '../supporto/serie'
 
 const SEED = 2
 /** A 600 ms la potenza è al 50%. */
@@ -92,8 +93,7 @@ for (const { uscita, frase, u, v } of TIRI) {
     if (uscita === 'sopra') expect(segno.x).toBeCloseTo(0.5, 2)
     expect(segno.y).toBeLessThan(0.3)
 
-    await page.clock.runFor(1000)
-    await page.locator('#riprova').tap()
+    await prossimoTiro(page)
     expect(await dati(page)).toMatchObject({ fase: 'mira', esito: '', uscita: '' })
     await expect(page.locator('#esito')).toBeEmpty()
   })

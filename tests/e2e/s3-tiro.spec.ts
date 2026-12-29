@@ -7,6 +7,7 @@ import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { dopoLEsito, finoAllEsito } from '../supporto/serie'
 import { MISURE } from '../supporto/misure'
 
 const FORMATI = [
@@ -241,7 +242,7 @@ test('S2.3 senza aver toccato il pallone la riga invita a farlo in mira e descri
   await attesa('carica', 'Va al centro, basso')
   await d.alza(dentro)
   await attesa('volo', 'Va al centro, basso')
-  await page.clock.runFor(6000)
+  await finoAllEsito(page)
   await attesa('esito', 'Va al centro, basso')
 })
 
@@ -295,8 +296,7 @@ test('pointercancel e pagina nascosta annullano la carica; il dito che si alza d
   await d.interrompi(dentro)
   await attesoVolo(page, 50)
   await nascondi(false)
-  await page.clock.runFor(6000)
-  await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'esito')
+  await finoAllEsito(page)
 })
 
 test('un secondo dito non carica, non sposta la carica e non la conclude', async ({ page }) => {
@@ -342,7 +342,7 @@ test('S2.3 S3.4 da quando si preme "Tira" all\'esito il punto non cambia; in vol
     await tira(page, 40)
     await page.touchscreen.tap(dentro.x, dentro.y)
   }
-  await page.clock.runFor(6000)
+  await finoAllEsito(page)
   const { esito, fase } = await dati(page)
   expect(fase).toBe('esito')
   const comando = { u: Number(u), v: Number(v), potenza: 0.5 }
@@ -417,8 +417,8 @@ for (const { seed, u, v, ms, atteso, portiere } of TIRI) {
     expect(a.x - da.x < -0.5 ? 'sinistra' : a.x - da.x > 0.5 ? 'destra' : 'centro').toBe(portiere)
     expect(await colore(page, p.proietta(petto(fine))), 'maglia del portiere').toEqual(MAGLIA)
 
-    // Il pallone completa il movimento nel disegno; da 2 s dopo l'esito tutto resta fermo
-    await page.clock.runFor(1970)
+    // Il pallone completa il movimento nel disegno; dopo 1,9 s tutto resta fermo
+    await page.clock.runFor(1900)
     // Due parate finiscono di lato, fuori dall'inquadratura
     const arrivo = p.proietta(movimento.posizione(1.5))
     expect(arrivo.x > 0 && arrivo.x < 360).toBe(![5, 9].includes(seed))
@@ -427,9 +427,11 @@ for (const { seed, u, v, ms, atteso, portiere } of TIRI) {
     }
     const scena = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
     const prima = await scena()
-    await page.clock.runFor(1000)
+    await page.clock.runFor(50)
     expect(await scena()).toBe(prima)
     await expect(page.locator('#tira')).toBeDisabled()
+    await dopoLEsito(page)
+    expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', gol: atteso === 'Gol' ? '1' : '0' })
   })
 }
 
@@ -468,7 +470,7 @@ for (const { width, height, potenza, tira: misure } of FORMATI) {
       await controlla('annullato')
       await tira(page, 600)
       await controlla('volo')
-      await page.clock.runFor(6000)
+      await finoAllEsito(page)
       await controlla('esito')
     })
   })

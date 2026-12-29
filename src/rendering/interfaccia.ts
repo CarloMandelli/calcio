@@ -4,16 +4,26 @@ import { descriviEffetto } from './effetto'
 import { contenutoEsito } from './esito'
 import { disegnoPallone } from './pallone'
 
-const TESTI: Record<ModalitaGiocabile, { titolo: string; barra: string; scena: string }> = {
-  rigori: { titolo: 'Rigori', barra: 'Rigore', scena: 'Porta con portiere' },
+const TESTI: Record<ModalitaGiocabile, { titolo: string; scena: string }> = {
+  rigori: { titolo: 'Rigori', scena: 'Porta con portiere' },
 }
 
 /** Tra un tiro e il successivo, in ms. */
 const DURATA_DISSOLVENZA = 200
 
-export type SchermataTiro = {
+/** Limiti decisi da fisica e gioco, che il disegno non importa. */
+export type Limiti = {
+  /** Limite della zona valida, in frazioni del raggio. */
+  impattoMassimo: number
+  tiriPerSerie: number
+}
+
+export type SchermataGioco = {
   gioco: HTMLElement
   titolo: HTMLElement
+  tiriPerSerie: number
+  numeroTiro: HTMLElement
+  gol: HTMLElement
   /** "Ruota il telefono": copre la schermata in orizzontale. */
   velo: HTMLElement
   scena: HTMLCanvasElement
@@ -25,12 +35,13 @@ export type SchermataTiro = {
   copia: HTMLElement
   rigaPotenza: HTMLElement
   potenza: HTMLElement
-  /** Il rettangolo che "Tira" e "Riprova" occupano a turno. */
-  azione: HTMLElement
   tira: HTMLButtonElement
-  riprova: HTMLButtonElement
   scrittaTira: HTMLElement
   aiutoTira: HTMLElement
+  /** "Serie finita": in fase `fine` prende il posto di tutto il resto. */
+  titoloFine: HTMLElement
+  risultato: HTMLElement
+  rigioca: HTMLButtonElement
 }
 
 /** Stato dei gesti, che non fa parte della partita. */
@@ -52,8 +63,11 @@ export type PotenzaMostrata = {
   annulla: boolean
 }
 
-/** `impattoMassimo`: limite della zona valida in frazioni del raggio; arriva dalla fisica, che il disegno non importa. */
-export function mostraSchermataTiro(radice: HTMLElement, modalita: ModalitaGiocabile, impattoMassimo: number): SchermataTiro {
+export function mostraSchermataGioco(
+  radice: HTMLElement,
+  modalita: ModalitaGiocabile,
+  { impattoMassimo, tiriPerSerie }: Limiti,
+): SchermataGioco {
   const testi = TESTI[modalita]
 
   const gioco = document.createElement('main')
@@ -65,7 +79,9 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: ModalitaGioca
 
   const barra = document.createElement('div')
   barra.id = 'barra'
-  barra.append(crea('p', testi.barra))
+  const numeroTiro = crea('p', '')
+  const gol = crea('p', '')
+  barra.append(numeroTiro, gol)
 
   const scena = document.createElement('canvas')
   scena.id = 'scena'
@@ -122,15 +138,9 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: ModalitaGioca
   const scrittaTira = tira.querySelector<HTMLElement>('.scritta')!
   const aiutoTira = tira.querySelector<HTMLElement>('.aiuto')!
 
-  const riprova = document.createElement('button')
-  riprova.id = 'riprova'
-  riprova.type = 'button'
-  riprova.hidden = true
-  riprova.innerHTML = '<span class="faccia">Riprova</span>'
-
   const azione = document.createElement('div')
   azione.id = 'azione'
-  azione.append(tira, riprova)
+  azione.append(tira)
 
   const colonnaTira = document.createElement('div')
   colonnaTira.id = 'colonna-tira'
@@ -142,12 +152,33 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: ModalitaGioca
   copia.setAttribute('aria-hidden', 'true')
   copia.innerHTML = `<div>${disegnoPallone(impattoMassimo)}<div class="segno"></div></div>`
 
-  gioco.append(titolo, barra, scena, scenaPrecedente, esito, pannello, copia)
+  const titoloFine = crea('h1', 'Serie finita')
+  titoloFine.tabIndex = -1
+  const risultato = crea('p', '')
+  risultato.id = 'risultato'
+
+  const riepilogo = document.createElement('div')
+  riepilogo.id = 'riepilogo'
+  riepilogo.append(titoloFine, risultato, crea('p', testi.titolo))
+
+  const rigioca = document.createElement('button')
+  rigioca.id = 'rigioca'
+  rigioca.type = 'button'
+  rigioca.textContent = 'Rigioca'
+
+  const fine = document.createElement('section')
+  fine.id = 'fine'
+  fine.append(riepilogo, rigioca)
+
+  gioco.append(titolo, barra, scena, scenaPrecedente, esito, pannello, copia, fine)
   const velo = creaVeloRotazione()
   radice.replaceChildren(gioco, velo)
   return {
     gioco,
     titolo,
+    tiriPerSerie,
+    numeroTiro,
+    gol,
     velo,
     scena,
     scenaPrecedente,
@@ -157,11 +188,12 @@ export function mostraSchermataTiro(radice: HTMLElement, modalita: ModalitaGioca
     copia,
     rigaPotenza,
     potenza,
-    azione,
     tira,
-    riprova,
     scrittaTira,
     aiutoTira,
+    titoloFine,
+    risultato,
+    rigioca,
   }
 }
 
@@ -183,28 +215,32 @@ function creaVeloRotazione(): HTMLElement {
 }
 
 /** Sotto il velo i comandi non rispondono nemmeno a tastiera e tecnologie assistive. */
-export function mostraVelo({ gioco, velo }: SchermataTiro, visibile: boolean): void {
+export function mostraVelo({ gioco, velo }: SchermataGioco, visibile: boolean): void {
   gioco.inert = visibile
   velo.hidden = !visibile
 }
 
 /** Al cambio di schermata il focus va al titolo di quella visibile (design §9). */
-export function portaFocusAlTitolo({ titolo, velo }: SchermataTiro): void {
-  const visibile = velo.hidden ? titolo : velo.querySelector('h1')
+export function portaFocusAlTitolo({ gioco, titolo, titoloFine, velo }: SchermataGioco): void {
+  const sotto = gioco.dataset.fase === 'fine' ? titoloFine : titolo
+  const visibile = velo.hidden ? sotto : velo.querySelector('h1')
   visibile?.focus({ preventScroll: true })
 }
 
-export function aggiornaSchermataTiro(
-  schermata: SchermataTiro,
+export function aggiornaSchermataGioco(
+  schermata: SchermataGioco,
   stato: StatoGioco,
   gesti: Gesti,
   potenza: PotenzaMostrata,
 ): void {
-  const { gioco, effetto, pallone, copia, esito, riprova } = schermata
+  const { gioco, tiriPerSerie, numeroTiro, gol, risultato, effetto, pallone, copia, esito } = schermata
   const { u, v } = stato.comando
   // Solo quando cambia: riscriverlo ripeterebbe annuncio e dissolvenza
   if (gioco.dataset.esito !== (stato.esito ?? '')) esito.innerHTML = contenutoEsito(stato.esito, stato.uscita)
   esponiStato(gioco, stato, potenza.percentuale)
+  numeroTiro.textContent = `Tiro ${stato.tiro} di ${tiriPerSerie}`
+  gol.textContent = `Gol ${stato.gol}`
+  risultato.textContent = `${stato.gol} su ${tiriPerSerie}`
   // Lette da segno e mirino, nel pallone e nella copia
   gioco.style.setProperty('--u', String(u))
   gioco.style.setProperty('--v', String(v))
@@ -218,10 +254,9 @@ export function aggiornaSchermataTiro(
 
   aggiornaPotenza(schermata, stato, potenza)
   aggiornaTira(schermata, stato, gesti)
-  riprova.hidden = stato.fase !== 'esito'
 }
 
-function aggiornaPotenza(schermata: SchermataTiro, stato: StatoGioco, { percentuale, annulla }: PotenzaMostrata): void {
+function aggiornaPotenza(schermata: SchermataGioco, stato: StatoGioco, { percentuale, annulla }: PotenzaMostrata): void {
   const { rigaPotenza, potenza } = schermata
   rigaPotenza.textContent =
     stato.fase === 'mira' ? 'Potenza' : annulla ? `${percentuale}%: annulla` : `Potenza ${percentuale}%`
@@ -230,10 +265,10 @@ function aggiornaPotenza(schermata: SchermataTiro, stato: StatoGioco, { percentu
   potenza.style.setProperty('--potenza', String(stato.comando.potenza))
 }
 
-function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataTiro, { fase }: StatoGioco, gesti: Gesti): void {
+function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataGioco, { fase }: StatoGioco, gesti: Gesti): void {
   const inCarica = fase === 'carica'
   const fuori = inCarica && gesti.ditoFuori
-  tira.disabled = fase === 'volo' || fase === 'esito'
+  tira.disabled = fase !== 'mira' && !inCarica
   tira.classList.toggle('in-carica', inCarica && !fuori)
   tira.classList.toggle('dito-fuori', fuori)
   scrittaTira.textContent = fuori ? 'Annulla' : 'Tira'
@@ -244,7 +279,7 @@ function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataTiro, { fase }:
 }
 
 /** Da chiamare prima di disegnare il nuovo tiro: la scena attuale svanisce sopra di esso (design §4). */
-export function dissolviScena({ scena, scenaPrecedente }: SchermataTiro): void {
+export function dissolviScena({ scena, scenaPrecedente }: SchermataGioco): void {
   scenaPrecedente.width = scena.width
   scenaPrecedente.height = scena.height
   scenaPrecedente.getContext('2d')?.drawImage(scena, 0, 0)

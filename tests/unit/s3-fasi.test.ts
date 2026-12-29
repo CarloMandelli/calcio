@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mescola } from '../../src/comune/casuale'
-import { riduci, statoIniziale, type EventoGioco, type Fase, type StatoGioco } from '../../src/gioco/stato'
+import { riduci, statoIniziale, TIRI_PER_SERIE, type EventoGioco, type Fase, type StatoGioco } from '../../src/gioco/stato'
 import { creaScenario } from '../../src/simulazione/scenario'
 
 const mira = riduci(statoIniziale(42), { tipo: 'punto', u: 0.3, v: -0.4 })
@@ -14,7 +14,8 @@ const EVENTI: EventoGioco[] = [
   { tipo: 'rilascia', potenza: 0.9, dentro: false },
   { tipo: 'interrompi' },
   { tipo: 'concludi', esito: 'Gol', uscita: null },
-  { tipo: 'riprova' },
+  { tipo: 'prosegui' },
+  { tipo: 'rigioca' },
 ]
 
 describe('S3 fasi del tiro', () => {
@@ -46,7 +47,7 @@ describe('S3 fasi del tiro', () => {
     }
   })
 
-  it('D15 S2.3 "Riprova" prepara da capo un rigore con il seed successivo; un annullo non lo consuma', () => {
+  it('S2.3 S7.6 dopo l\'esito, o con "Rigioca", c\'è un rigore da capo con il seed successivo; un annullo non lo consuma', () => {
     let stato = mira
     for (let indice = 1; indice <= 12; indice++) {
       stato = riduci(riduci(stato, { tipo: 'premi' }), { tipo: 'interrompi' })
@@ -55,11 +56,17 @@ describe('S3 fasi del tiro', () => {
         { tipo: 'premi' },
         { tipo: 'rilascia', potenza: 0.6, dentro: true },
         { tipo: 'concludi', esito: 'Fuori', uscita: 'sopra' },
-        { tipo: 'riprova' },
+        { tipo: 'prosegui' },
+        ...(indice % TIRI_PER_SERIE === 0 ? [{ tipo: 'rigioca' } as const] : []),
       ] satisfies EventoGioco[]) {
         stato = riduci(stato, evento)
       }
-      expect(stato).toEqual({ ...statoIniziale(42), indice, scenario: creaScenario('rigori', mescola(42, indice)) })
+      expect(stato).toEqual({
+        ...statoIniziale(42),
+        indice,
+        tiro: (indice % TIRI_PER_SERIE) + 1,
+        scenario: creaScenario('rigori', mescola(42, indice)),
+      })
     }
   })
 
@@ -67,7 +74,8 @@ describe('S3 fasi del tiro', () => {
     ['mira', ['punto', 'premi']],
     ['carica', ['potenza', 'rilascia', 'interrompi']],
     ['volo', ['concludi']],
-    ['esito', ['riprova']],
+    ['esito', ['prosegui']],
+    ['fine', ['rigioca']],
   ])('S3.4 in fase %s hanno effetto solo %j', (fase, ammessi) => {
     const stato = inFase(fase, 0.5)
     for (const evento of EVENTI) {
