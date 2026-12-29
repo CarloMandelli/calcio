@@ -28,21 +28,26 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with: { path: dist }
   e2e:
-    name: e2e ${{ matrix.browser }} ${{ matrix.parte }}/2
+    name: e2e ${{ matrix.browser }} ${{ matrix.parte }}/${{ matrix.parti }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
-        # Se cambia il numero di parti, aggiornare anche il "/2" nel nome e in --shard.
-        parte: [1, 2]
+        # WebKit su Linux disegna senza scheda grafica: è più lento e ha una parte in più.
+        # Per ogni browser servono tutte le parti da 1 a "parti", altrimenti dei test non girano.
+        include:
+          - { browser: chromium, parte: 1, parti: 2 }
+          - { browser: chromium, parte: 2, parti: 2 }
+          - { browser: webkit, parte: 1, parti: 3 }
+          - { browser: webkit, parte: 2, parti: 3 }
+          - { browser: webkit, parte: 3, parti: 3 }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.parte }}/2
+      - run: npm run test:e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.parte }}/${{ matrix.parti }}
   deploy:
     # Senza always() o simili: se un job richiesto fallisce, è annullato o saltato, non si pubblica.
     needs: [unit, e2e]
