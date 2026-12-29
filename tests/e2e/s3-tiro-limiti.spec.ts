@@ -78,8 +78,13 @@ const RITMI: Record<string, number[] | undefined> = {
   irregolari: [5, 90, 17, 1, 60, 33],
 }
 
-for (const [ritmo, durate] of Object.entries(RITMI)) {
-  test(`S7.3 S4.8 24 tiri con fotogrammi ${ritmo}: esito, durata e posizioni disegnate di simulaTiro`, async ({ page }) => {
+// 24 tiri per ritmo, con i seed da 0 a 23. Ogni test ne fa sei, uno per comando: WebKit su Linux disegna senza
+// scheda grafica e in CI i 24 tiri a 60 fotogrammi al secondo, in un test solo, arrivavano al limite di tempo.
+const PRIMI_SEED = [0, 6, 12, 18]
+
+for (const [ritmo, durate] of Object.entries(RITMI)) for (const primo of PRIMI_SEED) {
+  const ultimo = primo + COMANDI.length - 1
+  test(`S7.3 S4.8 tiri con fotogrammi ${ritmo}, seed ${primo}-${ultimo}: esito, durata e posizioni disegnate di simulaTiro`, async ({ page }) => {
     test.setTimeout(120_000)
     await prepara(page, durate)
     await page.goto('./')
@@ -87,17 +92,14 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
     const p = creaProiezione('rigori', { x: 0, y: 0.11, z: 11 }, 360, 368)
     const esiti = new Set<string>()
 
-    for (let seed = 0; seed < 24; seed++) {
+    for (let seed = primo; seed <= ultimo; seed++) {
       const { u, v, ms } = COMANDI[seed % COMANDI.length]!
-      const T = [performance.now()]
       await apri(page, seed)
-      T.push(performance.now())
       const r = await rettangolo(page, '#pallone')
       const punto = { x: r.x + (r.width / 2) * (1 + u), y: r.y + (r.height / 2) * (1 - v) }
       await dito(page).appoggia(punto)
       await dito(page).alza(punto)
       await tira(page, ms)
-      T.push(performance.now())
       const partenza = await page.evaluate(() => {
         const finestra = window as Finestra
         finestra.palloni.length = 0
@@ -113,9 +115,7 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
       const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
       const scenario = creaScenario('rigori', mescola(seed, 0))
       const previsto = simulaTiro(scenario, comando)
-      T.push(performance.now())
       await page.clock.runFor(6000)
-      T.push(performance.now())
       expect(await dati(page), caso).toMatchObject({ fase: 'esito', esito: previsto.esito, tiro: '1' })
       esiti.add(previsto.esito)
 
@@ -149,8 +149,6 @@ for (const [ritmo, durate] of Object.entries(RITMI)) {
         )
         expect(Math.hypot(x - atteso.x, y - atteso.y), `${caso}, fotogramma ${i}`).toBeLessThanOrEqual(1)
       })
-      T.push(performance.now())
-      console.log('MISURA', ritmo, seed, palloni.length, ...T.slice(1).map((t, i) => Math.round(t - T[i]!)))
     }
     expect(esiti.size).toBeGreaterThanOrEqual(3)
   })
