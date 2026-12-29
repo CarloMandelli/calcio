@@ -24,3 +24,4 @@
 | 2026-12-27 | D20 – Se un dito è già sullo schermo, un altro deve azionare "Tira" o il pallone? | No, resta ignorato | Accettato dall'utente; evita comandi involontari |
 | 2026-12-27 | D21 – Difficoltà e barra della potenza vanno cambiate? | No: soglie dei rigori confermate (D12) e barra invariata (D05); la barra si può rivedere più avanti | L'utente giudica giusta la difficoltà e adatta la barra "per ora" |
 | 2026-12-27 | D22 – Qual è il titolo del gioco? | "Punizioni e rigori" | Confermato dall'utente |
+| 2026-12-29 | D23 – In S4.10, se il tiro colpisce il palo, qual è il punto di arrivo? | Quello in cui il pallone raggiungerebbe la linea di porta senza ostacoli, pali e traversa compresi; i rimbalzi sul terreno contano | S4.10 verifica il legame tra punto scelto e direzione del tiro; dove finisce il pallone dopo il palo dipende dal rimbalzo, non dalla mira |
