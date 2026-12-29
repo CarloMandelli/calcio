@@ -35,7 +35,7 @@ export type Istantanea = {
   /** Secondi simulati dalla partenza. */
   tempo: number
   pallone: Pallone
-  /** null se il tiro è a porta vuota. */
+  /** null se il tiro è a porta vuota e, fino alla #14, nelle punizioni. */
   portiere: Portiere | null
   ultimoContatto: Contatto | null
   esito: Esito | null
@@ -66,7 +66,7 @@ export function istantaneaIniziale(s: Scenario): Istantanea {
   return {
     tempo: 0,
     pallone: { posizione: { ...s.partenza }, velocita: { ...fermo }, effetto: { ...fermo } },
-    portiere: portiereFermo(s.portiere),
+    portiere: s.portiere && portiereFermo(s.portiere),
     ultimoContatto: null,
     esito: null,
     arrivo: null,
@@ -81,8 +81,9 @@ export function prevediArrivoTiro(s: Scenario, c: Comando): ArrivoPrevisto {
 
 export function creaTiro(s: Scenario, c: Comando, opzioni: OpzioniTiro = { portiere: true }): TiroSimulato {
   const pallone = lancia(s.modalita, s.partenza, c)
-  const piano = opzioni.portiere ? pianificaPortiere(s.modalita, s.portiere, pallone, opzioni.arrivoPrevisto) : null
-  return creaTiroDaPallone(pallone, piano)
+  if (!opzioni.portiere) return creaTiroDaPallone(pallone)
+  if (s.modalita === 'punizioni') throw new Error('Nelle punizioni il portiere non esiste ancora (#14): usare { portiere: false }')
+  return creaTiroDaPallone(pallone, pianificaPortiere(s.modalita, s.portiere, pallone, opzioni.arrivoPrevisto))
 }
 
 /** Tiro con un pallone già in moto, senza passare dal comando. */

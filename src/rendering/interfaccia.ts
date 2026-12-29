@@ -1,10 +1,10 @@
-import type { Modalita } from '../comune/tipi'
+import type { ModalitaGiocabile } from '../comune/tipi'
 import type { StatoGioco } from '../gioco/stato'
 import { descriviEffetto } from './effetto'
 import { contenutoEsito } from './esito'
 import { disegnoPallone } from './pallone'
 
-const TESTI: Record<Modalita, { titolo: string; barra: string; scena: string }> = {
+const TESTI: Record<ModalitaGiocabile, { titolo: string; barra: string; scena: string }> = {
   rigori: { titolo: 'Rigori', barra: 'Rigore', scena: 'Porta con portiere' },
 }
 
@@ -53,7 +53,7 @@ export type PotenzaMostrata = {
 }
 
 /** `impattoMassimo`: limite della zona valida in frazioni del raggio; arriva dalla fisica, che il disegno non importa. */
-export function mostraSchermataTiro(radice: HTMLElement, modalita: Modalita, impattoMassimo: number): SchermataTiro {
+export function mostraSchermataTiro(radice: HTMLElement, modalita: ModalitaGiocabile, impattoMassimo: number): SchermataTiro {
   const testi = TESTI[modalita]
 
   const gioco = document.createElement('main')

@@ -1,4 +1,4 @@
-import type { Modalita, Vec3 } from '../comune/tipi'
+import type { ModalitaGiocabile, Vec3 } from '../comune/tipi'
 
 export type Punto = { x: number; y: number }
 
@@ -11,7 +11,7 @@ type Inquadratura = {
   altezzaMinima: number
 }
 
-const INQUADRATURE: Record<Modalita, Inquadratura> = {
+const INQUADRATURE: Record<ModalitaGiocabile, Inquadratura> = {
   rigori: { distanza: 5, altezzaVisuale: 1.8, focale: 612, orizzonteSuolo: 220, altezzaMinima: 284 },
 }
 
@@ -36,7 +36,7 @@ export type Proiezione = {
 }
 
 /** Visuale dietro al pallone, sulla retta che lo unisce al centro della porta; misure della scena in px CSS. */
-export function creaProiezione(modalita: Modalita, partenza: Vec3, larghezza: number, altezza: number): Proiezione {
+export function creaProiezione(modalita: ModalitaGiocabile, partenza: Vec3, larghezza: number, altezza: number): Proiezione {
   const { distanza, altezzaVisuale, focale, orizzonteSuolo, altezzaMinima } = INQUADRATURE[modalita]
   const k = Math.min(larghezza / LARGHEZZA_BASE, altezza / altezzaMinima)
   const f = focale * k

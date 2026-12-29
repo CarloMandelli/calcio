@@ -1,5 +1,5 @@
 import type { Casuale } from '../comune/casuale'
-import type { Modalita, Vec3 } from '../comune/tipi'
+import type { Vec3 } from '../comune/tipi'
 import { interpola } from '../comune/vettori'
 import { urtaTerreno, type Capsula } from '../fisica/contatti'
 import { DT, DURATA_MASSIMA } from '../fisica/costanti'
@@ -29,6 +29,7 @@ import {
   RITARDO_MINIMO,
   SPOSTAMENTO_MINIMO,
   VELOCITA_PORTIERE,
+  type ModalitaConPortiere,
 } from './parametri'
 
 /** Viste da chi calcia. */
@@ -113,7 +114,7 @@ function zonaDi(x: number): Zona {
 
 /** `arrivo` si può passare se è già noto per lo stesso pallone: non dipende dalle scelte del portiere. */
 export function pianificaPortiere(
-  modalita: Modalita,
+  modalita: ModalitaConPortiere,
   scelte: SceltePortiere,
   pallone: Readonly<Pallone>,
   arrivo: ArrivoPrevisto = prevediArrivo(pallone),
