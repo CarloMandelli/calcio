@@ -37,7 +37,7 @@ test('D15 la pagina apre un rigore in fase mira, senza scelta', async ({ page })
     u: '0',
     v: '0',
   })
-  await expect(page.locator('#barra')).toHaveText('Rigore')
+  await expect(page.locator('#barra p')).toHaveText(['Tiro 1 di 5', 'Gol 0'])
   await expect(page.getByRole('heading', { level: 1, name: 'Rigori', exact: true })).toHaveCount(1)
   await expect(page.getByRole('img', { name: 'Porta con portiere', exact: true })).toBeVisible()
   await expect(page.getByRole('button')).toHaveCount(1)

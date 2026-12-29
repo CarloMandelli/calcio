@@ -4,6 +4,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { dopoLEsito, finoAllEsito } from '../supporto/serie'
 
 const SEED = 42
 const VERTICALE = { width: 360, height: 640 }
@@ -105,7 +106,7 @@ test('S9.3 ruotando durante la carica il tiro è annullato e non conta', async (
   await d.appoggia(p)
   await page.clock.runFor(600)
   await d.alza(p)
-  await page.clock.runFor(6000)
+  await finoAllEsito(page)
   const previsto = simulaTiro(creaScenario('rigori', mescola(SEED, 0)), { u: 0, v: 0, potenza: potenzaDopo(600) })
   expect(await dati(page)).toMatchObject({ fase: 'esito', esito: previsto.esito, tiro: '1' })
 })
@@ -121,7 +122,9 @@ test('S9.3 ruotando durante il volo il tiro prosegue e finisce come senza rotazi
   }
   await apri(page)
   await tira()
-  await page.clock.runFor(8000)
+  await finoAllEsito(page, 20)
+  // Scena ferma, poco prima che si prepari il tiro successivo
+  await page.clock.runFor(1950)
   const atteso = { dati: await dati(page), scena: await immagine(page) }
   expect(atteso.dati.fase).toBe('esito')
 
@@ -131,14 +134,16 @@ test('S9.3 ruotando durante il volo il tiro prosegue e finisce come senza rotazi
   await ruota(page, ORIZZONTALE)
   await page.clock.runFor(8000)
   expect(await dati(page)).toEqual(atteso.dati)
-  // Ora sotto il velo c'è "Riprova"
+  // Sotto il velo l'esito resta: l'attesa riparte quando si torna a vederlo
   await provaComandi(page)
   expect(await dati(page)).toEqual(atteso.dati)
   await ruota(page, VERTICALE)
   expect(await dati(page)).toEqual(atteso.dati)
   expect((await immagine(page)) === atteso.scena, 'stessa scena').toBe(true)
-  await page.locator('#riprova').tap()
-  expect((await dati(page)).fase).toBe('mira')
+  await page.clock.runFor(1900)
+  expect((await dati(page)).fase).toBe('esito')
+  await dopoLEsito(page)
+  expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', gol: atteso.dati.gol })
 })
 
 test.describe('aperto in orizzontale', () => {

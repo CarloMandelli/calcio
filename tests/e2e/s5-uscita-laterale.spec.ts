@@ -86,7 +86,7 @@ for (const { width, height, scena } of FORMATI) {
           expect(await colore(page, adesso)).toEqual([244, 246, 248])
           expect(await colore(page, p.proietta({ x: 3.72 * lato, y: 1.5, z: 0 }))).toEqual([255, 255, 255])
 
-          await page.clock.runFor(Math.round((finale.tempo - sullaLinea) * 1000) + 2000)
+          await page.clock.runFor(Math.round((finale.tempo - sullaLinea) * 1000) + 1980)
           await expect(gioco).toHaveAttribute('data-esito', 'Fuori')
           const { fotogrammi } = await page.evaluate(() => ({ fotogrammi: (window as Finestra).fotogrammi }))
           const tempi = fotogrammi.map((f) => ({ ...f, secondi: (f.t - partenza) / 1000 - DT }))

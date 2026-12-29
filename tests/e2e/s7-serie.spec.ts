@@ -1,0 +1,287 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mescola } from '../../src/comune/casuale'
+import type { Esito } from '../../src/comune/tipi'
+import { potenzaDopo } from '../../src/gioco/potenza'
+import { creaScenario } from '../../src/simulazione/scenario'
+import { simulaTiro } from '../../src/simulazione/tiro'
+import { dito } from '../supporto/gesti'
+import { ATTESA, calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, FOTOGRAMMA_RADO, fotogrammiRadi, prossimoTiro, traRigiocaE } from '../supporto/serie'
+
+/** Con questo seed ognuno dei primi sei tiri, dal centro, può essere gol oppure no: dipende dalla potenza. */
+const SEED = 2959
+const FORMATI = [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+]
+const SERIE: { gol: number; esiti: ('Gol' | 'altro')[] }[] = [
+  { gol: 0, esiti: ['altro', 'altro', 'altro', 'altro', 'altro'] },
+  { gol: 3, esiti: ['Gol', 'altro', 'Gol', 'Gol', 'altro'] },
+  { gol: 5, esiti: ['Gol', 'Gol', 'Gol', 'Gol', 'Gol'] },
+]
+
+const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
+const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
+
+async function apri(page: Page, seed = SEED) {
+  await page.clock.install({ time: 0 })
+  await page.goto(`./?seed=${seed}`)
+  await page.clock.pauseAt(60_000)
+  await scenaLarga(page, page.viewportSize()!.width)
+}
+
+/** La scena è stata ridisegnata alla larghezza indicata. */
+const scenaLarga = (page: Page, larghezza: number) =>
+  expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(larghezza * 2)
+
+async function ruota(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height })
+  await scenaLarga(page, width)
+  await expect(page.locator('#ruota-telefono')).toBeVisible({ visible: width > height })
+}
+
+/** Quanto premere, con il punto al centro, perché il tiro con quell'indice sia un gol oppure no. */
+function pressionePer(indice: number, voluto: 'Gol' | 'altro'): { ms: number; esito: Esito } {
+  for (let ms = 240; ms <= 1200; ms += 40) {
+    const comando = { u: 0, v: 0, potenza: potenzaDopo(ms) }
+    const { esito } = simulaTiro(creaScenario('rigori', mescola(SEED, indice)), comando)
+    if ((esito === 'Gol') === (voluto === 'Gol')) return { ms, esito }
+  }
+  throw new Error(`Nessun tiro "${voluto}" con indice ${indice}`)
+}
+
+/** S7.5 S9.4: numero del tiro e gol sono giusti, interi sullo schermo e non coperti. */
+async function controllaBarra(page: Page, fase: string, tiro: number, gol: number) {
+  expect(await dati(page)).toMatchObject({ fase, tiro: String(tiro), gol: String(gol) })
+  const testi = [`Tiro ${tiro} di 5`, `Gol ${gol}`]
+  await expect(page.locator('#barra p')).toHaveText(testi)
+  for (const testo of testi) {
+    const scritta = page.getByText(testo, { exact: true })
+    await expect(scritta).toBeInViewport({ ratio: 1 })
+    expect(
+      await scritta.evaluate((e) => {
+        const { left, top, width, height } = e.getBoundingClientRect()
+        return document.elementFromPoint(left + width / 2, top + height / 2) === e
+      }),
+      `${testo} in ${fase}`,
+    ).toBe(true)
+  }
+  expect(await scorrimento(page)).toEqual([0, 0])
+}
+
+const scorrimento = (page: Page) =>
+  page.evaluate(() => {
+    const d = document.documentElement
+    return [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight]
+  })
+
+for (const { width, height } of FORMATI) {
+  test.describe(`${width} × ${height}`, () => {
+    test.use({ viewport: { width, height }, screen: { width, height } })
+
+    for (const { gol: totale, esiti } of SERIE) {
+      test(`S7.4 S7.5 S7.6 S7.7 S9.4 una serie da ${totale} gol, dal primo tiro a "Rigioca"`, async ({ page }) => {
+        // La serie non si può dividere: fotogrammi radi e il doppio del limite predefinito
+        test.setTimeout(60_000)
+        await apri(page)
+        await fotogrammiRadi(page)
+        const scenaIniziale = await immagine(page)
+        let gol = 0
+        for (const [indice, voluto] of esiti.entries()) {
+          const tiro = indice + 1
+          await controllaBarra(page, 'mira', tiro, gol)
+          // Un tiro annullato non conta
+          const { d, p } = { d: dito(page, undefined, '#tira'), p: (await page.locator('#tira').boundingBox())! }
+          const centro = { x: p.x + p.width / 2, y: p.y + p.height / 2 }
+          await d.appoggia(centro)
+          await page.clock.runFor(60)
+          await controllaBarra(page, 'carica', tiro, gol)
+          await d.alza(centro)
+          await controllaBarra(page, 'mira', tiro, gol)
+
+          const { ms, esito } = pressionePer(indice, voluto)
+          await calcia(page, ms)
+          await controllaBarra(page, 'volo', tiro, gol)
+          await finoAllEsito(page, 20)
+          if (esito === 'Gol') gol++
+          expect((await dati(page)).esito).toBe(esito)
+          await controllaBarra(page, 'esito', tiro, gol)
+          await expect(page.getByText('Riprova')).toHaveCount(0)
+
+          // finoAllEsito arriva 0-20 ms dopo la comparsa; il tiro nuovo al primo fotogramma utile
+          await page.clock.runFor(ATTESA - 20)
+          expect((await dati(page)).fase).toBe('esito')
+          await page.clock.runFor(20 + FOTOGRAMMA_RADO)
+          expect((await dati(page)).fase).toBe(tiro < 5 ? 'mira' : 'fine')
+          await expect(page.locator('#esito')).toBeEmpty()
+          expect(await dati(page)).toMatchObject({ esito: '', uscita: '', potenza: '0', u: '0', v: '0' })
+        }
+
+        expect(gol).toBe(totale)
+        expect(await dati(page)).toMatchObject({ fase: 'fine', tiro: '5', gol: String(totale) })
+        const titolo = page.getByRole('heading', { level: 1 })
+        await expect(titolo).toHaveText('Serie finita')
+        const risultato = page.getByText(`${totale} su 5`, { exact: true })
+        const rigioca = page.getByRole('button')
+        await expect(rigioca).toHaveText('Rigioca')
+        for (const elemento of [titolo, risultato, page.getByText('Rigori', { exact: true }).last(), rigioca]) {
+          await expect(elemento).toBeInViewport({ ratio: 1 })
+        }
+        await expect(titolo).toHaveCSS('font-size', '24px')
+        await expect(risultato).toHaveCSS('font-size', '72px')
+        const r = (await rigioca.boundingBox())!
+        expect(r).toEqual({ x: 16, y: height - 24 - 56, width: width - 32, height: 56 })
+        expect(await scorrimento(page)).toEqual([0, 0])
+        for (const nascosto of ['#barra p', '#scena', '#tira', '#pallone', '#esito']) {
+          await expect(page.locator(nascosto).first()).toBeHidden()
+        }
+
+        await rigioca.tap()
+        await controllaBarra(page, 'mira', 1, 0)
+        expect(await dati(page)).toMatchObject({ modalita: 'rigori', seed: String(SEED), esito: '', u: '0', v: '0' })
+        await expect(page.locator('#fine')).toBeHidden()
+        await expect(page.locator('#tira')).toBeEnabled()
+        expect((await immagine(page)) === scenaIniziale, 'scena senza residui').toBe(true)
+      })
+    }
+  })
+}
+
+test('S7.4 S7.7 la seconda serie usa seed nuovi e conta da zero', async ({ page }) => {
+  await apri(page)
+  await finoAllUltimoEsito(page)
+  await prossimoTiro(page)
+  const { ms } = pressionePer(5, 'Gol')
+  await calcia(page, ms)
+  await finoAllEsito(page)
+  expect(await dati(page)).toMatchObject({ esito: 'Gol', tiro: '1', gol: '1' })
+})
+
+test('S9.3 ruotando prima del tiro numero e gol restano; a esito mostrato l\'attesa aspetta il ritorno', async ({ page }) => {
+  await apri(page)
+  await calcia(page, pressionePer(0, 'Gol').ms)
+  await finoAllEsito(page, 20)
+  await prossimoTiro(page)
+  const prima = await dati(page)
+  expect(prima).toMatchObject({ fase: 'mira', tiro: '2', gol: '1' })
+  await ruota(page, 640, 360)
+  await page.clock.runFor(5000)
+  await ruota(page, 360, 640)
+  expect(await dati(page)).toEqual(prima)
+  await controllaBarra(page, 'mira', 2, 1)
+
+  // Metà attesa, rotazione lunga, poi l'altra metà
+  await calcia(page, pressionePer(1, 'Gol').ms)
+  await finoAllEsito(page, 20)
+  await page.clock.runFor(1000)
+  await ruota(page, 640, 360)
+  await page.clock.runFor(10_000)
+  expect(await dati(page)).toMatchObject({ fase: 'esito', tiro: '2', gol: '2' })
+  await ruota(page, 360, 640)
+  await controllaBarra(page, 'esito', 2, 2)
+  await page.clock.runFor(900)
+  expect((await dati(page)).fase).toBe('esito')
+  await page.clock.runFor(200)
+  await controllaBarra(page, 'mira', 3, 2)
+})
+
+test('S9.3 S9.4 ruotando sulla fine serie il velo la copre e al ritorno il risultato è lo stesso', async ({ page }) => {
+  await apri(page)
+  await finoAllaFine(page)
+  const prima = await dati(page)
+  const r = (await page.locator('#rigioca').boundingBox())!
+  await ruota(page, 640, 360)
+  await expect(page.locator('#ruota-telefono h1')).toBeFocused()
+  // Tocchi e tasti sul velo, dove sotto c'è "Rigioca"
+  const sotto = (await page.locator('#rigioca').boundingBox())!
+  await page.touchscreen.tap(sotto.x + sotto.width / 2, sotto.y + sotto.height / 2)
+  for (const tasto of ['Tab', 'Enter', 'Space']) await page.keyboard.press(tasto)
+  await page.clock.runFor(5000)
+  expect(await dati(page)).toEqual(prima)
+
+  await ruota(page, 360, 640)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Serie finita')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  expect(await dati(page)).toEqual(prima)
+  expect(await page.locator('#rigioca').boundingBox()).toEqual(r)
+  await page.locator('#rigioca').tap()
+  await controllaBarra(page, 'mira', 1, 0)
+})
+
+test('S7.6 un dito rimasto sul pallone o su "Tira" dall\'esito non tocca il tiro successivo', async ({ page }) => {
+  await apri(page)
+  const pallone = (await page.locator('#pallone').boundingBox())!
+  const tira = (await page.locator('#tira').boundingBox())!
+  const suPallone = { x: pallone.x + pallone.width * 0.7, y: pallone.y + pallone.height * 0.3 }
+  const suTira = { x: tira.x + tira.width / 2, y: tira.y + tira.height / 2 }
+  for (const [comando, p] of [['#pallone', suPallone], ['#azione', suTira]] as const) {
+    await calcia(page, 360)
+    await finoAllEsito(page)
+    const d = dito(page, undefined, comando)
+    await d.appoggia(p)
+    await dopoLEsito(page)
+    await d.sposta({ x: p.x - 5, y: p.y + 5 })
+    await page.clock.runFor(600)
+    const atteso = { fase: 'mira', u: '0', v: '0', potenza: '0' }
+    expect(await dati(page), comando).toMatchObject(atteso)
+    await expect(page.locator('#copia-pallone')).toBeHidden()
+    await d.alza(p)
+    expect(await dati(page), comando).toMatchObject(atteso)
+  }
+  // Un gesto nuovo risponde subito
+  await calcia(page, 600, { u: 0.4, v: -0.2 })
+  expect(Number((await dati(page)).u)).toBeCloseTo(0.4, 1)
+})
+
+test('S7.7 doppio tocco su "Rigioca", sopra il pallone: il punto resta al centro e parte una serie sola', async ({ page }) => {
+  await apri(page)
+  await finoAllaFine(page)
+  await page.clock.runFor(1000)
+  const p = await traRigiocaE(page, '#pallone')
+  await page.touchscreen.tap(p.x, p.y)
+  await page.clock.runFor(120)
+  await page.touchscreen.tap(p.x, p.y)
+  expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '1', gol: '0', u: '0', v: '0' })
+  await expect(page.locator('#effetto')).toHaveText('Tocca il pallone')
+  // Un tocco dopo la pausa vale
+  await page.clock.runFor(DOPPIO_TOCCO)
+  await page.touchscreen.tap(p.x, p.y)
+  expect(Number((await dati(page)).v)).toBeLessThan(-0.2)
+})
+
+test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ page }) => {
+  await page.addInitScript(() => {
+    const conti = { fotogrammi: 0, timer: 0, dissolvenze: 0 }
+    Object.assign(window, { conti })
+    const { animate } = Element.prototype
+    Element.prototype.animate = function (...a: Parameters<typeof animate>) {
+      conti.dissolvenze++
+      return animate.apply(this, a)
+    }
+  })
+  await apri(page)
+  // Dopo l'orologio simulato, che sostituisce le stesse funzioni
+  await page.evaluate(() => {
+    const { conti } = window as unknown as { conti: Record<string, number> }
+    const { requestAnimationFrame: fotogramma, setTimeout: timer } = window
+    window.requestAnimationFrame = (f) => (conti.fotogrammi!++, fotogramma.call(window, f))
+    window.setTimeout = ((...a: Parameters<typeof timer>) => (conti.timer!++, timer.apply(window, a))) as typeof timer
+  })
+  const conti = () => page.evaluate(() => ({ ...(window as unknown as { conti: Record<string, number> }).conti }))
+  await finoAllUltimoEsito(page)
+  await dopoLEsito(page)
+  const finita = await conti()
+  // I fotogrammi radi passano da setTimeout
+  expect(finita.fotogrammi! + finita.timer!).toBeGreaterThan(100)
+  expect(finita.dissolvenze, 'una per ogni tiro preparato dopo un esito').toBe(4)
+  const fine = await dati(page)
+  await page.clock.runFor(10_000)
+  expect(await dati(page)).toEqual(fine)
+  expect(await conti()).toEqual(finita)
+
+  await page.locator('#rigioca').tap()
+  const nuova = await dati(page)
+  await page.clock.runFor(10_000)
+  expect(await dati(page)).toEqual(nuova)
+  expect(await conti()).toEqual(finita)
+})

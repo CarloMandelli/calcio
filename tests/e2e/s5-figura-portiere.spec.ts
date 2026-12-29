@@ -5,6 +5,7 @@ import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
 import { dito } from '../supporto/gesti'
+import { finoAllEsito } from '../supporto/serie'
 
 const FORMATI = [
   { width: 360, height: 640, scena: 368 },
@@ -34,8 +35,7 @@ for (const { width, height, scena } of FORMATI) {
         await d.appoggia(centro)
         await page.clock.runFor(MS)
         await d.alza(centro)
-        await page.clock.runFor(6000)
-        await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'esito')
+        await finoAllEsito(page)
 
         const tiro = creaTiro(creaScenario('rigori', mescola(seed, 0)), { u: 0, v: 0, potenza: potenzaDopo(MS) })
         while (tiro.istantanea().esito === null) tiro.passo()

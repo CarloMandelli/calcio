@@ -9,6 +9,7 @@ import { creaTiro } from '../../src/simulazione/tiro'
 import { apriRegistrando as apri, type Finestra, type Punto } from '../supporto/disegni'
 import { dito } from '../supporto/gesti'
 import { MISURE } from '../supporto/misure'
+import { ATTESA, dopoLEsito } from '../supporto/serie'
 
 const PARTENZA = { x: 0, y: 0.11, z: 11 }
 const DT = 1 / 240
@@ -78,6 +79,14 @@ async function registrati(page: Page) {
   })
 }
 
+/** Un istante prima che la serie prosegua. */
+async function finoAPrimaDelNuovoTiro(page: Page) {
+  const { esitoVisto } = await registrati(page)
+  const adesso = await page.evaluate(() => performance.now())
+  await page.clock.runFor(Math.floor(esitoVisto + ATTESA - 1 - adesso))
+  expect((await dati(page)).fase).toBe('esito')
+}
+
 const distanza = (a: Punto, b: Punto) => Math.hypot(a.x - b.x, a.y - b.y)
 
 for (const { width, height, scena } of FORMATI) {
@@ -88,11 +97,12 @@ for (const { width, height, scena } of FORMATI) {
       test(`S7.1 S7.2 S7.3 ${caso.nome}: situazione ${caso.situazione}`, async ({ page }) => {
         await apri(page, caso.seed)
         const { finale, movimento, partenza } = await tira(page, caso)
-        await finoA(page, finale.tempo, 2000)
+        // 1,9 s di movimento più un passo e un fotogramma; poi ferma finché si prepara il tiro successivo
+        await finoA(page, finale.tempo, 1930)
         const ferma = await immagine(page)
         const disegni = await quantiDisegni(page)
-        await page.clock.runFor(3000)
-        expect((await immagine(page)) === ferma, 'scena ferma da 2 s dopo l\'esito').toBe(true)
+        await finoAPrimaDelNuovoTiro(page)
+        expect((await immagine(page)) === ferma, 'scena ferma da 1,93 s dopo l\'esito').toBe(true)
         expect(await quantiDisegni(page)).toBe(disegni)
 
         // data-esito appena la simulazione finisce, con il riquadro
@@ -157,11 +167,11 @@ test('S7.2 D16: un pallone tornato in campo e ancora in aria sparisce a 1,5 s, p
   expect(finale.esito).toBe('Palo')
   expect(movimento.posizione(1.5).y, 'a 1,5 s è ancora in aria').toBeGreaterThan(1)
 
-  await finoA(page, finale.tempo, 2000)
+  await finoA(page, finale.tempo, 1930)
   expect((await dati(page)).esito).toBe('Palo')
   const ferma = await immagine(page)
-  await page.clock.runFor(1000)
-  expect((await immagine(page)) === ferma, 'scena ferma da 2 s dopo l\'esito').toBe(true)
+  await finoAPrimaDelNuovoTiro(page)
+  expect((await immagine(page)) === ferma, 'scena ferma da 1,93 s dopo l\'esito').toBe(true)
 
   const dopo = (await registrati(page)).fotogrammi
     .filter((f) => f.esito !== '')
@@ -194,15 +204,20 @@ test('il passaggio dal volo al movimento finale non ha scatti', async ({ page })
 })
 
 for (const ms of [20, 200, 900]) {
-  test(`D15 "Riprova" ${ms} ms dopo l'esito interrompe il movimento`, async ({ page }) => {
+  test(`S7.6 toccando i comandi ${ms} ms dopo l'esito il movimento finisce, e il tiro successivo riparte da capo`, async ({ page }) => {
     await apri(page, GOL.seed)
     const iniziale = await immagine(page)
     const reteIniziale = (await registrati(page)).fotogrammi.at(-1)!.rete
     const { finale } = await tira(page, GOL)
     await finoA(page, finale.tempo, ms)
     expect((await dati(page)).fase).toBe('esito')
-    await page.locator('#riprova').tap()
-    expect((await dati(page)).fase).toBe('mira')
+    for (const comando of ['#azione', '#pallone']) {
+      const r = (await page.locator(comando).boundingBox())!
+      await page.touchscreen.tap(r.x + r.width / 3, r.y + r.height / 3)
+    }
+    await finoAPrimaDelNuovoTiro(page)
+    await dopoLEsito(page, 16)
+    expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', u: '0', v: '0' })
     expect((await immagine(page)) === iniziale).toBe(true)
     const disegni = await quantiDisegni(page)
     await page.clock.runFor(2500)
@@ -252,11 +267,14 @@ test('pagina nascosta durante il movimento finale: al rientro riprende da dov\'e
   const p = creaProiezione('rigori', PARTENZA, 360, 368)
   expect(distanza(prima!, fotogrammi[ripresa]!.pallone!)).toBeLessThan(15)
   expect(distanza(fotogrammi[ripresa]!.pallone!, p.proietta(movimento.posizione(1.5)))).toBeGreaterThan(10)
-  await page.clock.runFor(2000)
+  await page.clock.runFor(1400)
   const ultimo = (await registrati(page)).fotogrammi.at(-1)!
   expect(distanza(ultimo.pallone!, p.proietta(movimento.posizione(1.5)))).toBeLessThan(0.01)
   expect(ultimo.rete).toBe(fotogrammi[0]!.rete)
-  expect(await dati(page)).toMatchObject({ fase: 'esito', esito: 'Gol' })
+  // Anche l'attesa è rimasta ferma con la pagina: l'esito si vede ancora, poi la serie prosegue
+  expect(await dati(page)).toMatchObject({ fase: 'esito', esito: 'Gol', gol: '1' })
+  await page.clock.runFor(200)
+  expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', gol: '1' })
 })
 
 test.describe('movimento ridotto', () => {
@@ -265,7 +283,7 @@ test.describe('movimento ridotto', () => {
   test('niente onda né scia, ma il pallone completa il movimento', async ({ page }) => {
     await apri(page, GOL.seed)
     const { finale, movimento } = await tira(page, GOL)
-    await finoA(page, finale.tempo, 2000)
+    await finoA(page, finale.tempo, 1980)
     const { fotogrammi } = await registrati(page)
     expect(movimento.toccoRete).not.toBeNull()
     expect(new Set(fotogrammi.map((f) => f.rete)).size).toBe(1)
@@ -280,7 +298,7 @@ test.describe('movimento ridotto', () => {
 test('con il movimento normale la scia segue il pallone dopo l\'esito e poi si spegne', async ({ page }) => {
   await apri(page, 2)
   const { finale } = await tira(page, TIRI[1]!)
-  await finoA(page, finale.tempo, 2000)
+  await finoA(page, finale.tempo, 1980)
   const dopo = (await registrati(page)).fotogrammi.filter((f) => f.esito !== '')
   // A 0,6 s i punti del volo sono spariti: ciò che si vede è del movimento finale
   const tardi = dopo.filter((f) => f.t - dopo[0]!.t > 600 && f.t - dopo[0]!.t < 700)

@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice arrivano con #13 e #14.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46.
 
 ## 1. Stack
 
@@ -32,14 +32,16 @@ src/
   avversari/                 parametri.ts, portiere.ts, barriera.ts
   simulazione/               scenario.ts, tiro.ts
   gioco/                     stato.ts, potenza.ts
-  input/                     mira.ts, pulsante-tira.ts
-  rendering/                 proiezione.ts, scena.ts, interfaccia.ts
+  input/                     mira.ts, pulsante-tira.ts, rigioca.ts
+  rendering/                 proiezione.ts, scena.ts, interfaccia.ts, esito.ts, effetto.ts, pallone.ts,
+                             figura-portiere.ts, fine-tiro.ts, onda-rete.ts, scia.ts
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
   unit/difficolta/           rigori, rigori-fuori-griglia, punizioni-sinistra, punizioni-centro, punizioni-destra
   e2e/                       *.spec.ts
-  supporto/                  griglia, misura della difficoltà, gesti Playwright
+  a-richiesta/               punizioni-fuori-griglia.test.ts: S8.5, fuori da npm test (dalla #17, §8)
+  supporto/                  griglia, misura della difficoltà, gesti e serie Playwright
 ```
 
 | Modulo | Responsabilità | Può importare |
@@ -71,7 +73,9 @@ lancia(modalita: Modalita, partenza: Vec3, c: Comando, opzioni?: { effetto: bool
 avanza(p: Pallone, dt: number, opzioni?: { aria: boolean }): void
 
 // simulazione
-creaScenario(modalita: Modalita, seed: number, partenza?: Vec3): Scenario  // partenza fissa per S8.2
+creaScenario(modalita: 'rigori', seed: number, partenza?: Vec3): ScenarioRigore       // partenza fissa per S8.2
+creaScenario(modalita: 'punizioni', seed: number, partenza?: Vec3): ScenarioPunizione
+creaScenario(modalita: Modalita, seed: number, partenza?: Vec3): Scenario             // dalla #16
 type OpzioniTiro = {
   portiere?: boolean               // predefinito true
   barriera?: boolean               // predefinito true; nei rigori non ha effetto
@@ -104,12 +108,73 @@ Dalla #13 `{ portiere: false }` da solo lascia quindi la barriera: i test delle 
 
 ### Flusso
 
-Fasi: `scelta` → `mira` → `carica` → `volo` → `esito` → `mira` (tiro successivo) oppure `fine`.
+Fasi: `mira` → `carica` → `volo` → `esito` → `mira` (tiro successivo) oppure `fine`. La #16 aggiunge `scelta`, prima di `mira`.
+
+| Evento | Vale in | Effetto |
+|---|---|---|
+| `punto`, `premi` | `mira` | sposta il punto; passa a `carica` |
+| `potenza`, `rilascia`, `interrompi` | `carica` | aggiorna la potenza; passa a `volo` o torna a `mira` |
+| `concludi` | `volo` | passa a `esito`; solo qui si conta il gol |
+| `prosegui` | `esito` | tiri 1-4: prepara il successivo; tiro 5: passa a `fine` |
+| `rigioca` | `fine` | tiro 1 della stessa modalità, gol a zero |
+
+In ogni altra fase l'evento non cambia lo stato.
 
 - `carica` torna a `mira` se si rilascia sotto il 10% o fuori dal pulsante, con `pointercancel`, pagina nascosta o rotazione. Il tiro non conta.
 - "Ruota il telefono" è un velo sopra la fase corrente, non una fase: lo stato non cambia. Un tiro già in volo prosegue.
 - "Apri dal telefono" si decide all'avvio, quando il gioco non viene creato.
-- Prototipo: parte da `mira` in `rigori`; da `esito` si torna a `mira` con "Riprova".
+- **Attesa dopo l'esito (S7.6, D25).** I 2 s si contano sommando i fotogrammi in cui l'esito è visibile, non con un timer: si fermano da soli con la pagina nascosta e, per scelta, sotto "Ruota il telefono". `main.ts` tiene il conto e invia `prosegui`. A fine serie non resta nulla di acceso.
+- **Scambio di schermata.** Comandi di schermate diverse occupano gli stessi punti. `osservaScambio` (`input/rigioca.ts`) registra in quale schermata comincia ogni gesto e fa ignorare quelli iniziati altrove e il secondo tocco entro 300 ms. Un tocco isolato vale subito; tastiera e tecnologie assistive non passano da qui.
+- Fino alla #16 si parte da `mira` in `rigori`.
+
+### Focus e "Tira" (#37)
+- Il focus si sposta solo al cambio di schermata, verso il titolo (design §9). `main.ts` chiama `portaFocusAlTitolo` quando cambia la schermata visibile, non a ogni tiro.
+- In `volo` ed `esito` "Tira" usa `aria-disabled="true"` al posto di `disabled`, così non perde il focus. Il browser quindi non blocca più i tocchi: `collegaTira` non legge `pulsante.disabled` e la funzione `ignora` passata da `main.ts` comprende `stato.fase !== 'mira'`. Senza, una pressione in `esito` aprirebbe un gesto che finisce nel tiro successivo. In `stile.css` i due selettori `#tira:disabled` diventano `#tira[aria-disabled='true']`.
+
+### Modalità e punizioni a schermo (#16)
+
+**Stato.** In `scelta` non esistono tiro né scenario, quindi lo stato diventa un'unione e il compilatore indica chi li usa senza controllare:
+```ts
+type StatoScelta = { fase: 'scelta'; seedSerie: number; indice: number }  // indice del prossimo tiro
+type StatoPartita = { fase: 'mira' | 'carica' | 'volo' | 'esito' | 'fine'; modalita: Modalita; scenario: Scenario /* e gli altri campi di oggi */ }
+type StatoGioco = StatoScelta | StatoPartita
+```
+| Evento nuovo | Vale in | Effetto |
+|---|---|---|
+| `{ tipo: 'scegli', modalita }` | `scelta` | tiro 1 della modalità, con lo stesso `indice` |
+| `{ tipo: 'cambia-modalita' }` | `fine` | `scelta`, con `indice + 1` |
+
+- `statoIniziale(seed)` dà `scelta` con indice 0: il primo rigore resta `mescola(seed, 0)` e i seed dei test non cambiano.
+- `rigorePronto` diventa `tiroPronto(modalita, …)`. `ModalitaGiocabile` sparisce. La terza firma di `creaScenario` accetta un valore `Modalita` generico; le prime due restano, perché i test usano i tipi precisi.
+- In `scelta` gli attributi `data-*` del §7 restano presenti, vuoti tranne `data-fase` e `data-seed`.
+
+**Schermate.** `#scelta` è una sezione dentro `#gioco`, come `#fine`: velo, `inert` e `osservaScambio` la coprono senza altro codice. La schermata di tiro si crea una volta sola; titolo nascosto, nome del canvas e modalità nella fine serie si aggiornano dallo stato. In `scelta` `disegna()` non fa nulla.
+
+**Doppi tocchi.** `Schermata` diventa `'scelta' | 'tiro' | 'fine'`; la regola di `osservaScambio` non cambia. `input/rigioca.ts` diventa `input/pulsanti.ts` e `collegaRigioca` diventa `collegaPulsante`, usato da "Punizioni", "Rigori", "Rigioca" e "Cambia modalità", ciascuno con `ignora` della propria schermata. Casi da provare: "Cambia modalità" sopra "Rigori", scelta sopra pallone e "Tira".
+
+**Inquadratura.** Una voce `punizioni` in `INQUADRATURE`, con i valori di design §4. La formula è già generale per partenze di lato. Non si aggiunge altro a `proiezione.ts`.
+
+**Barriera.** `rendering/figura-barriera.ts` è una funzione pura, come quella del portiere: dai piedi in `Istantanea.barriera` dà i contorni in metri. La direzione di lato va dal primo all'ultimo giocatore, quindi non servono zona, palo o normale. `scena.ts` aggiunge un elemento per giocatore all'ordinamento per profondità. Il test confronta i contorni con `capsuleAl`.
+
+**Salto dopo l'esito.** La simulazione è finita e `Istantanea` non cambia. `simulazione/tiro.ts` esporta `piediBarriera(s: Scenario, tempo: number): Vec3[] | null`, che chiama `piediAl` e serve anche a `istantaneaIniziale`. Dopo l'esito `main.ts` passa alla scena l'istantanea finale con la sola barriera aggiornata:
+```ts
+{ ...istantanea, barriera: piediBarriera(stato.scenario, istantanea.tempo + secondiDallaFine()) }
+```
+- È la stessa legge con lo stesso tempo, quindi al passaggio non c'è scatto e `rendering` continua a leggere solo `Istantanea.barriera`.
+- `avversari/barriera.ts` esporta `fineSalto(b) = ritardo + 2 · √(2h / g)`, al massimo 0,94 s. `scenaFerma` diventa vera solo se è passato anche questo tempo: oggi guarda soltanto `movimento.durata`, che può essere 0, e fermerebbe i giocatori in aria.
+
+**Pallone fermo in aria.** In `fine-tiro.ts` la situazione D con `y > 0,11` e `z > 2` cade in verticale secondo design §4: `durata` è il tempo per arrivare a terra. Negli altri casi D resta 0. Il limite 2 è `distanzaRitorno`, già in `MisureCampo`.
+
+**Rete esterna.** Riguarda solo la situazione B di `fine-tiro.ts` e si prova con unit test.
+
+**Divisione in due card.** Da sola la #16 cambia stato, tutte le schermate, la scena e l'avvio di tutti i test E2E: troppo per un passaggio. Le punizioni diventano giocabili con la prima.
+
+| Card | Contenuto |
+|---|---|
+| #16, punizioni giocabili | Stato, scelta, "Cambia modalità", focus sulle due schermate nuove, inquadratura, figura e ombre della barriera, salto e pallone che finiscono a terra dopo l'esito, fondo dell'icona "Barriera" |
+| Seconda card, rifinitura | Rete esterna, bordo `#FFC53D` sulla barriera, spessore minimo delle linee, triangolo e frasi di lato nelle punizioni, serie intera di punizioni negli E2E, nuovi pesi della CI (§9) |
+
+Tra le due card un tiro uscito di lato può attraversare a schermo il fianco della rete: l'esito è comunque giusto. L'utente può provare le punizioni dopo la prima; la #17 aspetta entrambe.
 
 ## 3. Coordinate e unità
 
@@ -210,7 +275,7 @@ Zona con probabilità 1/3 ciascuna; distanza uniforme 18-25 m; `x` uniforme in �
 
 - Generatore `mulberry32` in `comune/casuale.ts`, con rimescolamento del seed, perché i test usano seed consecutivi.
 - `?seed=<intero 0-4294967295>` fissa il seed della serie. Se manca o non è valido si usa `crypto.getRandomValues`.
-- Seed di ogni tiro = `mescola(seedSerie, indice)`, con indice che cresce anche dopo "Riprova", "Rigioca" e "Cambia modalità". Un tiro annullato non lo fa crescere.
+- Seed di ogni tiro = `mescola(seedSerie, indice)`, dove `indice` conta i tiri preparati da quando si è aperta la pagina, serie precedenti comprese: cresce a ogni nuovo tiro, con "Rigioca" e, dalla #16, con "Cambia modalità". Così una serie nuova non ripete la precedente. Un tiro annullato non lo fa crescere.
 - `creaScenario` estrae **subito** tutti i valori casuali, comprese le scelte del portiere, in ordine fisso e in numero costante. La potenza e il punto non cambiano quindi le estrazioni. Il portiere ne usa cinque: lettura, zona casuale, due per l'errore di mira, ritardo.
 - Ordine delle estrazioni. Rigori: le cinque del portiere. Punizioni, sempre 12:
 
@@ -256,6 +321,12 @@ Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per 
 
 **S8.4** usa lo stesso metodo su 1000 combinazioni estratte con seed 99: punto uniforme nel cerchio valido (`0,8 · √r` e angolo casuale), potenza uniforme 10-100%. Sta in `npm test`, nel file `unit/difficolta/rigori-fuori-griglia.test.ts`, separato da S8.1 per girare in parallelo. Non va spostato in un comando a parte: ogni ritocco al tiro o al portiere deve farlo scattare.
 
+**S8.5** è la stessa misura per le punizioni, dalle tre posizioni di S8.2 e con le stesse 1000 combinazioni (seed 99), ma **a richiesta**, fuori da `npm test` (D24).
+- File: `tests/a-richiesta/punizioni-fuori-griglia.test.ts`, un test per posizione, limite 120 s, con `miglioreConAbbandono`, `percentualeGol` e `comandiFuoriGriglia`. Soglia: al massimo 85%. Ogni test scrive con `console.log` combinazione e percentuale, da riportare nella card.
+- Comando: `npm run test:difficolta`, cioè `vitest run --mode difficolta --reporter=verbose`. In `vite.config.ts` la configurazione diventa una funzione di `mode`: con `difficolta` include solo `tests/a-richiesta/**/*.test.ts`, altrimenti solo `tests/unit/**/*.test.ts`. **[V]** La scelta per `mode` funziona con Vitest 5.1.2, e `verbose` mostra il testo scritto. `tsc` controlla già tutta la cartella `tests`.
+- Quando: se cambiano lancio, contatti, barriera o portiere delle punizioni. La CI non lo esegue.
+- Lo realizza la **#17**. Se prima una card cambia la difficoltà delle punizioni, lo realizza quella.
+
 Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]**; il locale ne ha 10.
 
 | Suite | Locale | Locale con 3 worker | CI |
@@ -263,12 +334,14 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 | Con S8.4 (#35, #36) | - | - | 39-67 s, 447 test |
 | Con le partenze (#12) | 17,6 s | - | 68,5 s, 499 test, una sola corsa |
 | Stesso codice, copia **[P29]** | 15,9 s | 28,5 s | |
-| Con barriera, portiere e S8.2 per tre zone **[P29]** | 23,4 s | 47,8 s | 65-115 s **[S]** |
+| Con barriera, portiere e S8.2 per tre zone **[P29]** | 23,4 s | 47,8 s | - |
+| Codice della #14 (PR #45) | 24,9-29,0 s | - | 84-107 s |
+| Con la serie, 571 test (PR #46) **[CI29]** | - | - | 83-159 s |
 
 - In CI conta soprattutto la macchina assegnata: gli stessi 447 test sono durati da 39 a 67 s. I 47 test di `s6-punizioni` pesano 1,6 s: i 68,5 s non sono un peggioramento dovuto alla card.
-- S8.1 dura in CI 10-18 s, S8.4 15-24 s.
-- **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto; in CI 20-40 s per zona **[S]**, entro il limite di 120 s.
-- **`npm test` non va diviso in più job, né prima né con la #14.** Il job `unit` dura 55-79 s e salirebbe a circa 85-130 s **[S]**, mentre il job WebKit più lento dura 2 min 56 s - 4 min 9 s nelle stesse corse: è quello a decidere l'attesa. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
+- **[CI29]** In CI S8.1 dura 11-27 s, S8.4 13-32 s, S8.2 16-44 s per zona: la più lenta è la sinistra.
+- **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto.
+- **`npm test` non va diviso in più job.** Il job `unit` dura 91-172 s **[CI29]**; il job WebKit più lento, 4 min 35 s - 5 min 39 s, e decide l'attesa anche con la nuova divisione del §9. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
 
 ### E2E (Playwright)
 - Progetti: `chromium` (da `Pixel 7`) e `webkit` (da `iPhone 13`), entrambi a 360 × 640. S9.4 si ripete a 390 × 844.
@@ -277,6 +350,7 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 - `fullyParallel: true`: **[P27]** i test sono indipendenti e la suite Chromium passa divisa in due parti.
 - Tempo: `page.clock.install()` prima di `goto`, poi `pauseAt` e `runFor`. **[V]** In entrambi i motori controlla `performance.now()` e `requestAnimationFrame`: 600 ms simulati danno esattamente 600 ms.
 - Pressione prolungata: `dispatchEvent` con `pointerdown` e `pointerup`, `pointerType: 'touch'`, `isPrimary: true` e coordinate `clientX`/`clientY`. Per i tocchi brevi, `tap()`.
+- Apertura: dalla #37 ogni test arriva al primo tiro con una sola funzione, `apriTiro(page, { seed, modalita })` in `tests/supporto/apertura.ts`. Oggi apre soltanto la pagina; con la #16 attiva anche la scelta, con un `click` senza puntatore, che non attiva la protezione dai doppi tocchi. Così la #16 cambia l'avvio in un punto solo. I test di S1 usano invece tocchi veri.
 - Esito atteso: il test importa `simulaTiro`, lo calcola con lo stesso seed e comando e lo confronta con `data-esito`.
 - S10.3: ogni richiesta registrata deve avere lo stesso host della pagina.
 - Sito pubblicato (S10.1, S10.2): `E2E_BASE_URL=https://carlomandelli.github.io/calcio/ npm run test:e2e`. Con questa variabile `webServer` non parte. Si esegue a mano dopo il deploy.
@@ -291,9 +365,10 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 | `npm test` | `tsc --noEmit && vitest run` |
 | `npm run test:e2e` | `playwright test` |
 | `npm run build` | `tsc --noEmit && vite build`, output in `dist/` |
+| `npm run test:difficolta` (dalla #17) | `vitest run --mode difficolta --reporter=verbose`, solo S8.5, a richiesta |
 
 - `base: '/calcio/'` in `vite.config.ts`, minuscolo come il repository. Le risorse si importano dal codice o usano `import.meta.env.BASE_URL`, mai percorsi che iniziano con `/`.
-- Vitest include solo `tests/unit/**/*.test.ts`, Playwright solo `tests/e2e`.
+- Con `npm test` Vitest include solo `tests/unit/**/*.test.ts`, Playwright solo `tests/e2e`.
 
 ### CI
 Il workflow è `.github/workflows/deploy.yml`: job in parallelo dalla #33, cinque job E2E dalla #34. Prima della #33 un job unico durava circa 13 minuti.
@@ -304,7 +379,28 @@ Il workflow è `.github/workflows/deploy.yml`: job in parallelo dalla #33, cinqu
 4. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file.
 5. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
 
-**[V]** Il 2026-12-29, in tre esecuzioni dello stesso commit, il job più lento è durato da 2 min 48 s a 3 min 33 s; in quattro corse successive, #36 e #12, da 2 min 56 s a 4 min 9 s. Se non basta, si aumentano le parti della matrice. I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
+**Nuova divisione, da applicare nella #37.** Obiettivo: nessun job oltre 5 minuti; il limite accettato è 6. Con la serie (#15) WebKit 2/3 è arrivato a 5 min 39 s e 4 min 35 s.
+
+Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`). Aggiungere parti uguali rende quindi poco. Secondi nella parte più lenta, con due worker, calcolati dalle durate dei test in tre corse della PR #46 **[CI29]**; la prima è precedente ai fotogrammi radi:
+
+| Divisione di WebKit | Parte più lenta, nelle tre corse |
+|---|---|
+| 3 parti uguali (oggi) | 274, 282, 230 |
+| 5 parti uguali | 262, 189, 211 |
+| 6 parti uguali | 234, 187, 205 |
+| **5 parti con pesi 46:80:28:41:55** | **152, 154, 142** |
+
+- Nella matrice WebKit passa a 5 parti, Chromium resta a 2. Un solo punto, nel passo che lancia i test, dà i pesi a tutte le parti:
+  ```yaml
+  env:
+    PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '46:80:28:41:55' || '1:1' }}
+  ```
+- Il job più lento dovrebbe durare circa 3 min 30 s, installazione compresa **[S]**.
+- **[V]** Con Playwright 1.66.1 i cinque gruppi hanno 46, 80, 28, 41 e 55 test: tutti i 250. I pesi spostano solo i confini, quindi pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
+- **Quando ricalcolare i pesi:** nella card di rifinitura delle punizioni, e ogni volta che un job supera 4 min 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte.
+
+Storico. **[V]** Il 2026-12-29, in tre esecuzioni dello stesso commit, il job più lento è durato da 2 min 48 s a 3 min 33 s; in quattro corse successive, #36 e #12, da 2 min 56 s a 4 min 9 s. I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
 
 ### Durata degli E2E lunghi
 **[V]** Misure in CI su WebKit, 2026-12-29:
@@ -318,11 +414,17 @@ Regola per le prossime card:
 3. Se la serie non si può dividere, perché ogni tiro parte da ciò che lascia il precedente, il limite è circa il doppio, o più, della durata peggiore vista in CI e un commento spiega il motivo.
 4. Se un test supera il limite, prima si divide; alzare il limite è l'ultima scelta. Seed, comandi e tolleranze non si riducono per farlo passare.
 
-Il margine più stretto rimasto è "ventiquattro tiri con annulli in mezzo" (`s7-esito-limiti.spec.ts`): 72 s su 120. Va sistemato alla prima card che lo tocca.
+### E2E di serie intere
+Una serie sono cinque tiri che non si possono dividere (regola 3). A 60 fotogrammi al secondo su WebKit ha superato i 30 s in CI. Regole:
+1. Un fotogramma ogni 50 ms, con `fotogrammiRadi` di `tests/supporto/serie.ts`, e `test.setTimeout(60_000)`. L'esito non cambia (S4.8). `finoAllUltimoEsito` e `finoAllaFine` fanno già entrambe le cose.
+2. Una serie intera per test. In CI non deve superare 30 s, metà del limite: la più lenta oggi ne dura 23. Oltre, si tolgono controlli dal test, non si alza il limite.
+3. Si gioca una serie intera solo se serve la fine, il punteggio finale o il passaggio a un'altra serie. Per il resto bastano uno o due tiri.
+4. Una serie intera non si ripete per ogni formato e ogni modalità: per le punizioni ne basta una completa, a 360 × 640. Le altre combinazioni si coprono con la scelta e un tiro.
+5. I tempi a 60 fotogrammi al secondo (attesa di 2 s, movimento finale) si provano su un tiro solo, in `s7-esito` e `s7-fine-tiro`, senza `fotogrammiRadi`.
 
 ## 10. Verifica delle soglie
 
-**[V]** Le soglie provate sono rispettate. "P27" è spiegato in testa al documento e vale con le regole nuove. "Codice" indica una misura su `src/`, con i parametri delle sezioni 4 e 5; "prototipo" una prova usa e getta con le stesse formule, da ripetere sul codice quando esisteranno le punizioni. Il prototipo azzerava l'effetto nel rotolamento ed estraeva i valori casuali in un altro ordine: le sue percentuali possono spostarsi di qualche punto. I coefficienti sono valori plausibili, non misure reali.
+**[V]** Le soglie provate sono rispettate. "P27" è spiegato in testa al documento e vale con le regole nuove. "Codice" indica una misura su `src/`, con i parametri delle sezioni 4 e 5; "prototipo" una prova usa e getta con le stesse formule, non ripetuta sul codice. Il prototipo azzerava l'effetto nel rotolamento ed estraeva i valori casuali in un altro ordine: le sue percentuali possono spostarsi di qualche punto. I coefficienti sono valori plausibili, non misure reali.
 
 | Criterio | Soglia | Ottenuto | Fonte |
 |---|---|---|---|
@@ -344,9 +446,10 @@ Il margine più stretto rimasto è "ventiquattro tiri con annulli in mezzo" (`s7
 | S6.9 | almeno una a sinistra e una a destra | sinistra/destra: 194/229 da −9 m, 165/165 dal centro, 229/194 da +9 m | codice, PR #43, e P29 |
 | S7.3 | entro 6 s | massimo 5 s, il limite del §4; ci arrivano 64 tiri su 40.040 | codice |
 | S8.1 | 65-85% | 69,6% (prima 69,5%) | P27 |
-| S8.2 | 40-70% | sinistra 54,8%, centro 55,9%, destra 56,1% | P29 |
+| S8.2 | 40-70% | sinistra 54,8%, centro 55,9%, destra 56,1% | codice, PR #45, uguale a P29 |
 | S8.3 | ≤ 40% | 33,2% (invariato) | P27 |
 | S8.4 | ≤ 85% | 68,4%; 69,1% su altre 10.000 combinazioni | P27 |
+| S8.5 | ≤ 85% | sinistra 76,3%, centro 59,3%, destra 75,7% | codice della #14, misura a parte (D24) |
 
 S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
@@ -356,15 +459,16 @@ S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
 **Punizioni e S6.9 [P27].** La formula del §4 senza aggiunta basta: da ogni partenza oltre 160 combinazioni escono da ciascun lato, e S4.10 vale. Le card #12-#14 non cambiano progetto. Provata con i 18,5° dei rigori, S8.2 resta uguale ma i tiri larghi finiscono fino a 13,4 m oltre il palo invece di 8,5.
 
-**S8.2 è raggiungibile [P29]** con il portiere della #35 e `L = 0,40`, senza ritocchi. La colonna "altri seed" usa 4000 seed diversi da quelli del test, sulla stessa combinazione.
+**S8.2 è rispettato** con il portiere della #35 e `L = 0,40`, senza ritocchi. S8.2 e "altri seed" (4000 seed diversi da quelli del test, stessa combinazione) sono misurati sul codice, PR #45; le colonne con altri valori di `L` sono P29.
 
 | Zona | Migliore `(u; v; potenza)` | S8.2 | Altri seed | `L = 0,20` | `L = 0,30` | `L = 0,50` |
 |---|---|---|---|---|---|---|
-| sinistra | (−0,2; 0,6; 100%) | 54,8% | 56,4% | 65,6% | 60,3% | 49,9% |
-| centro | (−0,2; 0,6; 100%) | 55,9% | 57,7% | 66,5% | 61,8% | 51,3% |
-| destra | (0,2; 0,6; 100%) | 56,1% | 56,3% | 66,7% | 61,8% | 51,9% |
+| sinistra | (−0,2; 0,6; 100%) | 54,8% | 56,1% | 65,6% | 60,3% | 49,9% |
+| centro | (−0,2; 0,6; 100%) | 55,9% | 58,4% | 66,5% | 61,8% | 51,3% |
+| destra | (0,2; 0,6; 100%) | 56,1% | 55,8% | 66,7% | 61,8% | 51,9% |
 
-- `L` è quindi un comando prevedibile: 0,1 in più toglie circa 5 punti, e tra 0,20 e 0,50 S8.2 resta nella soglia.
+- **Fuori griglia** dai lati si segna di più: 4 e 6 combinazioni su 1000 superano il 70%, nessuna dal centro. È accettato fino alla prova dell'utente (D24). Causa probabile, non verificata: il confine a 1,0 m tra le zone del portiere, comune ai rigori. Se l'utente trova le punizioni troppo facili si parte da lì, rimisurando S8.1-S8.5.
+- `L` è un comando prevedibile: 0,1 in più toglie circa 5 punti, e tra 0,20 e 0,50 S8.2 resta nella soglia.
 - Dai lati la combinazione migliore passa **di fianco** alla barriera, verso la metà del portiere: a regolare la difficoltà lì è il portiere, non la barriera. Dal centro passa di fianco o sotto, secondo il palo coperto.
 - Con barriera e portiere, sulla griglia dalle tre partenze con seed 0-9 (23.100 tiri): durata massima 5 s, pallone sospeso al massimo 0,063 s, mai più di un passo immobile, energia mai in aumento. Gol dopo un tocco della barriera: 7 dal centro, nessuno dai lati; il test di S7.1 parte quindi dal centro o da un pallone preparato.
 - I rigori non cambiano: 0 differenze su 27.700 tiri rispetto al ramo `card/12`.
@@ -386,10 +490,10 @@ Altre prove **[V]**, fatte prima delle regole nuove:
 - Effetto nel rotolamento, codice: conservarlo o azzerarlo non cambia S8.1 e S8.3; gli angoli bassi passano da 37 a 33 combinazioni per lato.
 - Passo, codice: tra 240 e 960 Hz, a porta vuota e senza tocchi di palo, il punto di arrivo cambia in mediana di 0,02 mm. Dopo i rimbalzi può cambiare di più: 36 mm al 99° percentile, 89 mm al massimo. Nessun esito cambia. `DT` è fisso e non dipende dai fotogrammi, quindi S4.8 non ne risente; cambiarlo richiede di rimisurare S8.
 
-Non provati: comandi e schermate reali, prestazioni su telefono, tempi in CI di S8.2, aspetto a schermo del portiere più rapido.
+Non provati: punizioni a schermo, prestazioni su telefono, nuova divisione della CI in una corsa vera, aspetto a schermo del portiere più rapido.
 
 ### Regolare la difficoltà
-Lo sviluppatore verifica S8 appena portiere o barriera cambiano. Ordine di intervento:
+Lo sviluppatore verifica S8 appena portiere o barriera cambiano, S8.5 compreso (§8). Ordine di intervento:
 1. probabilità di lettura `L`, separata per rigori e punizioni;
 2. errore di mira del portiere;
 3. ritardo, entro S5.2 e S8.4.

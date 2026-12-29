@@ -9,6 +9,7 @@ import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { finoAllEsito, prossimoTiro } from '../supporto/serie'
 import { MISURE } from '../supporto/misure'
 
 type Disegno = { t: number; x: number; y: number }
@@ -115,8 +116,12 @@ for (const [ritmo, durate] of Object.entries(RITMI)) for (const primo of PRIMI_S
       const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
       const scenario = creaScenario('rigori', mescola(seed, 0))
       const previsto = simulaTiro(scenario, comando)
-      await page.clock.runFor(6000)
+      const fotogramma = Math.max(16, ...(durate ?? []))
+      // Fino all'esito, poi fino a un istante prima che si prepari il tiro successivo
+      await page.clock.runFor(Math.ceil(previsto.tempo * 1000) + fotogramma + 5)
       expect(await dati(page), caso).toMatchObject({ fase: 'esito', esito: previsto.esito, tiro: '1' })
+      await page.clock.runFor(await page.evaluate(() => Math.floor((window as Finestra).esitoVisto + 1999 - performance.now())))
+      expect((await dati(page)).fase, caso).toBe('esito')
       esiti.add(previsto.esito)
 
       const tiro = creaTiro(scenario, comando)
@@ -133,9 +138,9 @@ for (const [ritmo, durate] of Object.entries(RITMI)) for (const primo of PRIMI_S
       // L'esito compare al primo fotogramma utile
       const ritardo = esitoVisto - partenza - previsto.tempo * 1000
       expect(ritardo, caso).toBeGreaterThan(-1)
-      expect(ritardo, caso).toBeLessThanOrEqual(Math.max(16, ...(durate ?? [])) + 5)
-      // Poi si ridisegna solo per il movimento finale e la scia, per meno di 2 s
-      expect(palloni.at(-1)!.t - esitoVisto, caso).toBeLessThan(2000)
+      expect(ritardo, caso).toBeLessThanOrEqual(fotogramma + 5)
+      // Poi si ridisegna solo per il movimento finale e la scia, che durano al massimo 1,9 s
+      expect(palloni.at(-1)!.t - esitoVisto, caso).toBeLessThanOrEqual(1900 + fotogramma + 5)
 
       const movimento = creaFineTiro(tiro.istantanea(), MISURE)
       palloni.forEach(({ t, x, y }, i) => {
@@ -199,7 +204,7 @@ test('S7.3 un volo rimasto fermo per una lunga pausa riprende e finisce con lo s
   await page.clock.runFor(200)
   // La pausa vale un solo fotogramma da 0,1 s: il tiro non salta alla fine
   expect(await dati(page)).toMatchObject({ fase: 'volo', esito: '' })
-  await page.clock.runFor(6000)
+  await finoAllEsito(page)
   const previsto = simulaTiro(creaScenario('rigori', mescola(4, 0)), { u: 0, v: 0, potenza: 0.3 })
   expect(await dati(page)).toMatchObject({ fase: 'esito', esito: previsto.esito })
 })
@@ -260,7 +265,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) {
       await controlla('annullato')
       await tira(page, 600)
       await controlla('volo')
-      await page.clock.runFor(6000)
+      await finoAllEsito(page)
       await controlla('esito')
     })
   })
@@ -337,15 +342,17 @@ test('tocchi reali: due dita su pallone e "Tira", doppio tocco rapido, gesto int
     await tocca('touchEnd')
     expect(await dati(page)).toMatchObject({ fase: 'volo', potenza: '50', u, v, tiro: '1' })
   }
-  await page.clock.runFor(6000)
+  await finoAllEsito(page)
   // A esito mostrato il pallone da colpire non risponde
   await tocca('touchStart', { 1: suPallone(0.5, -0.5) })
   await page.clock.runFor(600)
   await tocca('touchEnd')
   expect(await dati(page)).toMatchObject({ fase: 'esito', esito: previsto.esito, u, v, potenza: '50', tiro: '1' })
-  // Il pulsante ora è "Riprova": un tocco prepara un nuovo rigore
+  // Nemmeno "Tira": il nuovo rigore si prepara da solo
   await tocca('touchStart', { 1: pulsante })
+  await page.clock.runFor(200)
   await tocca('touchEnd')
-  await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'mira')
-  expect(await dati(page)).toMatchObject({ esito: '', u: '0', v: '0', potenza: '0', tiro: '1' })
+  expect(await dati(page)).toMatchObject({ fase: 'esito', tiro: '1' })
+  await prossimoTiro(page)
+  expect(await dati(page)).toMatchObject({ esito: '', u: '0', v: '0', potenza: '0', tiro: '2' })
 })

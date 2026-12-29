@@ -5,6 +5,7 @@ import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { ATTESA, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 const PARTENZA = { x: 0, y: 0.11, z: 11 }
 
@@ -51,11 +52,6 @@ async function tira(page: Page, ms: number) {
   await d.alza(p)
 }
 
-async function finoAllEsito(page: Page) {
-  for (let i = 0; i < 60 && (await dati(page)).fase === 'volo'; i++) await page.clock.runFor(100)
-  expect((await dati(page)).fase).toBe('esito')
-}
-
 async function colore(page: Page, { x, y }: PuntoSchermo) {
   return page.locator('#scena').evaluate(
     (e, { x, y }) => {
@@ -72,7 +68,7 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
     for (const { esito, titolo, frase, fondo, seed, u, v, ms } of ESITI) {
-      test(`S7.2 S7.3 S9.4 ${esito}: riquadro con titolo, frase, icona e segnale; resta fino a "Riprova"`, async ({ page }) => {
+      test(`S7.2 S7.3 S9.4 ${esito}: riquadro con titolo, frase, icona e segnale; resta 2 s`, async ({ page }) => {
         await apri(page, seed)
         const riquadro = page.getByRole('status')
         await expect(riquadro).toHaveAttribute('id', 'esito')
@@ -81,22 +77,26 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         if (u !== 0 || v !== 0) await scegliPunto(page, u, v)
         await tira(page, ms)
 
-        // Il riquadro e data-esito cambiano nello stesso momento, entro 6 s
+        // Il riquadro e data-esito cambiano nello stesso momento, entro 6 s. Vicino all'esito le letture sono ogni 10 ms:
+        // più sotto serve sapere quando è comparso
+        const { tempo } = simulaTiro(creaScenario('rigori', mescola(seed, 0)), await comandoLetto(page, ms))
         let trascorsi = 0
-        for (; trascorsi <= 6000; trascorsi += 50) {
+        for (let passo = 50; trascorsi <= 6000; trascorsi += passo) {
           const letti = await page.evaluate(() => ({
             esito: document.querySelector<HTMLElement>('#gioco')!.dataset.esito,
             uscita: document.querySelector<HTMLElement>('#gioco')!.dataset.uscita,
             testo: document.querySelector('#esito')!.textContent!.trim(),
-            riprova: !document.querySelector<HTMLElement>('#riprova')!.hidden,
+            gol: document.querySelector<HTMLElement>('#gioco')!.dataset.gol,
           }))
-          expect([letti.testo !== '', letti.riprova]).toEqual([letti.esito !== '', letti.esito !== ''])
+          expect(letti.testo !== '').toBe(letti.esito !== '')
+          expect(letti.gol).toBe(letti.esito === 'Gol' ? '1' : '0')
           expect(letti.uscita).toBe(letti.esito === 'Fuori' ? 'sopra' : '')
           if (letti.esito) break
-          await page.clock.runFor(50)
+          passo = trascorsi + 50 < tempo * 1000 ? 50 : 10
+          await page.clock.runFor(passo)
         }
         expect(trascorsi).toBeLessThanOrEqual(6000)
-        expect(await dati(page)).toMatchObject({ fase: 'esito', esito, tiro: '1', gol: '0' })
+        expect(await dati(page)).toMatchObject({ fase: 'esito', esito, tiro: '1', gol: esito === 'Gol' ? '1' : '0' })
 
         const controlla = async () => {
           await expect(riquadro.locator('.titolo')).toHaveText(titolo)
@@ -116,12 +116,12 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         expect((await rettangolo(page, '#esito .frase')).height).toBeLessThanOrEqual(41)
         expect(await riquadro.evaluate((e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)).toBe(true)
 
-        // "Riprova" al posto di "Tira"
+        // "Tira" resta al suo posto, disattivato; "Riprova" non esiste più
         await expect(page.getByRole('button')).toHaveCount(1)
-        const riprova = page.getByRole('button', { name: 'Riprova', exact: true })
-        await expect(riprova).toBeInViewport({ ratio: 1 })
-        await expect(page.locator('#tira')).toBeHidden()
-        expect(await rettangolo(page, '#riprova')).toEqual(fermo)
+        const pulsante = page.getByRole('button', { name: 'Tira', exact: true })
+        await expect(pulsante).toBeInViewport({ ratio: 1 })
+        await expect(pulsante).toBeDisabled()
+        expect(await rettangolo(page, '#tira')).toEqual(fermo)
         for (const lato of ['x', 'y', 'width', 'height'] as const) {
           expect(Math.abs(fermo[lato] - misure[lato]), lato).toBeLessThanOrEqual(2)
         }
@@ -129,7 +129,7 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         expect(height - 48 - scena).toBe(pannello)
 
         // Segnali nella scena, a pallone e scia fermi
-        await page.clock.runFor(2000)
+        await page.clock.runFor(1950)
         const p = creaProiezione('rigori', PARTENZA, width, scena)
         const palo = await colore(page, p.proietta({ x: -3.72, y: 1.2, z: 0 }))
         expect(palo).toEqual(esito === 'Palo' ? [255, 197, 61] : [255, 255, 255])
@@ -144,12 +144,14 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         if (esito === 'Parata') expect(contorno).toEqual([255, 255, 255])
         else expect(contorno).not.toEqual([255, 255, 255])
 
-        await page.clock.runFor(20_000)
+        // 1980-1990 ms dopo la comparsa c'è ancora, 40 ms dopo no
+        await page.clock.runFor(30)
         await controlla()
         expect(await dati(page)).toMatchObject({ fase: 'esito', esito })
-        await riprova.tap()
+        await page.clock.runFor(40)
+        expect((await dati(page)).fase).toBe('mira')
         await expect(riquadro).toBeEmpty()
-        await expect(riprova).toBeHidden()
+        await expect(pulsante).toBeEnabled()
       })
     }
   })
@@ -160,7 +162,8 @@ async function comandoLetto(page: Page, ms: number) {
   return { u: Number(u), v: Number(v), potenza: potenzaDopo(ms) }
 }
 
-test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il seed successivo, senza accumuli', async ({ page }) => {
+// Dodici tiri, sei per test: ogni gruppo passa anche dalla fine serie e da "Rigioca".
+for (const [gruppo, seed] of [42, 43].entries()) test(`S2.3 S7.6 S7.7 sei tiri di seguito, seed ${seed}: ogni nuovo tiro riporta all'inizio con il seed successivo, senza accumuli`, async ({ page }) => {
   test.setTimeout(90_000)
   await page.clock.install({ time: 0 })
   await page.addInitScript(() => {
@@ -178,7 +181,7 @@ test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il
       return createLinearGradient.apply(this, a)
     }
   })
-  await page.goto('./?seed=42')
+  await page.goto(`./?seed=${seed}`)
   await page.clock.pauseAt(60_000)
   const conti = () => page.evaluate(() => ({ ...(window as unknown as { conti: { ascoltatori: number; disegni: number } }).conti }))
   await scegliPunto(page, 0, 0)
@@ -190,23 +193,25 @@ test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il
     pallone: await page.locator('#pallone').getAttribute('aria-label'),
     segno: await centro(page, '#segno'),
   })
-  // Il primo tocco è solo vicino al centro: i valori esatti si confrontano dopo il primo "Riprova"
+  // Il primo tocco è solo vicino al centro: i valori esatti si confrontano dopo il primo nuovo tiro
   const { scena: scenaIniziale } = await stato()
   let iniziale: Awaited<ReturnType<typeof stato>> | undefined
   const { ascoltatori } = await conti()
   const elementi = await page.locator('#gioco *').count()
   const esiti = new Set<string>()
+  let gol = 0
 
-  for (let indice = 0; indice < 12; indice++) {
-    const [u, v, ms] = [[0, 0, 360], [0.5, -0.4, 700], [-0.5, -0.5, 1500], [0, 0.3, 1000]][indice % 4] as [number, number, number]
+  for (let indice = 0; indice < 6; indice++) {
+    const comando = gruppo * 6 + indice
+    const [u, v, ms] = [[0, 0, 360], [0.5, -0.4, 700], [-0.5, -0.5, 1500], [0, 0.3, 1000]][comando % 4] as [number, number, number]
     await scegliPunto(page, u, v)
     // Un tiro annullato non consuma il seed
-    if (indice % 3 === 1) {
+    if (comando % 3 === 1) {
       await tira(page, 60)
       expect((await dati(page)).fase).toBe('mira')
     }
     await tira(page, ms)
-    const previsto = simulaTiro(creaScenario('rigori', mescola(42, indice)), await comandoLetto(page, ms))
+    const previsto = simulaTiro(creaScenario('rigori', mescola(seed, indice)), await comandoLetto(page, ms))
     const prima = (await conti()).disegni
     await page.clock.runFor(200)
     // Un solo ciclo di disegno: al massimo un fotogramma ogni 16 ms
@@ -214,17 +219,26 @@ test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il
     await finoAllEsito(page)
     expect(await dati(page), `tiro ${indice}`).toMatchObject({ esito: previsto.esito, uscita: previsto.uscita ?? '' })
     esiti.add(previsto.esito)
+    if (previsto.esito === 'Gol') gol++
 
-    // Dalla seconda volta si riprova subito, con la scia ancora visibile
-    if (indice === 0) await page.clock.runFor(1000)
-    await page.locator('#riprova').tap()
-    const dopo = await stato()
+    await prossimoTiro(page)
+    if (indice === 4) gol = 0
+    const { testi, ...dopo } = await stato()
+    const tiro = String(((indice + 1) % 5) + 1)
+    expect(testi).toContain(`Tiro ${tiro} di 5`)
+    expect(testi).toContain(`Gol ${gol}`)
     expect(dopo.dati).toEqual({
-      fase: 'mira', modalita: 'rigori', seed: '42', tiro: '1', gol: '0', esito: '', uscita: '', potenza: '0', u: '0', v: '0',
+      fase: 'mira', modalita: 'rigori', seed: String(seed), tiro, gol: String(gol), esito: '', uscita: '', potenza: '0', u: '0', v: '0',
     })
     expect(dopo.scena === scenaIniziale, `scena dopo il tiro ${indice}`).toBe(true)
-    iniziale ??= dopo
-    expect(dopo).toEqual(iniziale)
+    // Numero e gol sono già controllati: tutto il resto è uguale a ogni tiro
+    const resto = {
+      ...dopo,
+      dati: { ...dopo.dati, tiro: '', gol: '' },
+      testi: testi.replace(/Tiro \d/, 'Tiro').replace(/Gol \d/, 'Gol'),
+    }
+    iniziale ??= resto
+    expect(resto).toEqual(iniziale)
     await expect(page.locator('#tira')).toBeEnabled()
 
     // Fermo: nessun ciclo di disegno rimasto acceso
@@ -240,7 +254,7 @@ test('D15 S2.3 dodici tiri di seguito: ogni "Riprova" riporta all\'inizio con il
 test.describe('320 × 568 con un carattere di sistema largo', () => {
   test.use({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } })
 
-  test('S3.3 i testi non allargano il rettangolo di "Tira" e "Riprova"', async ({ page }) => {
+  test('S3.3 i testi non allargano il rettangolo di "Tira", nemmeno a esito mostrato', async ({ page }) => {
     await apri(page, 4)
     const fermo = await rettangolo(page, '#tira')
     await page.addStyleTag({ content: '#azione .faccia { letter-spacing: 6px }' })
@@ -254,27 +268,26 @@ test.describe('320 × 568 con un carattere di sistema largo', () => {
     await d.alza({ x: 5, y: 5 })
     await tira(page, 360)
     await finoAllEsito(page)
-    expect(await rettangolo(page, '#riprova')).toEqual(fermo)
+    expect(await rettangolo(page, '#tira')).toEqual(fermo)
   })
 })
 
-test('dopo "Riprova", se il pallone non è mai stato toccato, torna l\'invito', async ({ page }) => {
+test('al tiro successivo, se il pallone non è mai stato toccato, torna l\'invito', async ({ page }) => {
   await apri(page, 4)
   await tira(page, 360)
   await finoAllEsito(page)
   await expect(page.locator('#effetto')).toHaveText('Va al centro, basso')
-  await page.locator('#riprova').tap()
+  await prossimoTiro(page)
   await expect(page.locator('#effetto')).toHaveText('Tocca il pallone')
   await expect(page.locator('#tira')).toHaveText('TiraTieni premuto')
   await expect(page.locator('#riga-potenza')).toHaveText('Potenza')
 })
 
-test('doppio tocco su "Riprova": il secondo tocco, anche tenuto, non carica né annulla; dopo una pausa "Tira" risponde', async ({ page }) => {
+test('doppio tocco su "Rigioca": il secondo tocco, anche tenuto, non carica né annulla; dopo una pausa "Tira" risponde', async ({ page }) => {
   await apri(page, 4)
-  await tira(page, 360)
-  await finoAllEsito(page)
+  await finoAllaFine(page)
   await page.clock.runFor(1000)
-  const { d, p } = { d: dito(page, undefined, '#tira'), p: await centro(page, '#riprova') }
+  const { d, p } = { d: dito(page, undefined, '#tira'), p: await traRigiocaE(page, '#tira') }
   await page.touchscreen.tap(p.x, p.y)
   expect((await dati(page)).fase).toBe('mira')
   await page.clock.runFor(120)
@@ -292,58 +305,60 @@ test('doppio tocco su "Riprova": il secondo tocco, anche tenuto, non carica né 
   expect(await dati(page)).toMatchObject({ fase: 'volo', potenza: '50' })
 })
 
-test('"Tira" risponde 300 ms dopo "Riprova"', async ({ page }) => {
+test('"Tira" risponde 300 ms dopo "Rigioca"', async ({ page }) => {
   await apri(page, 4)
-  await tira(page, 360)
-  await finoAllEsito(page)
+  await finoAllaFine(page)
   await page.clock.runFor(1000)
-  await page.locator('#riprova').tap()
-  await page.clock.runFor(300)
+  await page.locator('#rigioca').tap()
+  await page.clock.runFor(DOPPIO_TOCCO)
   await tira(page, 600)
   expect(await dati(page)).toMatchObject({ fase: 'volo', potenza: '50' })
 })
 
-test('un tocco iniziato in volo, o il secondo di un doppio tocco, non salta l\'esito; un tocco nuovo vale da subito', async ({ page }) => {
+// Ogni caso arriva alla fine di una serie, cinque tiri: un test per caso.
+test('un tocco iniziato a esito mostrato non salta la fine serie', async ({ page }) => {
   await apri(page, 4)
+  const sotto = dito(page, undefined, '#gioco')
+  const clic = () => page.locator('#rigioca').dispatchEvent('click')
+  await finoAllUltimoEsito(page)
+  // Dito appoggiato durante l'esito e alzato a serie finita
   const p = await centro(page, '#tira')
-  const sotto = dito(page, undefined, '#azione')
-  const clic = () => page.locator('#riprova').dispatchEvent('click')
-
-  // Dito appoggiato in volo e alzato a esito mostrato
-  await tira(page, 360)
   await sotto.appoggia(p)
-  await finoAllEsito(page)
+  await dopoLEsito(page)
   await sotto.alza(p)
   await clic()
-  expect((await dati(page)).fase).toBe('esito')
+  expect((await dati(page)).fase).toBe('fine')
   // Il tocco che segue subito è ancora parte dello stesso gesto, quello dopo no
-  for (const fase of ['esito', 'mira']) {
+  for (const fase of ['fine', 'mira']) {
     await page.clock.runFor(100)
     await sotto.appoggia(p)
     await sotto.alza(p)
     await clic()
     expect((await dati(page)).fase).toBe(fase)
   }
+})
 
-  // Primo tocco in volo, secondo a esito mostrato
-  await page.clock.runFor(1000)
-  await tira(page, 360)
-  const { tempo } = simulaTiro(creaScenario('rigori', mescola(4, 1)), { u: 0, v: 0, potenza: 0.3 })
-  await page.clock.runFor(tempo * 1000 - 100)
-  expect((await dati(page)).fase).toBe('volo')
-  await page.touchscreen.tap(p.x, p.y)
+test('il secondo tocco di un doppio tocco, con il primo a esito mostrato, non salta la fine serie', async ({ page }) => {
+  await apri(page, 4)
+  await finoAllUltimoEsito(page)
+  const sopra = await centro(page, '#tira')
+  // finoAllUltimoEsito arriva 0-20 ms dopo la comparsa
+  await page.clock.runFor(ATTESA - 100)
+  expect((await dati(page)).fase).toBe('esito')
+  await page.touchscreen.tap(sopra.x, sopra.y)
   await page.clock.runFor(150)
-  expect((await dati(page)).fase).toBe('esito')
-  await page.touchscreen.tap(p.x, p.y)
-  expect((await dati(page)).fase).toBe('esito')
-  await page.touchscreen.tap(p.x, p.y)
+  expect((await dati(page)).fase).toBe('fine')
+  const q = await traRigiocaE(page, '#tira')
+  await page.touchscreen.tap(q.x, q.y)
+  expect((await dati(page)).fase).toBe('fine')
+  await page.touchscreen.tap(q.x, q.y)
   expect((await dati(page)).fase).toBe('mira')
+})
 
-  // Senza tocchi in volo "Riprova" vale appena compare
-  await page.clock.runFor(1000)
-  await tira(page, 360)
-  await finoAllEsito(page)
-  await page.locator('#riprova').tap()
+test('senza tocchi durante l\'esito "Rigioca" vale appena compare', async ({ page }) => {
+  await apri(page, 4)
+  await finoAllaFine(page)
+  await page.locator('#rigioca').tap()
   expect((await dati(page)).fase).toBe('mira')
 })
 
@@ -361,18 +376,21 @@ test('tocchi reali: tenere premuto in volo fino all\'esito non salta il riquadro
   // Il clic, se il browser lo genera, arriva poco dopo il rilascio
   await page.waitForTimeout(100)
   expect((await dati(page)).fase).toBe('esito')
+  // Nemmeno un tocco nuovo abbrevia l'attesa
   await page.clock.runFor(400)
   await tocca('touchStart')
   await tocca('touchEnd')
-  await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'mira')
+  await page.waitForTimeout(100)
+  expect(await dati(page)).toMatchObject({ fase: 'esito', tiro: '1' })
+  await prossimoTiro(page)
+  expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2' })
 })
 
-test('"Riprova" funziona anche da tastiera', async ({ page }) => {
+test('"Rigioca" funziona anche da tastiera', async ({ page }) => {
   await apri(page, 4)
-  await tira(page, 360)
-  await finoAllEsito(page)
+  await finoAllaFine(page)
   await page.clock.runFor(400)
-  await page.locator('#riprova').focus()
+  await page.locator('#rigioca').focus()
   await page.keyboard.press('Enter')
   expect((await dati(page)).fase).toBe('mira')
 })
@@ -411,19 +429,20 @@ for (const ridotto of [false, true]) {
       if (ridotto) expect(centrale).toEqual(accanto)
       else expect(centrale[0]! - accanto[0]!).toBeGreaterThan(60)
 
-      await finoAllEsito(page)
+      await finoAllEsito(page, 20)
       const riquadro = page.locator('#esito')
       await expect(riquadro).toHaveCSS('animation-name', ridotto ? 'none' : 'compari')
       if (!ridotto) await expect(riquadro).toHaveCSS('animation-duration', '0.15s')
       // Il pallone completa il movimento in entrambi i casi; che la scia manchi lo controlla s7-fine-tiro
       const subito = await immagine(page)
-      await page.clock.runFor(2000)
+      await page.clock.runFor(1930)
       const dopo = await immagine(page)
       expect(dopo === subito).toBe(false)
-      await page.clock.runFor(2000)
+      await page.clock.runFor(40)
       expect(await immagine(page) === dopo).toBe(true)
+      expect(await dissolvenze(page)).toEqual([])
 
-      await page.locator('#riprova').tap()
+      await prossimoTiro(page)
       expect(await dissolvenze(page)).toEqual(ridotto ? [] : [['scena-precedente', 200]])
       await expect(page.locator('#scena-precedente')).toHaveCSS('opacity', '0')
     })
