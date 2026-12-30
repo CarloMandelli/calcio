@@ -196,6 +196,11 @@ Come giocatore voglio una porta che sembri vera e una rete che reagisca al gol, 
 **Movimento ridotto**
 15. Con `prefers-reduced-motion: reduce` la rete non si gonfia e resta a riposo anche sul gol; pali, ombre e forma della rete sono identici e il pallone si ferma comunque dentro la rete. (E)
 
+**Prova dell'utente sulla porta, 2026-12-30**: versione 1.0.7, sul proprio iPhone. Risposta alle domande su rete a riposo e sul gol, fianco della rete che sporge oltre il palo, pali tondi e ombre, fluidità: "la porta va bene, nessuno scatto, chiudi la card 62". Il giudizio è generale, senza distinguere rigori e punizioni. Vale per la porta: S12.7 e S12.9 si ripetono per ogni card della scena.
+- S12.7, controllo manuale: superato, nessuno scatto.
+- S12.9, controllo manuale: superato in base al giudizio generale; nessun problema di stile o leggibilità segnalato.
+- S14.1, S14.2 e S14.6, controllo manuale: superati in base al giudizio generale "la porta va bene"; l'utente non ha commentato a parte pali, ombre e rete. Nessuna modifica chiesta per il fianco della rete che sporge oltre il palo.
+
 ### S15. Pubblico
 Come giocatore voglio una tribuna piena che si muove ed esulta ai miei gol, per sentirmi in uno stadio.
 
