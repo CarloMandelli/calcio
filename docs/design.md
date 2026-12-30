@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-29 con la serie di 5 tiri (#15) e con ciò che serve a focus (#37) e punizioni (#16). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che serve al prototipo.
+Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16) e rete esterna, bordo della barriera e linee (#47). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che serve al prototipo.
 
 ## 1. Principi
 
@@ -33,9 +33,7 @@ Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-29 con la 
 - Con la pagina nascosta o sotto "Ruota il telefono" l'attesa si comporta come stabilito da S7.6 (D25).
 - **Nessun residuo.** Nel nuovo tiro il segno è al centro, la potenza è vuota, il riquadro dell'esito, la scia e i segnali nella scena sono spariti, pallone e avversari sono fermi in partenza. Restano solo numero del tiro e gol.
 - **Nessun tocco passa da una schermata all'altra.** I comandi di schermate diverse occupano gli stessi punti: un dito già appoggiato, o il secondo tocco di un doppio tocco (entro 300 ms), non agisce sulla schermata appena comparsa. Vale tra tiro e fine serie, tra fine serie e scelta ("Cambia modalità" sta sopra "Rigori") e tra scelta e tiro. Un tocco isolato vale da subito.
-
-### Fino alla #16
-La pagina apre direttamente il primo rigore di una serie e la fine serie ha solo "Rigioca", in basso.
+- **Tocchi a raffica.** Dopo un tocco ignorato si ignorano anche i successivi, finché ciascuno comincia entro 300 ms dalla fine del precedente. Il primo tocco dopo una pausa di almeno 300 ms vale. Senza questa regola un triplo tocco su "Cambia modalità" avvia una serie di rigori, da cui si esce solo finendola o ricaricando la pagina.
 
 ## 3. Struttura della schermata di tiro [P]
 
@@ -162,11 +160,18 @@ Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
 | Ombra dei giocatori | Un'ellisse a terra per giocatore, raggio 0,25 m, colore e opacità dell'ombra del pallone. Resta a terra durante il salto |
 | Pallone **[P]** | `#F4F6F8`, bordo `#14202E` da 1,5 px, diametro minimo 8 px |
 | Ombra del pallone **[P]** | Ellisse `#0B2A16`, opacità 0,45, a terra sotto il pallone: fa capire l'altezza |
-| Scia **[P]** | Ultimi 0,4 s di volo, bianca, da opacità 0,6 a 0 |
+| Scia **[P]** | Ultimi 0,4 s di volo, bianca, da opacità 0,6 a 0: vedi "Forma della scia" |
 
 Alle misure di riferimento le linee laterali delle due aree restano fuori inquadratura. Nel rigore si vedono la linea di porta, quella frontale dell'area piccola e il dischetto; la linea frontale dell'area di rigore è dietro la visuale. Nelle punizioni si vede anche quest'ultima, mentre il dischetto può restare fuori se si parte di lato. Va bene così: l'inquadratura non si allarga per mostrarle.
 
 **Spessore minimo delle linee.** Senza minimo la linea di porta è spessa circa 0,5 px nel rigore e 0,35 px a 22 m, e si confonde con il prato. Il minimo vale in entrambe le modalità. Il bordo lontano resta dov'è (`z = 0` per la linea di porta) e lo spessore in più va verso chi calcia: pali e rete continuano a poggiare sul bordo giusto. È solo disegno, il gol lo decide la simulazione.
+
+**Forma della scia.** È un nastro continuo, largo come il pallone vicino a esso e a punta all'altro capo, anche dopo un rimbalzo. Vale in entrambe le modalità. Sui punti proiettati sullo schermo, dal più vecchio al più recente:
+1. si salta ogni punto a meno di 1 px dall'ultimo tenuto, anche se è il più recente: lo copre il pallone. Tra punti così vicini la direzione è casuale;
+2. in un punto interno, se la direzione cambia di 60° o meno, i due tratti hanno gli stessi due vertici: a mezza larghezza dal punto, lungo la perpendicolare alla somma delle due direzioni (vettori unitari). Non restano così né fessure né sovrapposizioni;
+3. se cambia di oltre 60° è un rimbalzo: ogni tratto finisce con la propria perpendicolare e il cuneo vuoto all'esterno della curva si chiude con il triangolo tra il punto e i due vertici esterni, con l'opacità del tratto più recente. La piccola sovrapposizione all'interno è accettata.
+
+Larghezza, opacità, durata, ordine di profondità e ritaglio attorno al pallone non cambiano. Dove il pallone non è disegnato la scia si interrompe, e i tratti ai lati dell'interruzione non si uniscono.
 
 Le figure di portiere e giocatori coincidono con le capsule della simulazione. Nessuna parte sporge più di 0,10 m, per non mostrare contatti che non esistono.
 
@@ -232,6 +237,8 @@ Ogni giocatore è disegnato nel piano della barriera, a partire dai suoi piedi i
 - Ordine di disegno: gambe, pantaloncini, busto, braccia, testa, mani. Il bordo da 2 px segue ogni parte tranne braccia e mani e separa anche i giocatori vicini, che si toccano.
 - **Salto.** La figura sale e scende tutta insieme, senza piegarsi: sono i piedi della simulazione a muoverla. A 360 px di larghezza il salto vale circa 16-26 px e il pallone, a quella distanza, 11: il varco sotto i piedi si vede. L'ombra ferma a terra rende evidente il distacco.
 - Ogni giocatore si ordina in profondità da solo rispetto al pallone, che può passargli davanti, sopra, sotto o dietro. Un pallone basso oltre la barriera può restare coperto: è corretto.
+- **Portiere dietro la barriera.** Quando si tuffa da quel lato può restare in buona parte coperto. Si accetta: le profondità sono giuste, prima del tiro è scoperto per intero e l'esito lo dice il riquadro. Una barriera trasparente o una visuale più alta toglierebbero l'ostacolo che il giocatore deve valutare.
+- **Pallone che cade davanti ai giocatori.** Se si ferma in aria contro la barriera dal lato di chi calcia, scende davanti ai corpi fino ai loro piedi. Si accetta: è davvero più vicino a chi guarda, e scostarlo mostrerebbe un movimento che la simulazione non ha fatto.
 - **Un giocatore che finisce sul pallone** lo sposta fino a 7,3 cm in un passo. Lo spostamento è quasi tutto in profondità, perché la spinta è perpendicolare alla barriera: di lato sono circa 1,5 cm, meno di 1 px. Non serve alcun ammorbidimento, che staccherebbe il disegno dalla simulazione.
 
 ### Fine del tiro [P]
@@ -254,6 +261,7 @@ y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a
 - **A.** Il centro del pallone resta entro `z ≥ −1,39`, `|x| ≤ 3,61`, `y ≤ 2,39`; se parte già oltre un limite di lato o in alto, il limite è la posizione di partenza. Al fondo si fermano x e z, a un fianco solo x. Al tetto la velocità verticale diventa 0 e il pallone ricade.
 - **B.** Un tiro fuori non deve sembrare un gol: il pallone non si disegna quando il suo centro, sullo schermo, cade nel rettangolo della porta, bordi esterni di pali e traversa compresi. Per l'ombra vale la stessa regola con il centro dell'ombra. Il pallone sparisce anche oltre la tribuna (`z < −12`) o se a 1,5 s è ancora in aria.
 - **B, rete esterna.** Un pallone uscito di lato (`|x| ≥ 3,66` alla fine della simulazione) non attraversa il fianco della rete. Se, avvicinandosi alla porta, arriva a `|x| = 3,83` con `z ≥ −1,5` e `y ≤ 2,50`, x e z si fermano lì e il pallone cade a terra all'esterno; se è già più vicino e si sta avvicinando, si fermano subito. La rete **non** ondeggia: l'onda è il segnale del gol. Serve soprattutto alle punizioni di lato: nei rigori un "Fuori" laterale si allontana sempre dal palo. Da una partenza laterale il fianco della rete dal lato di chi calcia sporge oltre il palo, fino a circa 0,65 m: lì il pallone fermato si vede, davanti alla rete e fuori dal profilo della porta. Dal lato opposto può finire dietro il profilo della porta e sparire, come vuole la regola B.
+- **B, appena sopra la rete esterna.** Un pallone che arriva a `|x| = 3,83` sopra 2,50 m, ma che proseguendo scenderebbe a 2,50 m con `z ≥ −1,5`, ricadrebbe dentro la rete. Si ferma anch'esso a `|x| = 3,83`: x e z restano lì e il pallone cade a terra all'esterno, senza onda. È raro (6 tiri su 90.000 nella #47). Chi scende a quella quota oltre il fondo, o non vi scende entro 1,5 s, prosegue.
 - **C.** Se a 1,5 s il pallone è ancora in aria, sparisce insieme all'ombra; se è a terra, resta visibile dov'è (D16). In ogni momento, pallone e ombra non si disegnano a meno di 1 m di profondità dalla visuale.
 - **D, pallone in aria lontano dalla porta.** Succede accanto alla barriera: un pallone che la tocca e resta sotto 0,3 m/s chiude il tiro a mezz'aria. Con x e z fermi, `y = iniziale + min(0; velocità.y) · t − 9,81 · t² / 2`, mai sotto 0,11 e senza rimbalzo. Vicino alla porta (`z ≤ 2`) resta invece fermo anche in aria: è il pallone trattenuto dal portiere.
 - **Barriera.** Un rimbalzo sulla barriera chiude il tiro spesso a metà del salto: ferma lì, resterebbe sospesa per tutta l'attesa. Nel solo disegno i giocatori completano quindi il salto con la stessa legge della simulazione e restano a terra. Finiscono al massimo 0,94 s dopo la partenza del tiro. Il bordo che segnala l'esito li segue. Il pallone ormai non li tocca più.
@@ -369,7 +377,7 @@ A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo
 | Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete ondeggia per 400 ms da quando il pallone la tocca; se non ci arriva, resta ferma |
 | Parata | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
 | Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa in `#FFC53D` |
-| Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px attorno all'intera barriera, all'esterno di quello chiaro |
+| Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px dietro a tutti i giocatori, all'esterno di quello chiaro. Segue la sagoma di ciascuno: si vede anche tra le teste e tra le gambe, ed è voluto |
 | Fuori | "Fuori" | Secondo `uscita`, tabella sotto | Secondo `uscita`, tabella sotto | `#AFC1D4` | Nessuno |
 
 ### Frasi di "Fuori" (S7.8)
@@ -405,6 +413,9 @@ Fondo `#0E1B2A`, tutto in colonna:
 | Secondo | "Rigori" | "Dal dischetto, contro il portiere" |
 
 Hanno lo stesso peso visivo: fondo `#1B2E42`, bordo `#FFC53D` da 2 px, raggio 16, testi bianco e `#C5D3E0`. Alla pressione il fondo diventa `#2A435C`. Titolo e descrizione sono allineati a sinistra, con spazio interno 16; la descrizione può andare su due righe. A 360 × 640 i pulsanti stanno a y 376-488 e 504-616, a 320 × 568 a y 304-416 e 432-544. Tutta la schermata si vede senza scorrere.
+
+- **Spazio vuoto a 390 × 844.** Si accetta: i pulsanti restano in basso, vicino al pollice, e lo spazio in più va attorno al disegno. Con le barre del browser visibili l'altezza utile è minore e il vuoto si riduce. Ingrandire il disegno servirebbe a poco, perché lo limita la larghezza.
+- **Testo ingrandito.** I testi stanno nei pulsanti fino al 130%, come nel riquadro dell'esito, anche a 320 × 568. Al 200% escono dal bordo: si accetta, perché i due pulsanti restano visibili e toccabili. Farli crescere spingerebbe "Rigori" fuori dallo schermo o richiederebbe lo scorrimento, che la schermata esclude. È un limite noto.
 
 ### Fine serie
 Fondo `#0E1B2A`, tutta la schermata, barra compresa:
@@ -492,6 +503,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | "Ruota il telefono" compare / sparisce | Titolo del velo / titolo della schermata sotto | Il titolo |
 
 - **"Tira" non perde il focus.** In `volo` ed `esito` usa `aria-disabled="true"` invece di `disabled`: un pulsante con `disabled` può perdere il focus, e il lettore ripartirebbe dall'inizio della pagina. Aspetto, tocchi ignorati e nome non cambiano; in `mira` e `carica` l'attributo non c'è.
+- **Un tocco fuori dai pulsanti non toglie il focus.** Vale per pallone da colpire, scena, sfondo, pulsanti che stanno ignorando il tocco e velo di rotazione. In Chromium il focus si perde all'evento `mousedown` che segue il tocco: nel gioco e nel velo lo si annulla quando il bersaglio non è un pulsante. Un pulsante che risponde può invece prendere il focus. La regola non riguarda "Apri dal telefono", dove l'indirizzo deve restare selezionabile.
 - Il titolo "Serie finita" ha `aria-describedby="risultato"`, così il punteggio si sente insieme al titolo.
 - **Compromesso sul quinto tiro.** La fine serie arriva dopo l'attesa di S7.6 e nasconde "Tira", quindi il focus deve spostarsi subito. Una frase lunga può essere troncata, ma il nome dell'esito viene letto per primo e il risultato lo comprende. Non si aggiungono attese o timer.
 - Numero del tiro e gol si leggono nella barra ma non sono annunciati da soli: si accavallerebbero all'esito.
@@ -527,7 +539,10 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Tra 1,95 s dopo l'esito e il cambio di schermata o di tiro, due immagini della scena sono identiche | S7.3 |
 | In `esito` "Tira" è visibile, disattivato e nello stesso rettangolo; toccarlo, o toccare il pallone, non cambia nulla e non abbrevia l'attesa | S3.4, S7.6 |
 | Nuovo tiro e "Rigioca": punto al centro, potenza vuota, riquadro vuoto; a parità di scenario la scena è identica a quella di un tiro mai giocato | S7.6, S7.7 |
-| Dito appoggiato prima del cambio, o doppio tocco a cavallo del cambio: nessun effetto sulla schermata nuova. Dalla #16 anche "Cambia modalità" sopra "Rigori", e scelta sopra pallone e "Tira" | S7.6, S7.7, S1.2 |
+| Dito appoggiato prima del cambio, o doppio tocco a cavallo del cambio: nessun effetto sulla schermata nuova. Anche "Cambia modalità" sopra "Rigori", e scelta sopra pallone e "Tira" | S7.6, S7.7, S1.2 |
+| Tre e cinque tocchi su "Cambia modalità", a 120 ms l'uno dall'altro: resta la scelta; dopo 300 ms di pausa un tocco su "Rigori" apre il tiro | S7.7, S1.2 |
+| Scia, sui vertici disegnati: con cambi di direzione fino a 60° due tratti consecutivi hanno gli stessi due vertici in comune; oltre, il cuneo esterno è chiuso; nessun tratto è più corto di 1 px. Con un rimbalzo a terra, sul palo e sulla barriera | sezione 4 |
+| Testi della scelta al 130% a 320 × 568: dentro i pulsanti, tutto visibile senza scorrere | S9.4 |
 | "Rigioca" e "Cambia modalità" stanno alle y della sezione 8 a 360 × 640 e 320 × 568 (tolleranza 2 px) | S7.7, S9.4 |
 | Linea di porta spessa almeno 1,5 px e linee frontali delle aree almeno 1 px, a 320 × 568, nei rigori e nelle punizioni da 25 m e 12 m di lato; il bordo lontano della linea di porta resta a `z = 0` | sezione 4 |
 | Ogni parte dei giocatori sta entro 0,10 m dalla capsula, a terra e nel salto; l'ombra resta a terra | S6.5, S6.6 |
@@ -537,13 +552,14 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | "Fuori": per ciascun valore di `data-uscita` compaiono la frase e l'icona corrispondenti; con gli altri esiti `data-uscita` è vuoto | S7.8 |
 | Le quattro frasi di "Fuori", a 320 × 568, 360 × 640 e 390 × 844, con carattere largo (Verdana o DejaVu Sans) e testi del riquadro al 100% e al 130%: al massimo due righe, dentro il riquadro, che resta alto 104 | S7.8, S9.4 |
 | Rigore con punto al bordo laterale, a 320 × 568, 360 × 640 e 390 × 844, su entrambi i lati: quando supera la linea il pallone è tutto nell'inquadratura e all'esterno del palo; dopo l'esito non rientra mai nel profilo della porta e la rete non si muove | S5.6, S5.8 |
-| Pallone uscito di lato che torna verso la porta: non supera `\|x\| = 3,83` verso l'interno finché `z ≥ −1,5` e `y ≤ 2,50`, e la rete resta ferma | S6.9 |
+| Pallone uscito di lato che torna verso la porta: non supera `\|x\| = 3,83` verso l'interno finché `z ≥ −1,5` e `y ≤ 2,50`, nemmeno se arriva al fianco appena sopra 2,50 m, e la rete resta ferma | S6.9 |
 | `#effetto` dà lo stesso testo con `u = 0,4` e `u = 0,8`, a parità di `v` | S2.4 |
 | Con ritardo minimo e massimo del portiere, la figura è in piedi fino alla fine del ritardo e in posizione finale 0,2 s dopo | S5.2 |
 | Con il focus su "Tira" prima del tiro, resta su "Tira" in `volo`, `esito` e nel tiro successivo; se era altrove, resta dov'era | sezione 9 |
 | A fine serie il focus è su "Serie finita", la cui descrizione accessibile è il risultato; dopo "Rigioca" è sul titolo nascosto del tiro | sezione 9 |
 | `#esito` si riempie una volta sola per tiro e non riceve mai il focus; nessun altro elemento è una regione annunciata | sezione 9 |
 | Con il velo di rotazione aperto il focus resta sul titolo del velo; alla chiusura va al titolo della schermata visibile | sezione 9 |
+| In Chromium e WebKit, un tocco su pallone, scena, sfondo o velo, e il secondo tocco di un doppio tocco sulla scelta, lasciano il focus dov'era | sezione 9 |
 | Dopo un tocco non si vede il contorno, da tastiera sì | sezione 9 |
 | Il velo di rotazione copre i comandi e al ritorno barra e gol sono invariati | S9.3 |
 | L'invito mostra l'indirizzo della pagina senza parametri | S9.2 |
