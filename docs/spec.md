@@ -207,7 +207,7 @@ Come giocatore voglio una tribuna piena che si muove ed esulta ai miei gol, per 
 Card #58. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunto: "ok approvo i criteri del pubblico, procedi" (D45-D47). Le misure in px sono px CSS e valgono in ogni formato e in entrambe le modalità. **Ondeggiare**: spostarsi di poco sul posto, avanti e indietro. **Zona del pubblico**: la parte della scena in cui si vede la tribuna, anche attraverso la rete, compreso lo spazio raggiunto da braccia e saltelli.
 
 **Aspetto**
-1. Dietro la porta e ai suoi lati, da un bordo all'altro della scena, la tribuna è piena di spettatori: non si vedono zone vuote più larghe di uno spettatore. Si vede anche attraverso la rete. (E, M)
+1. Dietro la porta e ai suoi lati, da un bordo all'altro della scena, la tribuna è piena di spettatori: non si vedono zone vuote più larghe di uno spettatore. Si vede anche attraverso la rete. Ai piedi della tribuna è ammesso un parapetto liscio e fermo, senza scritte né marchi, alto al massimo 12 px nei rigori e 8 px nelle punizioni: la tribuna piena si controlla sopra di esso, e per il parapetto valgono i contrasti di S15.13 e S15.14 (D48). (E, M)
 2. Si riconoscono persone, con testa e busto, in proporzione con la distanza della tribuna, e non una trama di macchie. (M)
 3. Gli abiti hanno almeno 5 colori diversi, scuri e poco accesi, mescolati senza formare scritte, disegni o blocchi di tifoseria. Non ci sono bandiere, striscioni, scritte o marchi (D45). (E per i colori, M)
 4. A parità di scenario e di formato gli spettatori sono gli stessi, con gli stessi posti e colori, anche dopo "Rigioca" e dopo aver ruotato il telefono e averlo rimesso in verticale. (E)
