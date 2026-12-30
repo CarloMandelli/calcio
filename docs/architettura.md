@@ -129,7 +129,10 @@ In ogni altra fase l'evento non cambia lo stato.
 
 ### Focus e "Tira" (#37)
 - Il focus si sposta solo al cambio di schermata, verso il titolo (design §9). `main.ts` chiama `portaFocusAlTitolo` quando cambia la schermata visibile, non a ogni tiro.
-- In `volo` ed `esito` "Tira" usa `aria-disabled="true"` al posto di `disabled`, così non perde il focus. Il browser quindi non blocca più i tocchi: `collegaTira` non legge `pulsante.disabled` e la funzione `ignora` passata da `main.ts` comprende `stato.fase !== 'mira'`. Senza, una pressione in `esito` aprirebbe un gesto che finisce nel tiro successivo. In `stile.css` i due selettori `#tira:disabled` diventano `#tira[aria-disabled='true']`.
+- In `volo` ed `esito` "Tira" usa `aria-disabled="true"` al posto di `disabled`, così non perde il focus. Il browser quindi non blocca più i tocchi: li ignora `collegaTira` con la funzione `ignora` passata da `main.ts`, che comprende `stato.fase !== 'mira'`. Senza, una pressione in `esito` aprirebbe un gesto che finisce nel tiro successivo.
+- **Un tocco ignorato non sposta il focus.** Servono due cose insieme:
+  - "Tira" disattivato riceve i tocchi: non ha `pointer-events: none`. Con quella regola, in Chromium il tocco finiva sull'elemento sotto, che non può avere il focus, e "Tira" lo perdeva. In `stile.css` resta un solo selettore per l'aspetto, `#tira[aria-disabled='true'] .faccia`. I doppi tocchi si riconoscono comunque, perché `osservaScambio` ascolta su `#gioco` in cattura.
+  - Se `ignora()` è vero, `collegaTira` annulla anche `mousedown`: WebKit altrimenti toglierebbe il focus al pulsante toccato.
 
 ### Modalità e punizioni a schermo (#16)
 
@@ -144,13 +147,32 @@ type StatoGioco = StatoScelta | StatoPartita
 | `{ tipo: 'scegli', modalita }` | `scelta` | tiro 1 della modalità, con lo stesso `indice` |
 | `{ tipo: 'cambia-modalita' }` | `fine` | `scelta`, con `indice + 1` |
 
-- `statoIniziale(seed)` dà `scelta` con indice 0: il primo rigore resta `mescola(seed, 0)` e i seed dei test non cambiano.
+- `statoIniziale(seed)` dà `scelta` con indice 0: il primo rigore resta `mescola(seed, 0)` e i seed dei test non cambiano. Quattro file di unit test lo usano come tiro pronto (`s2-scelta-punto`, `s3-fasi`, `s7-serie`, `stato-iniziale`): passano da una funzione comune in `tests/supporto/stato.ts`, che applica anche `scegli`.
 - `rigorePronto` diventa `tiroPronto(modalita, …)`. `ModalitaGiocabile` sparisce. La terza firma di `creaScenario` accetta un valore `Modalita` generico; le prime due restano, perché i test usano i tipi precisi.
 - In `scelta` gli attributi `data-*` del §7 restano presenti, vuoti tranne `data-fase` e `data-seed`.
 
-**Schermate.** `#scelta` è una sezione dentro `#gioco`, come `#fine`: velo, `inert` e `osservaScambio` la coprono senza altro codice. La schermata di tiro si crea una volta sola; titolo nascosto, nome del canvas e modalità nella fine serie si aggiornano dallo stato. In `scelta` `disegna()` non fa nulla.
+**Schermate.** `#scelta` è una sezione dentro `#gioco`, come `#fine`: velo, `inert` e `osservaScambio` la coprono senza altro codice. La schermata di tiro si crea una volta sola; titolo nascosto, nome del canvas e modalità nella fine serie si aggiornano dallo stato. In `scelta` `disegna()` non fa nulla e `aggiornaSchermataGioco` aggiorna solo gli attributi `data-*`.
+- `#scelta` precede `#fine` nel DOM e contiene il proprio `h1`: `#gioco > h1` resta il titolo nascosto del tiro.
+- In `scelta` la schermata di tiro è nascosta con `visibility: hidden`, come in `fine`, non con `display: none`: conserva le misure e il primo disegno, che avviene prima di `aggiorna()`, trova il canvas già largo.
 
-**Doppi tocchi.** `Schermata` diventa `'scelta' | 'tiro' | 'fine'`; la regola di `osservaScambio` non cambia. `input/rigioca.ts` diventa `input/pulsanti.ts` e `collegaRigioca` diventa `collegaPulsante`, usato da "Punizioni", "Rigori", "Rigioca" e "Cambia modalità", ciascuno con `ignora` della propria schermata. Casi da provare: "Cambia modalità" sopra "Rigori", scelta sopra pallone e "Tira".
+**Focus.** Oggi `schermataAperta` (`main.ts`) e `portaFocusAlTitolo` (`interfaccia.ts`) distinguono solo tiro e fine, ciascuna per conto proprio: con una terza fase manderebbero il focus al titolo del tiro, invisibile.
+- `Schermata` passa in `comune/tipi.ts`. `SchermataGioco` contiene `titoli: Record<Schermata, HTMLElement>` e `portaFocusAlTitolo(schermata, aperta)` riceve il valore di `schermataAperta()`: la distinzione sta in un punto solo e il compilatore segnala un titolo mancante. Con il velo aperto vince sempre il titolo del velo.
+- `scegli` e `cambia-modalita` passano da `prosegui`, come `rigioca`: il confronto tra schermata prima e dopo sposta già il focus, dopo `aggiorna()`, perché un titolo ancora nascosto non può riceverlo. Verso `scelta`, `prosegui` non prepara l'istantanea, perché non c'è scenario.
+- All'avvio `portaFocusAlTitolo` non si chiama. Se il telefono ruota durante la scelta, al ritorno il focus va al titolo della scelta.
+
+**Doppi tocchi.** `Schermata` diventa `'scelta' | 'tiro' | 'fine'`; la regola di `osservaScambio` non cambia. `input/rigioca.ts` diventa `input/pulsanti.ts` e `collegaRigioca` diventa `collegaPulsante`, usato da "Punizioni", "Rigori", "Rigioca" e "Cambia modalità", ciascuno con `!inVerticale() || ignora(<propria schermata>)`, come "Rigioca" oggi. Se il tocco è ignorato, `collegaPulsante` annulla anche `mousedown`, come "Tira": altrimenti il secondo tocco su "Cambia modalità" sposterebbe il focus dal titolo a "Rigori". Casi da provare: "Cambia modalità" sopra "Rigori", scelta sopra pallone e "Tira".
+
+**Test E2E da adattare.** `apriTiro` non basta per tutti:
+
+| File | Cosa cambia |
+|---|---|
+| `tests/supporto/apertura.ts` | Tra `goto` e il controllo di `mira`: attende `data-fase="scelta"`, poi `dispatchEvent('click')` su `#rigori` o `#punizioni`. `modalita` diventa `Modalita` |
+| `s9-dispositivo` | Usa `goto`, quindi resta sulla scelta: il titolo atteso è "Punizioni e rigori" e, a 844 × 390, la fase è `scelta` |
+| `s9-dispositivo-limiti` | Nessuna modifica: controlla solo `#gioco` e lo scorrimento, che ora riguardano la scelta |
+| `s9-ruota-telefono`, "aperto in orizzontale" | Non può usare `apriTiro`: in orizzontale la scelta è ignorata. Apre con `goto`; dopo la rotazione attende `scelta`, i due pulsanti visibili e il focus sul titolo. Gli altri test del file si aprono in verticale e non cambiano |
+| `s7-serie`, serie intera | Cerca un solo pulsante, "Rigioca", in basso: ora sono due e "Rigioca" sta 68 px più in alto |
+| `s7-serie`, doppio tocco sopra il pallone | Il punto comune tra "Rigioca" e pallone passa dalla metà bassa a quella alta: il controllo finale su `v` cambia segno |
+| `s7-esito-limiti`, "il dito già appoggiato quando finisce la serie" | A 30 px dal fondo di "Tira" ora c'è "Cambia modalità": il punto diventa a 30 px dal bordo alto. `traRigiocaE` qui non serve, perché "Rigioca" non è ancora comparso |
 
 **Inquadratura.** Una voce `punizioni` in `INQUADRATURE`, con i valori di design §4. La formula è già generale per partenze di lato. Non si aggiunge altro a `proiezione.ts`.
 
@@ -172,7 +194,7 @@ type StatoGioco = StatoScelta | StatoPartita
 | Card | Contenuto |
 |---|---|
 | #16, punizioni giocabili | Stato, scelta, "Cambia modalità", focus sulle due schermate nuove, inquadratura, figura e ombre della barriera, salto e pallone che finiscono a terra dopo l'esito, fondo dell'icona "Barriera" |
-| Seconda card, rifinitura | Rete esterna, bordo `#FFC53D` sulla barriera, spessore minimo delle linee, triangolo e frasi di lato nelle punizioni, serie intera di punizioni negli E2E, nuovi pesi della CI (§9) |
+| #47, rifinitura | Rete esterna, bordo `#FFC53D` sulla barriera, spessore minimo delle linee, triangolo e frasi di lato nelle punizioni, serie intera di punizioni negli E2E, divisione di "sei tiri di seguito" e nuovi pesi della CI (§9) |
 
 Tra le due card un tiro uscito di lato può attraversare a schermo il fianco della rete: l'esito è comunque giusto. L'utente può provare le punizioni dopo la prima; la #17 aspetta entrambe.
 
@@ -341,7 +363,7 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 - In CI conta soprattutto la macchina assegnata: gli stessi 447 test sono durati da 39 a 67 s. I 47 test di `s6-punizioni` pesano 1,6 s: i 68,5 s non sono un peggioramento dovuto alla card.
 - **[CI29]** In CI S8.1 dura 11-27 s, S8.4 13-32 s, S8.2 16-44 s per zona: la più lenta è la sinistra.
 - **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto.
-- **`npm test` non va diviso in più job.** Il job `unit` dura 91-172 s **[CI29]**; il job WebKit più lento, 4 min 35 s - 5 min 39 s, e decide l'attesa anche con la nuova divisione del §9. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
+- **`npm test` non va diviso in più job.** Nelle tre corse della #37 il job `unit` è durato 105-168 s, il job WebKit più lento 191-236 s: è ancora WebKit a decidere l'attesa. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
 
 ### E2E (Playwright)
 - Progetti: `chromium` (da `Pixel 7`) e `webkit` (da `iPhone 13`), entrambi a 360 × 640. S9.4 si ripete a 390 × 844.
@@ -350,7 +372,7 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 - `fullyParallel: true`: **[P27]** i test sono indipendenti e la suite Chromium passa divisa in due parti.
 - Tempo: `page.clock.install()` prima di `goto`, poi `pauseAt` e `runFor`. **[V]** In entrambi i motori controlla `performance.now()` e `requestAnimationFrame`: 600 ms simulati danno esattamente 600 ms.
 - Pressione prolungata: `dispatchEvent` con `pointerdown` e `pointerup`, `pointerType: 'touch'`, `isPrimary: true` e coordinate `clientX`/`clientY`. Per i tocchi brevi, `tap()`.
-- Apertura: dalla #37 ogni test arriva al primo tiro con una sola funzione, `apriTiro(page, { seed, modalita })` in `tests/supporto/apertura.ts`. Oggi apre soltanto la pagina; con la #16 attiva anche la scelta, con un `click` senza puntatore, che non attiva la protezione dai doppi tocchi. Così la #16 cambia l'avvio in un punto solo. I test di S1 usano invece tocchi veri.
+- Apertura: dalla #37 ogni test del gioco arriva al primo tiro con una sola funzione, `apriTiro(page, { seed, modalita })` in `tests/supporto/apertura.ts`. Oggi apre la pagina e controlla `mira`; con la #16 in mezzo attiva la scelta, con un `click` senza puntatore, che non attiva la protezione dai doppi tocchi. Richiede il telefono in verticale. Usano `goto` solo i test sull'apertura della pagina: `s9-dispositivo*` e, dalla #16, quelli di S1, con tocchi veri, e l'apertura in orizzontale di `s9-ruota-telefono` (§2).
 - Esito atteso: il test importa `simulaTiro`, lo calcola con lo stesso seed e comando e lo confronta con `data-esito`.
 - S10.3: ogni richiesta registrata deve avere lo stesso host della pagina.
 - Sito pubblicato (S10.1, S10.2): `E2E_BASE_URL=https://carlomandelli.github.io/calcio/ npm run test:e2e`. Con questa variabile `webServer` non parte. Si esegue a mano dopo il deploy.
@@ -371,34 +393,42 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 - Con `npm test` Vitest include solo `tests/unit/**/*.test.ts`, Playwright solo `tests/e2e`.
 
 ### CI
-Il workflow è `.github/workflows/deploy.yml`: job in parallelo dalla #33, cinque job E2E dalla #34. Prima della #33 un job unico durava circa 13 minuti.
+Il workflow è `.github/workflows/deploy.yml`: job in parallelo dalla #33, sette job E2E dalla #37. Prima della #33 un job unico durava circa 13 minuti.
 
 1. Job `unit`: `npm ci`, `npm test`, `npm run build` e, su `main`, caricamento di `dist` per Pages.
-2. Cinque job `e2e`: Chromium in 2 parti, WebKit in 3. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno installa solo il proprio browser ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
+2. Sette job `e2e`: Chromium in 2 parti, WebKit in 5. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno installa solo il proprio browser ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
 3. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
 4. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file.
 5. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
 
-**Nuova divisione, da applicare nella #37.** Obiettivo: nessun job oltre 5 minuti; il limite accettato è 6. Con la serie (#15) WebKit 2/3 è arrivato a 5 min 39 s e 4 min 35 s.
+**Divisione di WebKit (#37).** Obiettivo: nessun job oltre 5 minuti; il limite accettato è 6. Con 3 parti il job più lento era arrivato a 376 s.
 
-Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`). Aggiungere parti uguali rende quindi poco. Secondi nella parte più lenta, con due worker, calcolati dalle durate dei test in tre corse della PR #46 **[CI29]**; la prima è precedente ai fotogrammi radi:
+Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`). Aggiungere parti uguali rende quindi poco. Secondi previsti nella parte più lenta, con due worker, calcolati prima della #37 dalle durate dei test in tre corse della PR #46 **[CI29]**; la prima è precedente ai fotogrammi radi:
 
 | Divisione di WebKit | Parte più lenta, nelle tre corse |
 |---|---|
-| 3 parti uguali (oggi) | 274, 282, 230 |
+| 3 parti uguali (prima della #37) | 274, 282, 230 |
 | 5 parti uguali | 262, 189, 211 |
 | 6 parti uguali | 234, 187, 205 |
 | **5 parti con pesi 46:80:28:41:55** | **152, 154, 142** |
 
-- Nella matrice WebKit passa a 5 parti, Chromium resta a 2. Un solo punto, nel passo che lancia i test, dà i pesi a tutte le parti:
+- Un solo punto, nel passo che lancia i test, dà i pesi a tutte le parti:
   ```yaml
   env:
     PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '46:80:28:41:55' || '1:1' }}
   ```
-- Il job più lento dovrebbe durare circa 3 min 30 s, installazione compresa **[S]**.
-- **[V]** Con Playwright 1.66.1 i cinque gruppi hanno 46, 80, 28, 41 e 55 test: tutti i 250. I pesi spostano solo i confini, quindi pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- **[V]** Durata dei job in tre corse dello stesso commit (PR #48, 2026-12-30), in secondi, installazione compresa:
+
+  | Corsa | WebKit 1/5 | 2/5 | 3/5 | 4/5 | 5/5 | Più lento |
+  |---|---|---|---|---|---|---|
+  | 1 | 127 | 191 | 179 | 137 | 172 | 191 |
+  | 2 | 126 | 236 | 198 | 209 | 182 | 236 |
+  | 3 | 199 | 133 | 163 | 179 | 164 | 199 |
+
+  Obiettivo raggiunto con 64 s di margine. La stessa parte varia fino a 103 s da una corsa all'altra: dipende dalla macchina, quindi i pesi non si ritoccano per una corsa sola.
+- **[V]** Con Playwright 1.66.1 i cinque gruppi contengono tutti i test, senza doppioni: 250 quando i pesi sono stati scelti, 259 nella PR #48. I pesi spostano solo i confini, quindi pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
 - `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
-- **Quando ricalcolare i pesi:** nella card di rifinitura delle punizioni, e ogni volta che un job supera 4 min 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte.
+- **Quando ricalcolare i pesi:** nella #47, dopo la divisione di "sei tiri di seguito", e ogni volta che un job supera 4 min 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte.
 
 Storico. **[V]** Il 2026-12-29, in tre esecuzioni dello stesso commit, il job più lento è durato da 2 min 48 s a 3 min 33 s; in quattro corse successive, #36 e #12, da 2 min 56 s a 4 min 9 s. I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
 
@@ -414,10 +444,14 @@ Regola per le prossime card:
 3. Se la serie non si può dividere, perché ogni tiro parte da ciò che lascia il precedente, il limite è circa il doppio, o più, della durata peggiore vista in CI e un commento spiega il motivo.
 4. Se un test supera il limite, prima si divide; alzare il limite è l'ultima scelta. Seed, comandi e tolleranze non si riducono per farlo passare.
 
+**"Sei tiri di seguito" di `s7-esito`: si divide nella #47.** Con il seed 42 dura 34,1, 36,9 e 26,0 s nelle tre corse della #37, con il seed 43 fino a 31,5: oltre un terzo del limite di 90 s (regola 2). Non è urgente, perché resta più del doppio del tempo, e la #47 ricalcola comunque i pesi. Gli altri test sopra i 30 s, in `s7-esito-limiti` e `s3-tiro-limiti`, hanno un limite di 120 s e arrivano a 34,6: rispettano la regola.
+- Quattro test da tre tiri, seed 42, 44, 45 e 43 in quest'ordine, tutti dentro la prima serie. Il comando resta `(gruppo * 3 + indice) % 4`, l'annullo resta quando `(gruppo * 3 + indice) % 3 === 1`: i dodici tiri coprono gli stessi comandi e ogni gruppo ha un annullo e almeno due esiti diversi, verificato con `simulaTiro`. Durata attesa circa 18 s **[S]**; il limite scende a 60 s.
+- Il passaggio da "Rigioca" esce da questi test. Scena, seed e cicli di disegno dopo "Rigioca" sono già provati in `s7-serie`; al test "a serie finita e dopo "Rigioca" non resta acceso nulla" si aggiunge il conteggio di ascoltatori ed elementi, l'unico controllo che andrebbe perso.
+
 ### E2E di serie intere
 Una serie sono cinque tiri che non si possono dividere (regola 3). A 60 fotogrammi al secondo su WebKit ha superato i 30 s in CI. Regole:
 1. Un fotogramma ogni 50 ms, con `fotogrammiRadi` di `tests/supporto/serie.ts`, e `test.setTimeout(60_000)`. L'esito non cambia (S4.8). `finoAllUltimoEsito` e `finoAllaFine` fanno già entrambe le cose.
-2. Una serie intera per test. In CI non deve superare 30 s, metà del limite: la più lenta oggi ne dura 23. Oltre, si tolgono controlli dal test, non si alza il limite.
+2. Una serie intera per test. In CI non deve superare 30 s, metà del limite: la più lenta nelle corse della #37 ne dura 25. Oltre, si tolgono controlli dal test, non si alza il limite.
 3. Si gioca una serie intera solo se serve la fine, il punteggio finale o il passaggio a un'altra serie. Per il resto bastano uno o due tiri.
 4. Una serie intera non si ripete per ogni formato e ogni modalità: per le punizioni ne basta una completa, a 360 × 640. Le altre combinazioni si coprono con la scelta e un tiro.
 5. I tempi a 60 fotogrammi al secondo (attesa di 2 s, movimento finale) si provano su un tiro solo, in `s7-esito` e `s7-fine-tiro`, senza `fotogrammiRadi`.
