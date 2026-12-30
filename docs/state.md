@@ -1,9 +1,9 @@
 # Stato
 Fase: nuova richiesta dopo la consegna del 2026-12-30: numero di versione nella schermata iniziale (S11, D34-D36)
-Card corrente: nessuna; spec, architettura e design pronti, in corso il pianificatore per la card della versione
+Card corrente: #56 (branch card/56), in sviluppo
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
-Ordine: nessuna card aperta
+Ordine: #56
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
@@ -30,3 +30,4 @@ Note:
 - Prova dell'utente dopo la #53, da chiedere anche: con "Barriera" il portiere tuffato dietro i giocatori sembra sparire? la posa finale dei tuffi bassi (gambe in aria) è naturale? (se no, card a parte). Il tester controlli il tuffo al centro, non presente nelle schermate.
 - Punizioni al 100% di precisione, già presenti prima della #53: sfiorando l'ultimo giocatore della barriera alcuni punti larghi 0,001-0,005 raggi segnano sempre; con un errore realistico del dito il 23-27%. Accettato (D31).
 - Da chiedere all'utente: portiere immobile oltre 1 s nelle punizioni lente; braccia alzate anche sui palloni rasoterra al centro.
+- Id nel Project della #56: PVTI_lAHOAPLM184BxONHzhWg35c. Si chiude dopo il deploy, annotando nella card la versione mostrata dal sito e il commit pubblicato.

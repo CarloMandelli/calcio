@@ -28,6 +28,14 @@ E2E_BASE_URL=https://carlomandelli.github.io/calcio/ npm run test:e2e
 
 La barra finale dell'indirizzo è obbligatoria.
 
+## Numero di versione
+La schermata iniziale mostra la versione, nella forma maggiore.minore.patch: serve a controllare quale è stata pubblicata. Il numero sta solo in `src/comune/versione.ts`.
+
+- `npm ci` o `npm install` attiva l'hook di git che aumenta la versione. Prima non è attivo, e nulla lo segnala.
+- A ogni commit la patch aumenta da sola di 1, tranne nei commit di soli documenti (`docs/**`, `**/*.md`, `.claude/**`).
+- Maggiore e minore si cambiano a mano in `src/comune/versione.ts`. Anche quel commit aumenta la patch: scrivendo `1.1.0` si ottiene `1.1.1`.
+- `git commit <file>` con file di codice viene fermato: si usa `git add` e poi `git commit`.
+
 ## Preparazione (una volta)
 1. Installa Claude Code, Node 24 e GitHub CLI.
 2. Copia tutti i file (anche le cartelle nascoste `.claude` e `.github`) nel repository clonato, poi commit e push su `main`.
