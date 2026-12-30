@@ -46,11 +46,12 @@ jobs:
         include:
           - { browser: chromium, parte: 1, parti: 2 }
           - { browser: chromium, parte: 2, parti: 2 }
-          - { browser: webkit, parte: 1, parti: 5 }
-          - { browser: webkit, parte: 2, parti: 5 }
-          - { browser: webkit, parte: 3, parti: 5 }
-          - { browser: webkit, parte: 4, parti: 5 }
-          - { browser: webkit, parte: 5, parti: 5 }
+          - { browser: webkit, parte: 1, parti: 6 }
+          - { browser: webkit, parte: 2, parti: 6 }
+          - { browser: webkit, parte: 3, parti: 6 }
+          - { browser: webkit, parte: 4, parti: 6 }
+          - { browser: webkit, parte: 5, parti: 6 }
+          - { browser: webkit, parte: 6, parti: 6 }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -60,7 +61,7 @@ jobs:
         env:
           # Test per parte: i più lunghi sono vicini, parti uguali durerebbero tempi molto diversi. Pesi superati
           # non fanno saltare test. La variabile non è documentata: ricontrollarla quando si aggiorna Playwright.
-          PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '94:60:86:64:74' || '1:1' }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '81:47:42:67:60:80' || '1:1' }}
   deploy:
     # Senza always() o simili: se un job richiesto fallisce, è annullato o saltato, non si pubblica.
     needs: [unit, e2e]

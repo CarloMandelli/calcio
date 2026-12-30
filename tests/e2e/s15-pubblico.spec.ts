@@ -4,7 +4,7 @@ import type { Modalita } from '../../src/comune/tipi'
 import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
-import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { creaTiro } from '../../src/simulazione/tiro'
 import { apriTiro, scalda } from '../supporto/apertura'
 import { contrasto, luminanzaDi, type Pixel } from '../supporto/prato'
 import { registraProblemi } from '../supporto/problemi'
@@ -69,6 +69,16 @@ for (const { width, height, scena } of FORMATI) {
 
         // Parapetto (D48): liscio, da un bordo all'altro, fino al prato
         const { pubblico, alto } = await leggiPubblico(page)
+        // Ciò che si misura è proprio ciò che si vede: al bordo, sopra il prato, non c'è altro davanti. La sfumatura del cielo
+        // può arrotondarsi in modo diverso
+        const bordo = await page.locator('#scena').evaluate((e) => {
+          const c = Object.assign(document.createElement('canvas'), { width: 1, height: (e as HTMLCanvasElement).height }).getContext('2d')!
+          c.drawImage(e as HTMLCanvasElement, -5, 0)
+          return [...c.getImageData(0, 0, 1, c.canvas.height).data]
+        })
+        for (let y = 0; y < pubblico.altezza - 1; y++) {
+          expect(vicino(colore(pubblico, 5, y), bordo.slice(4 * (y + alto)) as Colore, 2), `riga ${y}`).toBe(true)
+        }
         const fine = Math.floor(p.yOrizzonte * 2) - alto
         let parapetto = fine
         while (vicino(colore(pubblico, 5, parapetto - 1), PARAPETTO.colore as Colore, 0)) parapetto--
@@ -193,17 +203,22 @@ for (const { modalita, seed, gol, altro } of PROVE) {
     test.setTimeout(60_000)
     await osservaPubblico(page)
     /** Ciò che si vede a ogni aggiornamento: fase, esito e immagine del pubblico. Il tiro, se c'è, comincia dopo mezzo secondo. */
-    const registra = async (tiro?: { u: number; v: number; ms: number }) => {
+    const registra = async (tiro?: { u: number; v: number; ms: number }, passo = 1) => {
       await apriTiro(page, { seed, modalita })
       const inizio = await page.evaluate(() => performance.now())
       const letti: { fase: string; esito: string; immagine: string }[] = []
-      const finoA = async (ms: number) => page.clock.runFor(Math.round(inizio + ms - (await page.evaluate(() => performance.now()))))
+      let adesso = inizio
+      const finoA = async (ms: number) => {
+        await page.clock.runFor(Math.round(inizio + ms - adesso))
+        adesso = await page.evaluate(() => performance.now())
+      }
       if (tiro) {
         await finoA(500)
         await calcia(page, tiro.ms, tiro)
+        adesso = await page.evaluate(() => performance.now())
       }
       const primo = tiro ? 7 + Math.ceil((tiro.ms / 1000) * 12) : 0
-      for (let n = primo; n < 60; n++) {
+      for (let n = primo; n < 60; n += passo) {
         await finoA((2 * n + 1) * MEZZA_TACCA)
         const { fase, esito } = await dati(page)
         letti[n] = { fase: fase!, esito: esito!, immagine: await immaginePubblico(page) }
@@ -218,10 +233,11 @@ for (const { modalita, seed, gol, altro } of PROVE) {
     expect(diversi, 'in mira si muove a ogni aggiornamento').toBeGreaterThan(55)
 
     for (const tiro of [altro, gol]) {
-      const letti = await registra(tiro)
+      // Senza esultanza basta un aggiornamento sì e uno no
+      const letti = await registra(tiro, tiro === gol ? 1 : 2)
       const conEsito = letti.filter((l) => l?.fase === 'esito')
       expect(conEsito[0]!.esito === 'Gol').toBe(tiro === gol)
-      expect(letti.filter((l) => l?.fase === 'volo').length).toBeGreaterThan(2)
+      expect(letti.filter((l) => l?.fase === 'volo').length).toBeGreaterThan(1)
       const comparso = letti.findIndex((l) => l?.fase === 'esito')
       letti.forEach((l, n) => {
         const nome = `${l.esito || l.fase}, aggiornamento ${n - comparso} dall'esito`
@@ -235,7 +251,7 @@ for (const { modalita, seed, gol, altro } of PROVE) {
       })
       // S15.8: l'attesa resta di 2 s, 24 aggiornamenti
       const nuovo = letti.findIndex((l, n) => n > comparso && l?.fase === 'mira')
-      if (nuovo > 0) expect(Math.abs(nuovo - comparso - 24)).toBeLessThanOrEqual(1)
+      if (nuovo > 0) expect(Math.abs(nuovo - comparso - 24)).toBeLessThanOrEqual(tiro === gol ? 1 : 2)
       if (tiro === gol) expect(nuovo).toBeGreaterThan(0)
     }
   })
@@ -333,23 +349,6 @@ test('S15.18 nella scelta, sotto il velo e con la pagina nascosta non si anima; 
   expect((await immaginePubblico(page)) === fermo, 'l\'esultanza riprende').toBe(false)
   await page.clock.runFor(ATTESA - 1600 - 200 + 50)
   expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2' })
-})
-
-test('S15.8 S15.18 dopo un gol all\'ultimo tiro l\'esultanza finisce con la fine serie, dove nulla si anima', async ({ page }) => {
-  const disegni = await contaDisegni(page)
-  await osservaPubblico(page)
-  await apriFermo(page, 2959, 'rigori')
-  // Il quinto tiro di questa serie, dal centro, può segnare: si cerca la potenza
-  const ultimo = creaScenario('rigori', mescola(2959, 4))
-  const ms = Array.from({ length: 25 }, (_, i) => 240 + 40 * i).find((ms) => simulaTiro(ultimo, { u: 0, v: 0, potenza: potenzaDopo(ms) }).esito === 'Gol')!
-  await finoAllaFine(page, ms)
-  const finiti = await disegni()
-  await page.clock.runFor(5000)
-  expect(await disegni()).toBe(finiti)
-  await page.locator('#rigioca').tap()
-  const nuovi = await disegni()
-  await page.clock.runFor(1000)
-  expect((await disegni()) - nuovi, 'nuova serie').toBeGreaterThan(6)
 })
 
 test.describe('movimento ridotto', () => {

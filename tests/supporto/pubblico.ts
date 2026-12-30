@@ -3,33 +3,49 @@ import { scalda } from './apertura'
 import { LINEARE, type Pixel } from './prato'
 
 type FinestraPubblico = typeof window & {
-  pubblico: { nascosto: boolean; strato: HTMLCanvasElement | null; alto: number; dietro: HTMLCanvasElement }
+  pubblico: { nascosto: boolean; strato: HTMLCanvasElement | null; alto: number; dietro(): CanvasRenderingContext2D }
 }
 /** `fascia` è vera mentre il gioco ridisegna solo la fascia del pubblico, con ciò che le sta davanti. */
 export type FinestraFascia = typeof window & { fascia: boolean }
 
 /**
- * Riconosce il pubblico tra le immagini copiate sulla scena: è l'unica larga quanto lei che non arriva in fondo. Conserva
- * il suo strato e, se non è nascosto, la scena subito dopo la copia: cielo e pubblico, senza rete e figure davanti. Va
- * chiamata prima di aprire la pagina.
+ * Riconosce il pubblico tra le immagini copiate sulla scena: è l'unica larga quanto lei che non arriva in fondo. Ne
+ * conserva lo strato e la sfumatura del cielo: `dietro` li ricompone, senza rete e figure davanti. Va chiamata prima di
+ * aprire la pagina.
  */
 export async function osservaPubblico(page: Page, { nascosto = false } = {}) {
   await page.addInitScript((nascosto) => {
-    const dietro = document.createElement('canvas')
-    const copia = dietro.getContext('2d', { willReadFrequently: true })!
-    const osservato: FinestraPubblico['pubblico'] = { nascosto, strato: null, alto: 0, dietro }
-    ;(window as FinestraPubblico).pubblico = osservato
+    const composto = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    let cielo: { colore: CanvasRenderingContext2D['fillStyle']; scala: number } | null = null
     const c = CanvasRenderingContext2D.prototype
     const drawImage = c.drawImage as (this: CanvasRenderingContext2D, ...a: unknown[]) => void
+    const osservato: FinestraPubblico['pubblico'] = {
+      nascosto,
+      strato: null,
+      alto: 0,
+      // Solo quando serve: farlo a ogni disegno rallenterebbe molto WebKit in CI
+      dietro() {
+        const { strato, alto } = osservato
+        const { width, height } = strato!
+        Object.assign(composto.canvas, { width, height })
+        const { colore, scala } = cielo!
+        composto.setTransform(scala, 0, 0, scala, 0, -alto)
+        composto.fillStyle = colore
+        composto.fillRect(0, 0, width, alto + height)
+        composto.setTransform(1, 0, 0, 1, 0, 0)
+        drawImage.call(composto, strato!, 0, 0)
+        return composto
+      },
+    }
+    ;(window as FinestraPubblico).pubblico = osservato
     c.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
       const [sorgente, , alto] = a as [HTMLCanvasElement, number, number]
-      const { id, width, height } = this.canvas
+      const { id, width, height, clientWidth } = this.canvas
       if (id !== 'scena' || sorgente.width !== width || alto + sorgente.height >= height) return drawImage.apply(this, a)
       Object.assign(osservato, { strato: sorgente, alto })
-      if (osservato.nascosto) return
-      drawImage.apply(this, a)
-      if (dietro.width !== width || dietro.height !== sorgente.height) Object.assign(dietro, { width, height: sorgente.height })
-      drawImage.call(copia, this.canvas, 0, -alto)
+      // Il cielo si è appena disegnato, ed è ancora il colore corrente
+      cielo = { colore: this.fillStyle, scala: width / clientWidth }
+      if (!osservato.nascosto) drawImage.apply(this, a)
     } as typeof c.drawImage
   }, nascosto)
 }
@@ -51,14 +67,17 @@ export const nascondiPubblico = (page: Page, nascosto: boolean) =>
 /** Lo strato del pubblico così com'è, da confrontare solo nello stesso motore e nella stessa corsa. */
 export const immaginePubblico = (page: Page) => page.evaluate(() => (window as FinestraPubblico).pubblico.strato!.toDataURL())
 
-/** Cielo e pubblico dell'ultimo disegno; `alto` è la loro prima riga nella scena, in pixel. */
+/** Cielo e pubblico dell'ultimo disegno; `alto` è la loro prima riga nella scena, in pixel. Anche se il pubblico è nascosto. */
 export async function leggiPubblico(page: Page): Promise<{ pubblico: Pixel; alto: number }> {
   const { base64, alto, ...misure } = await page.evaluate(() => {
-    const { dietro, alto } = (window as FinestraPubblico).pubblico
-    const { data } = dietro.getContext('2d')!.getImageData(0, 0, dietro.width, dietro.height)
+    const { pubblico } = window as FinestraPubblico
+    const { alto } = pubblico
+    const dietro = pubblico.dietro()
+    const { width, height } = dietro.canvas
+    const { data } = dietro.getImageData(0, 0, width, height)
     let testo = ''
     for (let i = 0; i < data.length; i += 32_768) testo += String.fromCharCode(...data.subarray(i, i + 32_768))
-    return { base64: btoa(testo), larghezza: dietro.width, altezza: dietro.height, alto }
+    return { base64: btoa(testo), larghezza: width, altezza: height, alto }
   })
   return { pubblico: { dati: Buffer.from(base64, 'base64'), ...misure }, alto }
 }
@@ -127,11 +146,12 @@ export async function misuraPubblico(page: Page, { cima, fine }: { cima: number;
       let massimi = new Float64Array()
       let peggio = { letture: 0, riquadro: 0, punto: 0, rete: Infinity }
       finestra.leggiPubblico = () => {
-        const { dietro, alto } = pubblico
-        const w = dietro.width
+        const { alto } = pubblico
+        const dietro = pubblico.dietro()
+        const w = dietro.canvas.width
         // L'ultima riga si mescola con il prato
-        const h = Math.min(dietro.height, Math.floor(fine * 2) - alto)
-        const { data } = dietro.getContext('2d')!.getImageData(0, 0, w, h)
+        const h = Math.min(dietro.canvas.height, Math.floor(fine * 2) - alto)
+        const { data } = dietro.getImageData(0, 0, w, h)
         // Somme dall'angolo in alto a sinistra: la media di un riquadro costa quattro letture
         const [sfondo, linee] = [new Float64Array((w + 1) * (h + 1)), new Float64Array((w + 1) * (h + 1))]
         const conRete = (canale: number, n: number) => Math.round(canale * (1 - OPACITA_RETE) + RETE[n]! * OPACITA_RETE)

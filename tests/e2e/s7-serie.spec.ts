@@ -267,7 +267,7 @@ test('S7.7 doppio tocco su "Rigioca", sopra il pallone: il punto resta al centro
   expect(Number((await dati(page)).v)).toBeGreaterThan(0.2)
 })
 
-test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ page }) => {
+test('S7.7 S15.8 S15.18 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ page }) => {
   await page.addInitScript(() => {
     const conti = { fotogrammi: 0, timer: 0, dissolvenze: 0, ascoltatori: 0 }
     Object.assign(window, { conti })
@@ -295,7 +295,9 @@ test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ pag
   const { ascoltatori } = await conti()
   expect(ascoltatori).toBeGreaterThan(0)
   const elementiIniziali = await elementi()
-  await finoAllUltimoEsito(page)
+  // L'ultimo è un gol: finita la serie, anche l'esultanza del pubblico deve fermarsi (S15.8)
+  await finoAllUltimoEsito(page, pressionePer(4, 'Gol').ms)
+  expect((await dati(page)).esito).toBe('Gol')
   await dopoLEsito(page)
   const finita = await conti()
   expect(finita.ascoltatori, 'cinque tiri non aggiungono ascoltatori').toBe(ascoltatori)
