@@ -165,6 +165,11 @@ Come giocatore voglio un prato che sembri erba, per sentirmi in campo.
 6. Con il movimento ridotto l'erba è identica. (E)
 7. Non ci sono zone consumate, luci da stadio o bordi delle strisce sfumati: l'utente non li ha scelti (D38). (M)
 
+**Prova dell'utente sull'erba, 2026-12-30**: versione 1.0.3, sul proprio iPhone. Risposta alle domande su stile, leggibilità e scatti: "l'erba va bene, nessuno scatto, procedi con la porta". Il giudizio è generale, senza distinguere rigori e punizioni. Vale per l'erba: S12.7 e S12.9 si ripetono per ogni card della scena.
+- S12.7, controllo manuale: superato, nessuno scatto.
+- S12.9, controllo manuale: superato; stile confermato anche per le card successive (D42), nessun problema di leggibilità segnalato.
+- S13.1 e S13.7, controllo manuale: superati in base al giudizio generale "l'erba va bene"; l'utente non ha commentato a parte i singoli fili né l'assenza di zone consumate, luci da stadio e bordi sfumati.
+
 ### S14. Porta
 Come giocatore voglio una porta che sembri vera e una rete che reagisca al gol, per godermi il tiro riuscito.
 
