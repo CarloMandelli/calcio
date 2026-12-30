@@ -163,9 +163,9 @@ async function comandoLetto(page: Page, ms: number) {
   return { u: Number(u), v: Number(v), potenza: potenzaDopo(ms) }
 }
 
-// Dodici tiri, sei per test: ogni gruppo passa anche dalla fine serie e da "Rigioca".
-for (const [gruppo, seed] of [42, 43].entries()) test(`S2.3 S7.6 S7.7 sei tiri di seguito, seed ${seed}: ogni nuovo tiro riporta all'inizio con il seed successivo, senza accumuli`, async ({ page }) => {
-  test.setTimeout(90_000)
+// Dodici tiri, tre per test, tutti nella prima serie: il passaggio da "Rigioca" è in s7-serie.
+for (const [gruppo, seed] of [42, 44, 45, 43].entries()) test(`S2.3 S7.6 tre tiri di seguito, seed ${seed}: ogni nuovo tiro riporta all'inizio con il seed successivo, senza accumuli`, async ({ page }) => {
+  test.setTimeout(60_000)
   await page.clock.install({ time: 0 })
   await page.addInitScript(() => {
     const conti = { ascoltatori: 0, disegni: 0 }
@@ -202,8 +202,8 @@ for (const [gruppo, seed] of [42, 43].entries()) test(`S2.3 S7.6 S7.7 sei tiri d
   const esiti = new Set<string>()
   let gol = 0
 
-  for (let indice = 0; indice < 6; indice++) {
-    const comando = gruppo * 6 + indice
+  for (let indice = 0; indice < 3; indice++) {
+    const comando = gruppo * 3 + indice
     const [u, v, ms] = [[0, 0, 360], [0.5, -0.4, 700], [-0.5, -0.5, 1500], [0, 0.3, 1000]][comando % 4] as [number, number, number]
     await scegliPunto(page, u, v)
     // Un tiro annullato non consuma il seed
@@ -223,9 +223,8 @@ for (const [gruppo, seed] of [42, 43].entries()) test(`S2.3 S7.6 S7.7 sei tiri d
     if (previsto.esito === 'Gol') gol++
 
     await prossimoTiro(page)
-    if (indice === 4) gol = 0
     const { testi, ...dopo } = await stato()
-    const tiro = String(((indice + 1) % 5) + 1)
+    const tiro = String(indice + 2)
     expect(testi).toContain(`Tiro ${tiro} di 5`)
     expect(testi).toContain(`Gol ${gol}`)
     expect(dopo.dati).toEqual({

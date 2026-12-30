@@ -3,13 +3,11 @@ import { capsuleAl, fineSalto } from '../../src/avversari/barriera'
 import type { Vec3 } from '../../src/comune/tipi'
 import type { Capsula } from '../../src/fisica/contatti'
 import { figuraBarriera, type ParteGiocatore } from '../../src/rendering/figura-barriera'
-import { creaFineTiro } from '../../src/rendering/fine-tiro'
 import { creaProiezione } from '../../src/rendering/proiezione'
-import { disegnaScena } from '../../src/rendering/scena'
 import { creaScenario, type ScenarioPunizione } from '../../src/simulazione/scenario'
 import { creaTiro, istantaneaIniziale, piediBarriera, type Istantanea } from '../../src/simulazione/tiro'
+import { ALTEZZA, disegnaPerFinta, LARGHEZZA, type Forma } from '../supporto/canvas-finto'
 import { comandiGriglia } from '../supporto/griglia'
-import { MISURE } from '../supporto/misure'
 import { PARTENZE, PASSO } from '../supporto/punizioni'
 
 /** Di quanto un punto sporge dalla capsula. */
@@ -118,41 +116,13 @@ describe('S7.2 salto completato dopo l\'esito', () => {
 })
 
 describe('Disegno della barriera nella scena', () => {
-  type Tracciato = { colore: string; punti: { x: number; y: number }[] }
-  const LARGHEZZA = 360
-  const ALTEZZA = 368
-
   beforeEach(() => vi.stubGlobal('window', { devicePixelRatio: 1 }))
   afterEach(() => vi.unstubAllGlobals())
 
-  /** Disegna su un canvas finto e dà le forme riempite, nell'ordine; un cerchio è il suo centro. */
-  function riempimenti(scenario: ScenarioPunizione, istantanea: Istantanea): Tracciato[] {
-    const forme: Tracciato[] = []
-    let punti: Tracciato['punti'] = []
-    const ctx = {
-      fillStyle: '',
-      beginPath: () => void (punti = []),
-      moveTo: (x: number, y: number) => punti.push({ x, y }),
-      lineTo: (x: number, y: number) => punti.push({ x, y }),
-      arc: (x: number, y: number) => punti.push({ x, y }),
-      fill: () => forme.push({ colore: ctx.fillStyle, punti }),
-      createLinearGradient: () => ({ addColorStop() {} }),
-    }
-    for (const nome of ['setTransform', 'fillRect', 'save', 'restore', 'stroke', 'closePath', 'clip', 'rect', 'translate', 'rotate']) {
-      Object.assign(ctx, { [nome]() {} })
-    }
-    const canvas = { clientWidth: LARGHEZZA, clientHeight: ALTEZZA, width: 0, height: 0, getContext: () => ctx }
-    disegnaScena(canvas as unknown as HTMLCanvasElement, MISURE, {
-      modalita: 'punizioni',
-      partenza: scenario.partenza,
-      istantanea,
-      scia: [],
-      fine: istantanea.esito && { movimento: creaFineTiro(istantanea, MISURE), tempo: 0 },
-      ondaRete: false,
-    })
-    return forme
-  }
-  const media = (punti: Tracciato['punti'], asse: 'x' | 'y') => punti.reduce((s, q) => s + q[asse], 0) / punti.length
+  /** Le forme riempite, nell'ordine. */
+  const riempimenti = (scenario: ScenarioPunizione, istantanea: Istantanea) =>
+    disegnaPerFinta(scenario, istantanea).forme.filter((f) => f.tipo === 'fondo')
+  const media = (punti: Forma['punti'], asse: 'x' | 'y') => punti.reduce((s, q) => s + q[asse], 0) / punti.length
 
   it.each(PARTENZE)('S6.6 ogni giocatore ha un\'ombra larga 0,50 m che resta a terra nel salto: $zona', ({ partenza }) => {
     const scenario = creaScenario('punizioni', 0, partenza)
@@ -208,5 +178,30 @@ describe('Disegno della barriera nella scena', () => {
         expect(forme(-0.3).indexOf('#F4F6F8')).toBeLessThan(forme(-0.3).indexOf('#FFC53D'))
       }
     }
+  })
+
+  it.each(PARTENZE)('S7.2 con esito "Barriera" un bordo di 3 px circonda tutti, all\'esterno di quello chiaro, a ogni quota: $zona', ({ partenza, quanti }) => {
+    const scenario = creaScenario('punizioni', 0, partenza)
+    const ferma = istantaneaIniziale(scenario)
+    const tratti = (istantanea: Istantanea, colore: string) =>
+      disegnaPerFinta(scenario, istantanea).forme.filter((f) => f.tipo === 'tratto' && f.colore === colore && f.spessore > 1)
+    const pallone = { ...ferma.pallone, posizione: { x: 0, y: 0.11, z: 8 } }
+    for (const quota of [0, 0.2, 0.45]) {
+      const colpita: Istantanea = { ...ferma, pallone, esito: 'Barriera', barriera: ferma.barriera!.map((g) => ({ ...g, y: quota })) }
+      const chiari = tratti(colpita, '#F4F6F8')
+      const bordo = tratti(colpita, '#FFC53D')
+      expect(chiari).toHaveLength(4 * quanti)
+      // Gli stessi contorni: ciò che sporge è la differenza tra i due mezzi spessori
+      const contorni = (forme: Forma[]) => forme.map((f) => JSON.stringify(f.punti)).sort()
+      expect(contorni(bordo)).toEqual(contorni(chiari))
+      for (const { spessore } of chiari) expect(spessore).toBe(2)
+      for (const { spessore } of bordo) expect(spessore / 2 - 2 / 2).toBe(3)
+      // Prima di ogni giocatore: non ne copre nessuno
+      const { forme } = disegnaPerFinta(scenario, colpita)
+      const ultimoBordo = forme.map((f) => f.tipo === 'tratto' && f.colore === '#FFC53D').lastIndexOf(true)
+      expect(ultimoBordo).toBeLessThan(forme.findIndex((f) => f.tipo === 'tratto' && f.colore === '#F4F6F8'))
+    }
+    // Senza quell'esito non c'è
+    for (const esito of [null, 'Parata', 'Fuori'] as const) expect(tratti({ ...ferma, pallone, esito }, '#FFC53D')).toEqual([])
   })
 })

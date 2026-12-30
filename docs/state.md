@@ -1,6 +1,6 @@
 # Stato
 Fase: punizioni giocabili pubblicate con la #16, prova dell'utente in parallelo allo sviluppo della #47
-Card corrente: #47 (sviluppo, ramo card/47)
+Card corrente: #47 (PR #50, in prova dal tester; designer e architetto allineano i documenti)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #47, #17. Il feedback dell'utente sulle punizioni va al product-owner
@@ -27,3 +27,4 @@ Note:
 - S8.2 fuori griglia (D24): dai lati alcune punizioni segnano fino al 76%, accettato per ora; S8.5 (massimo 85%) si misura a richiesta, fuori da npm test. Alla prova della #16 chiedere all'utente: punizioni troppo facili, giuste o difficili rispetto ai rigori? trovato un tiro che segna quasi sempre? utile tirare sopra la barriera? Se troppo facili, card per l'architetto sul confine di zona a 1 m. Architettura §8 e §10 da completare con S8.5, senza urgenza.
 - Per la #47: dividendo "Sei tiri di seguito" spostare anche il conteggio di ascoltatori ed elementi (architettura §9), altrimenti il controllo si perde.
 - Difetti minori visti nella #16, senza criterio, da valutare con designer e product-owner: scia frastagliata dopo un rimbalzo; testi della scelta che escono dai pulsanti al 200%; in Chromium un tocco sul pallone toglie il focus; portiere poco visibile dietro la barriera; pallone che cade davanti ai giocatori. "Non è arrivato alla porta" mai comparso in 27.000 punizioni deboli.
+- Prova delle punizioni chiesta all'utente il 2026-12-30 (sito online con la #16): in attesa di risposte su difficoltà, tiro infallibile, tiro sopra la barriera, visibilità, salto, versione di iOS, prova su Android.

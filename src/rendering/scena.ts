@@ -13,6 +13,7 @@ import {
   type FineTiro,
   type MisureCampo,
 } from './fine-tiro'
+import { lineaFrontale } from './linea-campo'
 import { ondeggia } from './onda-rete'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
 import { DURATA_SCIA, type PuntoScia } from './scia'
@@ -39,6 +40,7 @@ export const COLORI = {
   scia: '#FFFFFF',
   paliColpiti: '#FFC53D',
   portiereParata: '#FFFFFF',
+  barrieraColpita: '#FFC53D',
   indicatore: '#FFFFFF',
 } as const
 
@@ -62,6 +64,8 @@ const BORDO_BARRIERA = 2
 const LINEA_BARRIERA = 1
 /** Contorno del portiere dopo una parata. */
 const BORDO_PARATA = 3
+/** Contorno dell'intera barriera quando devia il pallone. */
+const BORDO_DEVIAZIONE = 3
 const OPACITA_SCIA = 0.6
 /** Triangolo che segue il pallone fuori inquadratura, e la sua distanza dal bordo della scena. */
 const LATO_INDICATORE = 16
@@ -76,6 +80,9 @@ const FINE_STRISCE = -48
 const INIZIO_STRISCE = 40
 const META_CAMPO_DISEGNATO = 200
 const LARGHEZZA_LINEA = 0.12
+/** Spessore minimo sullo schermo della linea di porta e di quelle frontali delle aree, in px. */
+const MINIMO_LINEA_PORTA = 1.5
+const MINIMO_LINEA_AREA = 1
 /** Poco più largo del pallone: altrimenti l'ombra lo coprirebbe del tutto. */
 const RAGGIO_DISCHETTO = 0.15
 const RAGGIO_OMBRA_GIOCATORE = 0.25
@@ -120,7 +127,13 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
     elementi.push({ posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere, esito === 'Parata') })
   }
   if (barriera) {
-    figuraBarriera(barriera).forEach((parti, i) => {
+    const figure = figuraBarriera(barriera)
+    if (esito === 'Barriera') {
+      // Dietro a tutti i giocatori: non copre nessuno
+      const lontano = barriera.reduce((a, b) => (b.z < a.z ? b : a))
+      elementi.push({ posizione: lontano, disegna: () => disegnaContornoBarriera(ctx, p, figure) })
+    }
+    figure.forEach((parti, i) => {
       elementi.push({ posizione: barriera[i]!, disegna: () => disegnaGiocatore(ctx, p, parti) })
     })
   }
@@ -182,10 +195,18 @@ function disegnaCampo(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misu
   }
 
   ctx.fillStyle = COLORI.linee
-  rettangolo(-META_CAMPO_DISEGNATO, META_CAMPO_DISEGNATO, 0, LARGHEZZA_LINEA)
+  const frontale = (meta: number, lontano: number, minimo: number) => {
+    ctx.beginPath()
+    for (const contorno of lineaFrontale(p, meta, lontano, LARGHEZZA_LINEA, minimo)) {
+      contorno.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
+      ctx.closePath()
+    }
+    ctx.fill()
+  }
+  frontale(META_CAMPO_DISEGNATO, 0, MINIMO_LINEA_PORTA)
   for (const { larghezza, profondita } of AREE) {
     const x = larghezza / 2
-    rettangolo(-x, x, profondita - LARGHEZZA_LINEA, profondita)
+    frontale(x, profondita - LARGHEZZA_LINEA, MINIMO_LINEA_AREA)
     rettangolo(-x, -x + LARGHEZZA_LINEA, 0, profondita)
     rettangolo(x - LARGHEZZA_LINEA, x, 0, profondita)
   }
@@ -329,16 +350,36 @@ const COLORI_GIOCATORE: Record<Exclude<ParteGiocatore['nome'], 'linea'>, string>
   mani: COLORI.testa,
 }
 
+function tracciaParte(ctx: CanvasRenderingContext2D, p: Proiezione, { contorno }: ParteGiocatore): void {
+  ctx.beginPath()
+  for (const vertice of contorno) {
+    const punto = p.proietta(vertice)
+    ctx.lineTo(punto.x, punto.y)
+  }
+}
+
+/** Dalle stesse parti dei giocatori, quindi li segue nel salto; ne resta visibile solo ciò che sta oltre il bordo chiaro. */
+function disegnaContornoBarriera(ctx: CanvasRenderingContext2D, p: Proiezione, figure: readonly ParteGiocatore[][]): void {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = COLORI.barrieraColpita
+  ctx.lineWidth = BORDO_BARRIERA + 2 * BORDO_DEVIAZIONE
+  for (const parte of figure.flat()) {
+    if (parte.nome === 'linea' || parte.nome === 'mani') continue
+    tracciaParte(ctx, p, parte)
+    ctx.closePath()
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 function disegnaGiocatore(ctx: CanvasRenderingContext2D, p: Proiezione, parti: readonly ParteGiocatore[]): void {
   ctx.save()
   ctx.lineJoin = 'round'
   ctx.strokeStyle = COLORI.bordoBarriera
-  for (const { nome, contorno } of parti) {
-    ctx.beginPath()
-    for (const vertice of contorno) {
-      const punto = p.proietta(vertice)
-      ctx.lineTo(punto.x, punto.y)
-    }
+  for (const parte of parti) {
+    const { nome } = parte
+    tracciaParte(ctx, p, parte)
     if (nome !== 'linea') {
       ctx.closePath()
       ctx.fillStyle = COLORI_GIOCATORE[nome]

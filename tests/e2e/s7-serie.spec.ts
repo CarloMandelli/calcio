@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mescola } from '../../src/comune/casuale'
 import type { Esito } from '../../src/comune/tipi'
 import { potenzaDopo } from '../../src/gioco/potenza'
+import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
@@ -253,8 +254,13 @@ test('S7.7 doppio tocco su "Rigioca", sopra il pallone: il punto resta al centro
 
 test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ page }) => {
   await page.addInitScript(() => {
-    const conti = { fotogrammi: 0, timer: 0, dissolvenze: 0 }
+    const conti = { fotogrammi: 0, timer: 0, dissolvenze: 0, ascoltatori: 0 }
     Object.assign(window, { conti })
+    const { addEventListener } = EventTarget.prototype
+    EventTarget.prototype.addEventListener = function (...a: Parameters<typeof addEventListener>) {
+      conti.ascoltatori++
+      addEventListener.apply(this, a)
+    }
     const { animate } = Element.prototype
     Element.prototype.animate = function (...a: Parameters<typeof animate>) {
       conti.dissolvenze++
@@ -270,9 +276,15 @@ test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ pag
     window.setTimeout = ((...a: Parameters<typeof timer>) => (conti.timer!++, timer.apply(window, a))) as typeof timer
   })
   const conti = () => page.evaluate(() => ({ ...(window as unknown as { conti: Record<string, number> }).conti }))
+  const elementi = () => page.locator('#gioco *').count()
+  const { ascoltatori } = await conti()
+  expect(ascoltatori).toBeGreaterThan(0)
+  const elementiIniziali = await elementi()
   await finoAllUltimoEsito(page)
   await dopoLEsito(page)
   const finita = await conti()
+  expect(finita.ascoltatori, 'cinque tiri non aggiungono ascoltatori').toBe(ascoltatori)
+  expect(await elementi(), 'né elementi').toBe(elementiIniziali)
   // I fotogrammi radi passano da setTimeout
   expect(finita.fotogrammi! + finita.timer!).toBeGreaterThan(100)
   expect(finita.dissolvenze, 'una per ogni tiro preparato dopo un esito').toBe(4)
@@ -285,5 +297,63 @@ test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ pag
   const nuova = await dati(page)
   await page.clock.runFor(10_000)
   expect(await dati(page)).toEqual(nuova)
+  // Compresi gli ascoltatori: "Rigioca" non ne aggiunge
   expect(await conti()).toEqual(finita)
+  expect(await elementi()).toBe(elementiIniziali)
+})
+
+/** Cinque punizioni da zone diverse con questo seed, e la prima della serie successiva. */
+const PUNIZIONI = {
+  seed: 99,
+  tiri: [
+    { u: -0.2, v: 0, ms: 480, gol: true },
+    { u: 0.8, v: -0.3, ms: 240, gol: false },
+    { u: -0.4, v: 0.3, ms: 900, gol: true },
+    { u: 0, v: -0.8, ms: 1200, gol: false },
+    { u: -0.2, v: -0.3, ms: 480, gol: true },
+  ],
+}
+
+test('S7.4 S7.7 una serie intera di punizioni: cinque tiri, punteggio giusto, "Rigioca" ne apre un\'altra', async ({ page }) => {
+  test.setTimeout(60_000)
+  const { seed, tiri } = PUNIZIONI
+  await page.clock.install({ time: 0 })
+  await apriTiro(page, { seed, modalita: 'punizioni' })
+  await page.clock.pauseAt(60_000)
+  await scenaLarga(page, 360)
+  await fotogrammiRadi(page)
+  let gol = 0
+  for (const [indice, { u, v, ms, gol: voluto }] of tiri.entries()) {
+    const tiro = indice + 1
+    await controllaBarra(page, 'mira', tiro, gol)
+    await calcia(page, ms, { u, v })
+    const letti = await dati(page)
+    const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
+    const atteso = simulaTiro(creaScenario('punizioni', mescola(seed, indice)), comando)
+    expect(atteso.esito === 'Gol', `tiro ${tiro}: ${atteso.esito}`).toBe(voluto)
+    await finoAllEsito(page, 20)
+    if (voluto) gol++
+    expect(await dati(page)).toMatchObject({ modalita: 'punizioni', esito: atteso.esito, uscita: atteso.uscita ?? '' })
+    await controllaBarra(page, 'esito', tiro, gol)
+    await dopoLEsito(page, 20)
+  }
+  expect(gol).toBe(3)
+  expect(await dati(page)).toMatchObject({ fase: 'fine', modalita: 'punizioni', tiro: '5', gol: '3' })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Serie finita')
+  await expect(page.getByText('3 su 5', { exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#fine').getByText('Punizioni', { exact: true })).toBeInViewport({ ratio: 1 })
+
+  await page.locator('#rigioca').tap()
+  await controllaBarra(page, 'mira', 1, 0)
+  expect(await dati(page)).toMatchObject({ modalita: 'punizioni', seed: String(seed), esito: '', uscita: '', u: '0', v: '0' })
+  // Una punizione nuova, non la prima di prima: i giocatori sono dove li mette il seed successivo
+  const { partenza, barriera } = creaScenario('punizioni', mescola(seed, tiri.length))
+  const p = creaProiezione('punizioni', partenza, 360, 368)
+  for (const g of barriera.giocatori) {
+    const { x, y } = p.proietta({ ...g, y: 1.64 })
+    const testa = await page.locator('#scena').evaluate((e, q) => {
+      return [...(e as HTMLCanvasElement).getContext('2d')!.getImageData(Math.round(q.x * 2), Math.round(q.y * 2), 1, 1).data].slice(0, 3)
+    }, { x, y })
+    expect(testa).toEqual([255, 217, 184])
+  }
 })
