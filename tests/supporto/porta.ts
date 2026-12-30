@@ -11,8 +11,10 @@ export const ASSE = { x: META_PORTA + RAGGIO_PALO, y: ALTEZZA_PORTA + RAGGIO_PAL
 const PUNTA_OMBRA = 1.4
 
 type Ritaglio = { x: number; y: number; width: number; height: number }
-type FinestraPorta = typeof window & { osservaPali: boolean; dietro: HTMLCanvasElement; pali: HTMLCanvasElement }
-export type Pali = { dietro: Pixel; pali: Pixel; ritaglio: Ritaglio }
+/** La scena prima e dopo il disegno di pali e traversa, e questi ultimi da soli su un fondo trasparente. */
+type Copia = 'dietro' | 'pali' | 'soli'
+type FinestraPorta = typeof window & { osservaPali: boolean } & Record<Copia, HTMLCanvasElement>
+export type Pali = Record<Copia, Pixel> & { ritaglio: Ritaglio }
 
 /**
  * Conserva i pixel attorno alla porta un istante prima e un istante dopo il disegno di pali e traversa, che poi portiere
@@ -26,22 +28,52 @@ export async function osservaPali(page: Page, p: Proiezione) {
   await page.addInitScript(({ x, y, width, height }) => {
     const finestra = window as FinestraPorta
     finestra.osservaPali = true
-    for (const nome of ['dietro', 'pali'] as const) finestra[nome] = Object.assign(document.createElement('canvas'), { width, height })
-    for (const nome of ['dietro', 'pali'] as const) finestra[nome].getContext('2d', { willReadFrequently: true })
+    for (const nome of ['dietro', 'pali', 'soli'] as const) {
+      finestra[nome] = Object.assign(document.createElement('canvas'), { width, height })
+      finestra[nome].getContext('2d', { willReadFrequently: true })
+    }
     // Copie, non letture: leggere spesso i pixel della scena fa scrivere un avviso in console
-    const copia = (scena: HTMLCanvasElement, nome: 'dietro' | 'pali') => {
+    const copia = (scena: HTMLCanvasElement, nome: Copia) => {
       const ctx = finestra[nome].getContext('2d')!
       ctx.clearRect(0, 0, width, height)
       ctx.drawImage(scena, -x, -y)
     }
     const c = CanvasRenderingContext2D.prototype
+    const { beginPath, moveTo, lineTo } = c
     const stroke = c.stroke as (this: CanvasRenderingContext2D) => void
-    const [luci, ombre] = [['#ffffff', '#ffc53d'], ['#7f8fa1', '#a87212']]
+    const [luci, passaggi, ombre] = [['#ffffff', '#ffc53d'], ['#b9c6d3', '#d99a1e'], ['#7f8fa1', '#a87212']]
+    /** L'ultimo tracciato, da ripetere sul fondo trasparente. */
+    let tracciato: [typeof moveTo, number, number][] = []
+    c.beginPath = function () {
+      tracciato = []
+      beginPath.call(this)
+    }
+    for (const [nome, vero] of [['moveTo', moveTo], ['lineTo', lineTo]] as const) {
+      c[nome] = function (x, y) {
+        tracciato.push([vero, x, y])
+        vero.call(this, x, y)
+      }
+    }
+    const ripeti = (da: CanvasRenderingContext2D) => {
+      const ctx = finestra.soli.getContext('2d')!
+      const { a, b, c, d, e, f } = da.getTransform()
+      if (luci.includes(String(da.strokeStyle))) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.clearRect(0, 0, width, height)
+      }
+      ctx.setTransform(a, b, c, d, e - x, f - y)
+      beginPath.call(ctx)
+      for (const [funzione, px, py] of tracciato) funzione.call(ctx, px, py)
+      Object.assign(ctx, { strokeStyle: da.strokeStyle, lineWidth: da.lineWidth, lineJoin: da.lineJoin, lineCap: da.lineCap })
+      stroke.call(ctx)
+    }
     c.stroke = function (this: CanvasRenderingContext2D) {
       const osserva = finestra.osservaPali && this.canvas.id === 'scena'
-      if (osserva && luci.includes(String(this.strokeStyle))) copia(this.canvas, 'dietro')
+      const colore = String(this.strokeStyle)
+      if (osserva && luci.includes(colore)) copia(this.canvas, 'dietro')
       stroke.call(this)
-      if (osserva && ombre.includes(String(this.strokeStyle))) copia(this.canvas, 'pali')
+      if (osserva && [...luci, ...passaggi, ...ombre].includes(colore)) ripeti(this)
+      if (osserva && ombre.includes(colore)) copia(this.canvas, 'pali')
     } as typeof c.stroke
   }, ritaglio)
 
@@ -57,10 +89,10 @@ export async function osservaPali(page: Page, p: Proiezione) {
           for (let i = 0; i < data.length; i += 32_768) s += String.fromCharCode(...data.subarray(i, i + 32_768))
           return btoa(s)
         }
-        return { dietro: testo(finestra.dietro), pali: testo(finestra.pali) }
+        return { dietro: testo(finestra.dietro), pali: testo(finestra.pali), soli: testo(finestra.soli) }
       })
       const pixel = (base64: string): Pixel => ({ dati: Buffer.from(base64, 'base64'), larghezza: ritaglio.width, altezza: ritaglio.height })
-      return { dietro: pixel(letti.dietro), pali: pixel(letti.pali), ritaglio }
+      return { dietro: pixel(letti.dietro), pali: pixel(letti.pali), soli: pixel(letti.soli), ritaglio }
     },
     riprendi: () => page.evaluate(() => void ((window as FinestraPorta).osservaPali = true)),
   }
@@ -77,8 +109,8 @@ type Profilo = {
   /** Contrasto della fascia in luce con il fondo accanto e quota dello spessore che occupa, contando anche i pixel coperti in parte. */
   contrastoLuce: number
   quotaLuce: number
-  /** Distanza in px CSS tra il bordo interno letto e quello della simulazione; null se lì un filo della rete ha quasi il colore del palo. */
-  bordo: number | null
+  /** Distanza in px CSS tra il bordo interno letto e quello della simulazione. */
+  bordo: number
   /** Luminanza media della prima metà dello spessore e del suo ultimo sesto, da sinistra o dall'alto. */
   luce: number
   ombra: number
@@ -103,7 +135,7 @@ export function sfondoDaLetti({ terreno, scena, cima }: { terreno: Pixel; scena:
 }
 
 /** Attraversa i due pali e la traversa in molti punti; a densità 2 un pixel è mezzo px CSS. */
-export function profiliPali({ dietro, pali, ritaglio }: Pali, p: Proiezione, sfondo: (x: number, y: number) => number): Record<'sinistro' | 'destro' | 'traversa', Profilo[]> {
+export function profiliPali({ dietro, pali, soli, ritaglio }: Pali, p: Proiezione, sfondo: (x: number, y: number) => number): Record<'sinistro' | 'destro' | 'traversa', Profilo[]> {
   const spessore = Math.max(3, 2 * RAGGIO_PALO * p.scala({ x: 0, y: 0, z: 0 }))
   const indice = (x: number, y: number) => 4 * ((y - ritaglio.y) * ritaglio.width + x - ritaglio.x)
   const L = ({ dati }: Pixel, x: number, y: number) => {
@@ -112,7 +144,8 @@ export function profiliPali({ dietro, pali, ritaglio }: Pali, p: Proiezione, sfo
   }
   const scarto = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)))
   const pixelDi = ({ dati }: Pixel, x: number, y: number) => [...dati.subarray(indice(x, y), indice(x, y) + 3)]
-  const diversi = (x: number, y: number) => scarto(pixelDi(dietro, x, y), pixelDi(pali, x, y)) > 10
+  /** Quanto pali e traversa coprono un pixel, da 0 a 1: la rete accanto, che ha quasi il colore della loro ombra, non conta. */
+  const copertura = (x: number, y: number) => soli.dati[indice(x, y) + 3]! / 255
 
   /** `centro` e `interno` in px CSS; `lungo` cresce da sinistra a destra o dall'alto in basso; `esterno` dice da che parte è fuori. */
   const profilo = (centro: number, interno: number, esterno: -1 | 1, punto: (lungo: number) => [number, number]): Profilo => {
@@ -122,10 +155,11 @@ export function profiliPali({ dietro, pali, ritaglio }: Pali, p: Proiezione, sfo
     // Accanto al palo, dalla parte esterna: il riquadro comincia a 1 px dal bordo
     const accanto = punto(centro * 2 + esterno * (spessore + 2 + 8))
     const fondo = sfondo(accanto[0] / 2, accanto[1] / 2)
-    const coperti = pixel.filter((i) => diversi(...punto(i)))
-    const bordoLetto = esterno < 0 ? (coperti.at(-1)! + 1) / 2 : coperti[0]! / 2
-    const alBordo = Math.floor(interno * 2 + (esterno < 0 ? -0.5 : 0.5))
-    const confuso = [-1, 0, 1].some((i) => scarto(pixelDi(dietro, ...punto(alBordo + i)), pixelDi(pali, ...punto(alBordo))) < 16)
+    const intorno = Array.from({ length: pixel.length + 4 }, (_, i) => pixel[0]! - 2 + i)
+    const coperti = intorno.filter((i) => copertura(...punto(i)) > 0)
+    // Dal pixel di confine conta solo la parte coperta
+    const [primo, ultimo] = [coperti[0]!, coperti.at(-1)!]
+    const bordoLetto = (esterno < 0 ? ultimo + copertura(...punto(ultimo)) : primo + 1 - copertura(...punto(primo))) / 2
     // Un pixel tutto in luce; prima il palo si mescola al fondo, dopo la luce si mescola al passaggio, che sta a 0,74
     const piena = Math.floor(da + 0.4 * (a - da))
     const [chiaro, passaggio] = [pixelDi(pali, ...punto(piena)), pixelDi(pali, ...punto(Math.floor(da + 0.74 * (a - da))))]
@@ -144,10 +178,10 @@ export function profiliPali({ dietro, pali, ritaglio }: Pali, p: Proiezione, sfo
       quota: pixel.filter((i) => contrasto(L(pali, ...punto(i)), fondo) >= 3).reduce((s, i) => s + quanto(i), 0) / (a - da),
       contrastoLuce: contrasto(L(pali, ...punto(piena)), fondo),
       quotaLuce: pixel.reduce((s, i) => s + inLuce(i), 0) / (a - da),
-      bordo: confuso ? null : Math.abs(bordoLetto - interno),
+      bordo: Math.abs(bordoLetto - interno),
       luce: mediaTra(0.1, 0.6),
       ombra: mediaTra(0.8, 1),
-      spessore: coperti.length / 2,
+      spessore: coperti.reduce((s, i) => s + copertura(...punto(i)), 0) / 2,
     }
   }
   const palo = (lato: -1 | 1) =>

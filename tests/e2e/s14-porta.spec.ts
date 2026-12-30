@@ -67,11 +67,9 @@ for (const { width, height, scena } of FORMATI) {
         const controllaPali = async (quando: string) => {
           const profili = profiliPali(await pali.leggi(), p, sfondo)
           for (const [parte, letti] of Object.entries(profili)) {
-            const bordi = letti.flatMap((q) => q.bordo ?? [])
-            expect(bordi.length, `${quando}, ${parte}: bordi leggibili`).toBeGreaterThan(letti.length / 3)
             const [quota, bordo, rapporto, spessore] = [
               Math.min(...letti.map((q) => q.quota)),
-              Math.max(...bordi),
+              Math.max(...letti.map((q) => q.bordo)),
               Math.max(...letti.map((q) => q.ombra / q.luce)),
               Math.min(...letti.map((q) => q.spessore)),
             ]
