@@ -147,3 +147,21 @@ test('S7.2 "Barriera" a metà del salto: riquadro, giocatori a terra entro 0,94 
   expect(arrivo.y - dopo[0]!.y).toBeGreaterThan(50)
   expect(dopo.at(-1)!.y).toBeCloseTo(arrivo.y, 6)
 })
+
+test('S7.2 design §9 con il movimento ridotto, a pallone già fermo, i giocatori finiscono comunque il salto', async ({ page }) => {
+  // Senza scia nient'altro si muove: è il salto a tenere viva la scena
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const SEED = 610
+  await apriRegistrando(page, SEED, 'punizioni')
+  await calcia(page, 900, { u: -0.4, v: 0.6 })
+  await finoAllEsito(page, 20)
+  expect(await dati(page)).toMatchObject({ esito: 'Barriera' })
+  await page.clock.runFor(1000)
+  const fotogrammi = await page.evaluate(() => (window as Finestra).fotogrammi)
+  const piedi = fotogrammi.map(({ barriera }) => Math.max(...barriera.map((q) => q.y)))
+  const alLEsito = fotogrammi.findIndex((f) => f.esito !== '')
+  // Il pallone è fermo dall'esito, i giocatori scendono fino a dov'erano prima del tiro
+  expect(fotogrammi.at(-1)!.pallone).toEqual(fotogrammi[alLEsito]!.pallone)
+  expect(piedi[0]! - piedi[alLEsito]!).toBeGreaterThan(10)
+  expect(piedi.at(-1)).toBeCloseTo(piedi[0]!, 6)
+})
