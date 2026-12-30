@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S14) chiesti dall'utente. Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S15) chiesti dall'utente. Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -139,7 +139,7 @@ Richiesta dell'utente del 2026-12-30, successiva alla consegna. La versione ha l
 I numeri pubblicati possono non essere consecutivi: una card può avere più commit (D36).
 
 ## Scena più realistica
-Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in quest'ordine: erba (S13), porta (S14), pubblico (#58), portiere e barriera (#59), pallone (#61). Lo stile è un'**illustrazione curata**: disegno con luci, ombre e trama, pulito e leggibile su schermo piccolo; non quasi fotografico (D37). Resta sera.
+Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in quest'ordine: erba (S13), porta (S14), pubblico (S15, #58), portiere e barriera (#59), pallone (#61). Lo stile è un'**illustrazione curata**: disegno con luci, ombre e trama, pulito e leggibile su schermo piccolo; non quasi fotografico (D37). Resta sera.
 
 **Formati**: 320 × 568, 360 × 640, 390 × 844 e 430 × 932 px CSS. **Versione di confronto**: 1.0.1, tag `v1.0.1`. **A riposo**: com'è la rete prima del tiro.
 
@@ -149,7 +149,7 @@ Come giocatore voglio una scena più bella che si legga bene come prima, per con
 2. La simulazione non cambia: a parità di modalità, seed e comandi, esito, istante dell'esito e posizioni di pallone, portiere e barriera sono identici alla versione di confronto. I test di S4-S8 passano senza modificare soglie o valori attesi della simulazione. (U)
 3. Contrasto con il prato di almeno 3:1, in ogni formato e in entrambe le modalità, per: linee del campo e dischetto, pallone, maglia del portiere, bordo della barriera. Il colore del prato è la media di ogni riquadro di 8 × 8 px CSS accanto all'elemento, ombre comprese; vale il riquadro peggiore. (E)
 4. L'ombra del pallone resta distinguibile, perché ne mostra l'altezza: il suo contrasto con il prato attorno non è inferiore a quello della versione di confronto. (E)
-5. Inquadratura, spessori minimi delle linee, comandi e segnali dell'esito restano quelli attuali; il segnale del gol cambia come dice S14. (E)
+5. Inquadratura, spessori minimi delle linee, comandi e segnali dell'esito restano quelli attuali; il segnale del gol cambia come dice S14, e con la #58 si aggiunge l'esultanza del pubblico (S15.7). (E)
 6. Nessuna risorsa esterna: S10.2 e S10.3 restano validi. (E)
 7. Il gioco resta fluido. In Chromium con processore rallentato 4 volte, a 390 × 844 con densità 3, dalla mira a 2 s dopo un gol, almeno il 95% degli intervalli tra fotogrammi dura al massimo 20 ms; se nella stessa prova la versione di confronto non ci arriva, la sua percentuale non peggiora di oltre 5 punti. Si misura per entrambe le modalità, a richiesta, e il risultato si riporta nella card. (E a richiesta) Sull'iPhone dell'utente, in una serie per modalità, non si vedono scatti. (M)
 8. La scena funziona nei browser di S9.6, senza errori in console. (E con WebKit e Chromium)
@@ -183,7 +183,7 @@ Come giocatore voglio una porta che sembri vera e una rete che reagisca al gol, 
 5. La rete è morbida: pende e si incurva tra i punti in cui è fissata. In ogni formato e in entrambe le modalità almeno una parte si scosta di 2 px CSS o più dalla rete a griglia diritta. (E)
 6. La rete parte da pali e traversa, arriva a terra e non entra nella porta davanti alla linea. Non si aggiungono sostegni dietro la porta (D39). (U, M)
 7. Attraverso la rete si vede il fondo. La rete non passa mai davanti a portiere, linea di porta o pallone che le stanno davanti. (E)
-8. Prima del tiro la rete è ferma. (E)
+8. Prima del tiro la rete è ferma; dietro, il pubblico può muoversi (S15.11). (E)
 
 **Rete sul gol**
 9. Quando, dopo un gol, il pallone tocca la rete, questa si gonfia verso l'esterno; il punto di massimo spostamento è a non più di 0,3 m da quello toccato. Vale per fondo, fianchi e tetto. (U)
@@ -196,21 +196,64 @@ Come giocatore voglio una porta che sembri vera e una rete che reagisca al gol, 
 **Movimento ridotto**
 15. Con `prefers-reduced-motion: reduce` la rete non si gonfia e resta a riposo anche sul gol; pali, ombre e forma della rete sono identici e il pallone si ferma comunque dentro la rete. (E)
 
-### Da definire: pubblico, portiere e barriera, pallone
-Scelte già fatte dall'utente (D37, D40), da tradurre in criteri quando si definirà ogni card. Fino ad allora **i criteri attuali restano in vigore**.
+### S15. Pubblico
+Come giocatore voglio una tribuna piena che si muove ed esulta ai miei gol, per sentirmi in uno stadio.
 
-| Momento | Pubblico (#58) | Portiere (#59) | Barriera (#59) |
-|---|---|---|---|
-| Mira e carica | Ondeggia | Si muove leggermente, restando al suo posto | Si muove leggermente, restando al suo posto |
-| Tiro | Continua a ondeggiare | Solo preparazione e tuffo attuali (D26, D32) | Solo il salto attuale |
-| Dopo l'esito | Esulta al gol | Se si è tuffato, si rimette in piedi | Può restare ferma |
+Card #58. Le misure in px sono px CSS e valgono in ogni formato e in entrambe le modalità. **Ondeggiare**: spostarsi di poco sul posto, avanti e indietro. **Zona del pubblico**: la parte della scena in cui si vede la tribuna, anche attraverso la rete, compreso lo spazio raggiunto da braccia e saltelli.
+
+**Aspetto**
+1. Dietro la porta e ai suoi lati, da un bordo all'altro della scena, la tribuna è piena di spettatori: non si vedono zone vuote più larghe di uno spettatore. Si vede anche attraverso la rete. (E, M)
+2. Si riconoscono persone, con testa e busto, in proporzione con la distanza della tribuna, e non una trama di macchie. (M)
+3. Gli abiti hanno almeno 5 colori diversi, scuri e poco accesi, mescolati senza formare scritte, disegni o blocchi di tifoseria. Non ci sono bandiere, striscioni, scritte o marchi (D45). (E per i colori, M)
+4. A parità di scenario e di formato gli spettatori sono gli stessi, con gli stessi posti e colori, anche dopo "Rigioca" e dopo aver ruotato il telefono e averlo rimesso in verticale. (E)
+
+**Movimento**
+
+5. In mira, durante la carica e durante il tiro il pubblico ondeggia: ogni spettatore che si muove si sposta in tutto di 1-3 px, con un ciclo di almeno 2 s. Si muove almeno metà degli spettatori, non tutti insieme. (U, E)
+6. Il pubblico non dà indizi: fino alla comparsa dell'esito il movimento non dipende da punto scelto, potenza, traiettoria, zona del portiere o esito. (U)
+7. Al gol esulta: entro 0,3 s dalla comparsa dell'esito, e mai prima, comincia ad alzare le braccia e a saltellare; entro 0,6 s almeno tre quarti degli spettatori hanno le braccia alzate. I saltelli sono alti 3-10 px e non tutti insieme. (U, E)
+8. L'esultanza dura fino al tiro successivo, circa 2 s, senza allungare l'attesa di S7.6. Il nuovo tiro comincia con il pubblico che ondeggia. Dopo il quinto tiro è uguale e finisce quando compare la fine serie, dove il pubblico non si vede (D46). (E)
+9. Con "Parata", "Palo", "Barriera" e "Fuori" non c'è alcuna reazione: continua a ondeggiare come in S15.5 fino al tiro successivo o alla fine della serie (D46). (U, E)
+10. Il movimento è continuo: nessuno scatto quando si passa da mira a tiro, da tiro a esito e da ondeggiare a esultare. (U, M)
+
+**Che cosa resta fermo**
+
+11. Si muove solo il pubblico. Prima del tiro, e da 1,95 s dopo l'esito fino al cambio di tiro o di schermata, due immagini della scena sono identiche fuori dalla zona del pubblico. Dentro la zona, pali, traversa, rete, portiere e barriera non cambiano posizione né forma: attraverso la rete cambia solo ciò che c'è dietro. (E, U per la rete)
+12. Il pubblico sta sempre dietro a porta, rete, pallone, scia, portiere e barriera, anche mentre esulta, e non copre il prato. (E)
+
+**Leggibilità**
+
+13. Contro il pubblico, fermo o in movimento, il contrasto con il colore medio di ogni riquadro di 8 × 8 px della zona, nel caso peggiore, è di almeno: 4,5:1 per il pallone in aria; 3:1 per maglia e guanti del portiere e per il bordo della barriera; 2:1 per le linee della rete. Per pali e traversa vale S14.4. (E)
+14. Nessun punto del pubblico, visi e mani compresi, si può scambiare per il pallone: ciascuno ha con il pallone un contrasto di almeno 3:1. (E)
+15. Il pubblico non distrae dalla mira: finché ondeggia, la luminosità media di ogni riquadro di 40 × 40 px della zona varia al massimo del 10%, e niente lampeggia, neppure durante l'esultanza. (E) L'utente, sul proprio iPhone, mira e segue il pallone in aria senza essere disturbato. (M)
+
+**Movimento ridotto**
+
+16. Con `prefers-reduced-motion: reduce` il pubblico è lo stesso ma resta fermo in ogni momento, anche al gol: prima del tiro, e da 1,95 s dopo l'esito, due immagini dell'intera scena sono identiche (D47). (E)
+
+**Fluidità e consumo**
+
+17. S12.7 vale con il pubblico in movimento; la misura comprende almeno 5 s di mira prima del tiro. (E a richiesta, M)
+18. Con la pagina in secondo piano, sotto l'invito a ruotare il telefono, nella scelta della modalità e a fine serie il pubblico non viene animato. Al ritorno sul tiro riprende da dov'era, senza scatti; l'esultanza si ferma e riprende insieme al conto di S7.6 (D47). (E)
+19. In mira il gioco non tiene occupato il telefono: nelle condizioni di S12.7 il lavoro del processore occupa in media al massimo il 25% del tempo, su 10 s senza toccare lo schermo. Soglia da confermare sul prototipo; il risultato si riporta nella card. (E a richiesta) Dopo 5 minuti di gioco l'iPhone dell'utente non scalda in modo evidente. (M)
+
+**Regole comuni.** Valgono tutti i criteri di S12. In particolare la simulazione resta identica alla 1.0.1 (S12.2), con il pubblico in movimento e con il movimento ridotto, e il pubblico non richiede risorse esterne (S12.6). Non c'è audio (D46).
+
+### Da definire: portiere e barriera, pallone
+Scelte già fatte dall'utente (D37, D40), da tradurre in criteri quando si definirà ogni card. Fino ad allora **i criteri attuali restano in vigore**. Il pubblico (#58) è definito in S15.
+
+| Momento | Portiere (#59) | Barriera (#59) |
+|---|---|---|
+| Mira e carica | Si muove leggermente, restando al suo posto | Si muove leggermente, restando al suo posto |
+| Tiro | Solo preparazione e tuffo attuali (D26, D32) | Solo il salto attuale |
+| Dopo l'esito | Se si è tuffato, si rimette in piedi | Può restare ferma |
 
 Criteri e controlli da cambiare allora:
 - **S5.2** (#59): "non si sposta prima del tiro" dovrà ammettere il movimento sul posto. Da verificare anche S5.1, S5.10 e S5.11: il movimento non deve rivelare il lato né alterare partenza e tuffo.
 - **S6.5** (#59): "fermi prima del tiro" dovrà diventare "al loro posto". Restano la distanza della barriera (S6.3) e la zona scoperta (S6.4).
-- **Test di scena ferma** (#58 e #59): oggi due immagini sono identiche prima del tiro e da 1,95 s dopo l'esito. Con pubblico e figure animati il confronto dovrà limitarsi a ciò che deve restare fermo, comprese erba e rete (S13.4, S14.8, S14.12).
+- **Test di scena ferma** (#59): con S15.11 due immagini sono identiche fuori dalla zona del pubblico, prima del tiro e da 1,95 s dopo l'esito. Con le figure animate il confronto dovrà escludere anche loro; erba e rete restano ferme (S13.4, S14.8, S14.12).
 - **D30** (#59): i limiti alla fine del tuffo restano, ma dopo dovrà seguire il rialzarsi. Il portiere dev'essere in piedi entro l'attesa di 2 s di S7.6, che non si allunga. Cambia anche il "resta dov'è" dopo "Parata": va deciso che cosa fa il pallone fermo contro di lui.
-- **Movimento ridotto** (#58 e #59): va deciso quali animazioni togliere.
+- **Movimento ridotto** (#59): va deciso quali animazioni togliere. Per il pubblico vale S15.16.
 - **S12.2** resta valido: movimento sul posto e rialzarsi non cambiano l'esito di alcun tiro.
 
 ## Primo traguardo: prototipo
