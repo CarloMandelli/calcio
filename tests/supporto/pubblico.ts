@@ -228,6 +228,12 @@ export async function misuraPubblico(page: Page, { cima, fine }: { cima: number;
   }
 }
 
+/**
+ * Quante volte al massimo il pubblico si ridisegna in mira in `ms`: 12 al secondo, più una perché ogni disegno aspetta il
+ * fotogramma e in un intervallo possono cadere sia il primo sia l'ultimo. Che il ritmo sia esatto lo prova s15-pubblico.
+ */
+export const ridisegniMassimi = (ms: number) => Math.floor((12 * ms) / 1000) + 1
+
 /** Conta i disegni della scena, interi e della sola fascia. Va chiamata prima di aprire la pagina. */
 export async function contaDisegni(page: Page) {
   type Finestra = typeof window & { disegni: number }

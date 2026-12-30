@@ -8,7 +8,7 @@ import { creaTiro } from '../../src/simulazione/tiro'
 import { apriTiro, scalda } from '../supporto/apertura'
 import { contrasto, luminanzaDi, type Pixel } from '../supporto/prato'
 import { registraProblemi } from '../supporto/problemi'
-import { contaDisegni, immaginePubblico, leggiPubblico, misuraPubblico, osservaPubblico } from '../supporto/pubblico'
+import { contaDisegni, immaginePubblico, leggiPubblico, misuraPubblico, osservaPubblico, ridisegniMassimi } from '../supporto/pubblico'
 import { ATTESA, calcia, finoAllaFine, finoAllEsito, nascondi } from '../supporto/serie'
 
 const FORMATI = [
@@ -309,9 +309,13 @@ test('S15.18 nella scelta, sotto il velo e con la pagina nascosta non si anima; 
   const inMira = async () => {
     const quanti = await durante(1000)
     expect(quanti, 'in mira').toBeGreaterThan(6)
-    expect(quanti, 'in mira').toBeLessThanOrEqual(12)
+    expect(quanti, 'in mira').toBeLessThanOrEqual(ridisegniMassimi(1000))
   }
   await inMira()
+  // Su un tempo lungo i 12 al secondo sono esatti: il ciclo è uno solo
+  const inDieciSecondi = await durante(10_000)
+  expect(inDieciSecondi).toBeGreaterThanOrEqual(119)
+  expect(inDieciSecondi).toBeLessThanOrEqual(ridisegniMassimi(10_000))
   let fermo = await immaginePubblico(page)
   await ruota(page, 640, 360)
   // Il fotogramma già chiesto non disegna

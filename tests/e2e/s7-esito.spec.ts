@@ -6,7 +6,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
-import { riconosciFascia, senzaPubblico, type FinestraFascia } from '../supporto/pubblico'
+import { riconosciFascia, ridisegniMassimi, senzaPubblico, type FinestraFascia } from '../supporto/pubblico'
 import { ATTESA, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 const PARTENZA = { x: 0, y: 0.11, z: 11 }
@@ -251,7 +251,7 @@ for (const [gruppo, seed] of [42, 44, 45, 43].entries()) test(`S2.3 S7.6 tre tir
     const poi = await conti()
     expect(poi).toMatchObject({ ascoltatori, disegni })
     expect(poi.fasce - fasce).toBeGreaterThan(6)
-    expect(poi.fasce - fasce).toBeLessThanOrEqual(12)
+    expect(poi.fasce - fasce).toBeLessThanOrEqual(ridisegniMassimi(1000))
     expect(await immagine(page) === scenaIniziale).toBe(true)
   }
   expect(await page.locator('#gioco *').count()).toBe(elementi)

@@ -8,7 +8,7 @@ import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
 import { registraProblemi } from '../supporto/problemi'
-import { senzaPubblico } from '../supporto/pubblico'
+import { ridisegniMassimi, senzaPubblico } from '../supporto/pubblico'
 import { ATTESA, calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, FOTOGRAMMA_RADO, fotogrammiRadi, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 /** Con questo seed ognuno dei primi sei tiri, dal centro, può essere gol oppure no: dipende dalla potenza. */
@@ -319,7 +319,7 @@ test('S7.7 S15.8 S15.18 a serie finita e dopo "Rigioca" non resta acceso nulla',
     const { fotogrammi, timer, ...altro } = await conti()
     for (const [nome, quanti] of [['fotogrammi', fotogrammi! - prima.fotogrammi!], ['timer', timer! - prima.timer!]] as const) {
       expect(quanti, nome).toBeGreaterThan(40)
-      expect(quanti, nome).toBeLessThanOrEqual(61)
+      expect(quanti, nome).toBeLessThanOrEqual(ridisegniMassimi(5000))
     }
     // "Rigioca" non aggiunge ascoltatori
     expect(altro).toEqual({ dissolvenze: finita.dissolvenze, ascoltatori: finita.ascoltatori })

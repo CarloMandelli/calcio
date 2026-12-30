@@ -9,7 +9,7 @@ import { creaTiro } from '../../src/simulazione/tiro'
 import { apriRegistrando as apri, scartoPortiere, type Finestra, type Punto } from '../supporto/disegni'
 import { dito } from '../supporto/gesti'
 import { MISURE } from '../supporto/misure'
-import { senzaPubblico } from '../supporto/pubblico'
+import { ridisegniMassimi, senzaPubblico } from '../supporto/pubblico'
 import { ATTESA, dopoLEsito } from '../supporto/serie'
 
 const PARTENZA = { x: 0, y: 0.11, z: 11 }
@@ -234,7 +234,7 @@ for (const ms of [20, 200, 900]) {
     const fasce = await quanteFasce()
     await page.clock.runFor(2500)
     expect(await quantiDisegni(page), 'nessun ciclo rimasto acceso').toBe(disegni)
-    expect((await quanteFasce()) - fasce, 'solo il pubblico, 12 volte al secondo').toBeLessThanOrEqual(30)
+    expect((await quanteFasce()) - fasce, 'solo il pubblico, 12 volte al secondo').toBeLessThanOrEqual(ridisegniMassimi(2500))
     expect((await immagine(page)) === iniziale).toBe(true)
 
     // Il tiro dopo parte dal dischetto con la rete ferma
