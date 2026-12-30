@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; da confermare nel codice con quella card.
 
 ## 1. Stack
 
@@ -36,7 +36,8 @@ src/
   input/                     mira.ts, pulsante-tira.ts, pulsanti.ts
   rendering/                 proiezione.ts, scena.ts, interfaccia.ts, esito.ts, effetto.ts, pallone.ts,
                              figura-portiere.ts, figura-barriera.ts, linea-campo.ts, fine-tiro.ts, onda-rete.ts,
-                             scia.ts, nastro-scia.ts (dalla #51), prato.ts, terreno.ts (dalla #60)
+                             scia.ts, nastro-scia.ts (dalla #51), prato.ts, terreno.ts (dalla #60);
+                             con la #62 porta.ts e rete.ts, strato.ts al posto di terreno.ts, via onda-rete.ts
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
@@ -223,7 +224,7 @@ Copre S12 e S13. Cambia solo `rendering`: fisica, avversari, simulazione, `gioco
 1. le strisce piatte della 1.0.1, con i bordi netti;
 2. sopra, i fili: triangoli semitrasparenti in quattro verdi, due più chiari e due più scuri del prato, **uguali per tutte le strisce**. Le strisce restano perché cambia solo ciò che sta sotto;
 3. le linee e il dischetto, sopra i fili: bordi e spessori minimi non cambiano;
-4. con la #62, le ombre dei pali (S14.2), ferme anch'esse.
+4. con la #62, le ombre dei pali (S14.2), ferme anch'esse, tra i fili e le linee.
 
 Regole dei fili:
 - Si procede per righe dello schermo, dall'orizzonte in giù. Altezza, larghezza e distanza tra i fili sono in metri per `s = p.scalaSuolo(y)`, i pixel per metro del suolo a quella riga: `(y − yOrizzonte) / altezzaVisuale`. La funzione sta in `Proiezione`.
@@ -288,7 +289,7 @@ disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, terre
 
 **Card successive.** L'ordine degli strati è: cielo, tribuna, **terreno (fermo)**, rete, ombre, poi figure e pallone per `z`.
 - Pubblico (#58): si disegna tra tribuna e terreno, a ogni fotogramma. Il terreno è trasparente sopra l'orizzonte e non va rifatto.
-- Porta (#62, S14): le ombre dei pali entrano nel terreno, dopo le linee; pali e rete restano dopo, a ogni fotogramma.
+- Porta (#62, S14): vedi "Porta". Le ombre dei pali entrano nel terreno, prima delle linee; rete e pali restano dopo.
 - Figure e pallone (#59, #61): non toccano il terreno. Le loro ombre restano fuori, perché si muovono.
 - Ciò che si anima non deve entrare nella chiave: rifarebbe il prato a ogni fotogramma.
 
@@ -322,6 +323,104 @@ disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, terre
 | S13.2 rapporto pallone / porta | ≥ 2 | 4,5-11,5 |
 | S13.3 striscia chiara / scura, coppia peggiore | > 1 | 1,13 |
 | S13.4, S13.5, S13.6 | identico | identico dopo 1 s, dopo la rotazione e con movimento ridotto |
+
+### Porta (#62) [E31]
+Copre S14 e S12. Cambia solo `rendering`: il movimento del pallone dopo l'esito era già solo disegno (design §4, "Fine del tiro"), quindi esito, istante dell'esito e posizioni simulate restano quelli della 1.0.1.
+
+**Moduli.**
+
+| File | Che cosa fa |
+|---|---|
+| `rendering/porta.ts`, nuovo | Misure della porta (`MisureCampo`, `assiPorta`, `PROFONDITA_RETE`, oggi in `fine-tiro.ts`), pali, traversa e ombre dei pali |
+| `rendering/rete.ts`, nuovo | Funzioni pure: forma a riposo, dove sta la rete in un punto, spinta e spostamento. Nessun canvas |
+| `rendering/fine-tiro.ts` | La situazione A segue la rete morbida e registra i tocchi. B, C e D non cambiano |
+| `rendering/strato.ts` | È `terreno.ts` generalizzato: copia un rettangolo qualunque |
+| `rendering/scena.ts` | Disegna la rete: copia a riposo, linee mentre si gonfia |
+| `rendering/onda-rete.ts` | Si toglie, con `DURATA_ONDA` |
+
+```ts
+// rete.ts
+type Tocco = { tempo: number; punto: Vec3; verso: Vec3; velocita: number; gia: number }
+creaRete(misure: MisureCampo): {
+  riposo(q: Vec3): Vec3                          // dalla scatola diritta alla rete a riposo
+  fondo(x: number, y: number): number            // z del fondo a riposo; tetto(x, z) dà y, fianco(y, z) dà |x|
+  spinta(tocco: Tocco, t: number): number        // metri, al centro del tocco
+  spostamento(q: Vec3, tocchi: readonly Tocco[], t: number): Vec3   // di un punto a riposo
+}
+// fine-tiro.ts: `tocchi` è vuoto se la rete non si muove
+creaFineTiro(istantanea: Istantanea, misure: MisureCampo, gonfia?: boolean): FineTiro   // … tocchi: readonly Tocco[]
+// strato.ts
+type Area = { x: number; y: number; larghezza: number; altezza: number }    // pixel interi
+strato.copia(ctx, area: Area, chiave: string, disegna): void
+disegnaScena(canvas, misure, vista, strati: { terreno: Strato; rete: Strato }): void
+```
+`Vista.ondaRete` sparisce: `main.ts` passa `!movimentoRidotto()` a `creaFineTiro`. Pallone e rete devono decidere insieme: se la rete non si gonfia, il pallone si ferma alla rete a riposo.
+
+**Pali e traversa.** Restano un tratto unico, largo come oggi (spessore vero, minimo 3 px) e centrato sull'asse, quindi i bordi interni non si spostano. Sopra si disegnano due tratti più stretti, passaggio e ombra, sul lato destro dei due pali e sotto la traversa: la luce viene da sinistra, dall'alto e da davanti.
+- Niente `createLinearGradient`: i test contano i fotogrammi da quella del cielo. Con 3-5 px di spessore tre fasce bastano.
+- Si usano tratti e non riempimenti: con "Palo" un riempimento `#FFC53D` sarebbe scambiato per il portiere da `apriRegistrando`.
+- Con "Palo" cambiano tutte e tre le tinte, con la luce `#FFC53D` di oggi.
+
+**Ombre dei pali.** Due strisce larghe quanto il palo, dalla base in una sola direzione a terra, verso destra e **dietro** la porta. Stanno nel terreno, sopra i fili d'erba e **sotto le linee**: la linea di porta resta bianca e S12.3 non ne risente. In avanti finirebbero dove si legge l'ombra del pallone. La traversa non ha ombra: sarebbe una riga parallela alla linea di porta. Il colore non deve essere `#0B2A16`, con cui i test riconoscono l'ombra del pallone.
+
+**Rete a riposo.** Una formula fissa sposta i punti della scatola diritta di oggi, profonda 1,5 m. Con `X = 3,72`, `Y = 2,50`, `P = 1,5`, `p = −z / P`, `h = y / Y`, `c = 1 − (x / X)²`, `b(t) = 4t(1 − t)`:
+```
+x' = x · (1 − fianchi / X · b(p) · b(h))                    i fianchi rientrano
+y' = y − h · (caloDietro · c · p + caloTetto · b(p))        il tetto cala al centro e verso il fondo
+z' = z + p · c · (pancia · b(h) + avanti · h)               il fondo pende in avanti
+```
+- È fissata a pali, traversa e terra, e ai due spigoli alti dietro; tra questi punti pende. Nessun sostegno disegnato (D39).
+- La formula è continua sugli spigoli e si inverte a mano: `fondo`, `tetto` e `fianco` non cercano nulla per tentativi.
+- **Rientra soltanto.** La vecchia scatola resta l'involucro della rete: le regole della rete esterna (design §4: `|x| = 3,83`, `z ≥ −1,5`, 2,50 m) valgono senza modifiche e nessun pallone da fuori può attraversarla. Tra pallone e fianco resta al massimo il rientro, 0,10 m, circa 4 px.
+- Le maglie restano da 0,3 m, con un vertice per maglia.
+
+**Rigonfiamento.** Basta una formula chiusa nel tempo. Una simulazione di tessuto costerebbe di più per fotogramma, dipenderebbe dal passo e non garantirebbe da sola S14.9, S14.11 e S14.12. Per un tocco in `c`, verso l'esterno `n`, a velocità `v`, dopo `τ` secondi:
+```
+spinta        s(τ) = (gia · (1 + n · τ / D) + v · τ) · (1 − τ / D)ⁿ
+durata        D = min(durata; 1,5 − istante del tocco)
+massimo       A = massimo · (1 − e^(−v / velocità))
+esponente     n = max(2; v · D / (e · A) − 1)
+spostamento   s · e^(−|q − c|² / 2·larghezza²) · min(1; −z / fissaggio) · [ n − richiamo · (q − c)piano / larghezza ]
+```
+- Parte alla velocità del pallone, quindi il pallone non ha scatti; finisce esattamente a zero, con velocità zero, entro 1,5 s dall'esito.
+- **Il richiamo serve.** Un rigonfiamento solo verso il fondo, visto da dietro il pallone, quasi non si vede. Le maglie vicine si stringono verso il punto toccato: è ciò che dà i 4 px. Per tenere il massimo al centro, `richiamo` dev'essere minore di 1.
+- Il richiamo si annulla sugli spigoli per la parte che farebbe rientrare un altro lato della rete addosso al pallone, e vicino a terra in verticale: il bordo resta a terra ma può scorrere indietro.
+- `gia` è quanto il pallone, all'esito, è già oltre la rete a riposo: succede vicino a palo e traversa.
+- Più tocchi (fianco e poi fondo, tetto e poi fondo) si sommano. Sono il 6% dei gol.
+- Sotto 4 mm di spinta la rete si considera a riposo e si torna alla copia.
+
+**Fine del tiro, situazione A.** Il moto libero è quello di oggi. Cambia dove si ferma:
+1. si cerca una volta sola, alla creazione, l'istante in cui il pallone tocca fondo, fianco o tetto **a riposo**: passi di 1/480 s e bisezione. `velocita` è quella con cui si avvicina alla superficie;
+2. dopo il tocco la coordinata frenata è `rete a riposo ∓ raggio + spostamento della rete davanti al pallone`: il pallone affonda con la rete, torna con lei e resta appoggiato;
+3. come oggi al fondo si ferma anche x, a un fianco z continua, al tetto la velocità verticale si annulla e il pallone ricade. A 1,5 s è a terra dentro la porta;
+4. di lato si usa il 90% del cedimento: nell'angolo tra fianco e fondo il centro del pallone altrimenti uscirebbe di circa 1 cm.
+
+`posizione` resta una funzione di `t`: stesso risultato a ogni frequenza di fotogrammi. `durata` torna sempre 1,5 s: la scena è ferma prima di 1,9 s.
+
+**Costo per fotogramma.** A riposo la rete è una seconda immagine nascosta, grande quanto il rettangolo della porta, con la stessa chiave del terreno; mentre si gonfia, al massimo 0,8 s, si ridisegnano le linee dai punti a riposo calcolati una volta sola.
+- La copia non è facoltativa. Ridisegnando la rete a ogni fotogramma la prova di S12.7 dava 89-92% nei rigori, sotto il 95%.
+- Memoria: meno di 1 MB in più. JavaScript: 19,1 kB gzip in tutto.
+- Pubblico (#58): sta tra la tribuna e il terreno e può animarsi. L'immagine della rete è trasparente tra i fili, quindi il pubblico si vede attraverso e non la fa rifare.
+- Come oggi, il pallone si disegna sempre davanti alla rete, anche visto attraverso il tetto o il fianco: resta leggibile.
+
+**Valori per il designer.** Con questi il prototipo dà le misure del §8.
+
+| Valore | Prototipo | Limiti tecnici |
+|---|---|---|
+| Pali: luce, passaggio, ombra | `#FFFFFF`, `#B9C6D3`, `#7F8FA1` | Solo la luce arriva a 3:1 sul prato: passaggio 2,7, ombra 1,4 |
+| Dove cominciano le fasce scure | 0,68 e 0,84 dello spessore | Luce almeno 0,65: con 0,62 la traversa era esattamente al 50% di S14.4. Fascia scura almeno 0,15, o a 3 px sparisce |
+| Con "Palo" | `#FFC53D`, `#D99A1E`, `#A87212` | La luce resta `#FFC53D` |
+| Ombra dei pali | `#0A2815`, opacità 0,40; 0,9 m a destra e 1,3 m indietro | Opacità 0,30-0,50: contrasto con il prato 1,4-1,8. Direzione non parallela alle linee; non in avanti |
+| `caloDietro`, `caloTetto` | 0,30 e 0,07 m | Sono i 2 px di S14.5, qui almeno 6,8. Oltre circa 0,4 m molti gol alti toccano prima il tetto |
+| `pancia`, `avanti`, `fianchi` | 0,12; 0,15; 0,10 m | Mai negativi. `fianchi` è anche lo spazio tra rete e pallone finito all'esterno |
+| Rete, colore e opacità | `#AFC1D4`, 0,60, 1 px | Invariati; il colore serve anche ai test |
+| `massimo` | 0,65 m | Meno abbassa i px di S14.10 |
+| `velocità` | 3 m/s | Con 8 le punizioni scendevano a 2,8 px |
+| `larghezza`, `richiamo` | 0,8 m; 0,62 | `richiamo` sotto 0,8; da lui dipendono S14.9 e S14.10 |
+| `durata` | 0,8 s | Al massimo 0,8 per la fluidità |
+| `fissaggio` | 0,25 m | Di più allontana il massimo dal punto toccato vicino ai pali |
+
+Se cambia un valore della rete si rimisurano S14.5 e S14.9-S14.12; se cambia un colore, S14.1, S14.2 e S14.4.
 
 ## 3. Coordinate e unità
 
@@ -653,6 +752,62 @@ Soglia: 95%; se la 1.0.1 non ci arriva nella stessa prova, al massimo 5 punti me
 | `tests/supporto/canvas-finto.ts` | Un `Terreno` finto chiama subito `disegna` sullo stesso contesto |
 
 Nessuna soglia di S4-S8 cambia. Il confronto di scena ferma continua a valere: il prato è immobile.
+
+### Porta (#62) [E31]
+| Criterio | Dove | Come | Prototipo |
+|---|---|---|---|
+| S14.1 | `s14-porta.spec.ts` | Profilo di pixel attraverso i due pali e la traversa: chiaro a sinistra e in alto, scuro a destra e in basso, stesso verso sui due pali | sì |
+| S14.2 | `s14-porta.spec.ts` | Sul terreno (`osservaTerreno`), il prato lungo la direzione attesa è più scuro di quello accanto, dalla base di ciascun palo; la linea di porta resta bianca | 1,5-1,6 calcolato |
+| S14.3 | `s14-porta.spec.ts` | Bordo interno letto dai pixel contro la proiezione di `\|x\| = 3,66` e `y = 2,44` | asse e spessore: 0,4 px al massimo |
+| S14.4 | `s14-porta.spec.ts` | Quota dei pixel dello spessore con almeno 3:1 rispetto al fondo accanto | pali 67%, traversa 60% |
+| S14.5 | `s14-porta.spec.ts` | Vertici tracciati sul canvas nascosto della rete contro la scatola diritta, proiettata dal test | almeno 6,8 px |
+| S14.6 | `s14-rete.test.ts` (U) | `riposo`: ferma su pali, traversa e terra; sempre dentro la scatola, mai `z > 0` | nessun punto fuori |
+| S14.7 | `s14-porta.spec.ts` | Pixel di portiere, linea di porta e pallone uguali al loro colore dove la rete passa dietro; tra i fili si vede il fondo | - |
+| S14.8 | `s14-porta.spec.ts` | `#scena` identica dopo 1 s | sì |
+| S14.9 | `s14-rete.test.ts` (U) | Sui gol della griglia, per ogni tocco e per la somma, su punti ogni 0,1 m | 0,19 m |
+| S14.10 | `s14-rete.test.ts` (U), `s14-porta.spec.ts` | U: spostamento sullo schermo nei quattro formati, sui gol al 50%. E: un gol per modalità e formato, dai vertici tracciati | vedi sotto |
+| S14.11 | `s14-rete.test.ts` (U) | Sui gol della griglia, a 60 fotogrammi al secondo: distanza del centro del pallone dalla rete spostata; a 1,5 s è a terra | centro sempre dentro, almeno 1,7 cm; la rete può entrare nel disco del pallone solo in un angolo |
+| S14.12 | `s7-fine-tiro.spec.ts` | Scena identica da 1,9 s fino al tiro nuovo; nei rigori il tiro nuovo ha la scena iniziale | ferma da 1,5 s |
+| S14.13, S14.14 | `s7-fine-tiro.test.ts` (U) e `.spec.ts` | `tocchi` vuoto; nessuna rete ridisegnata su `#scena`, nemmeno con un pallone fermato all'esterno | sì |
+| S14.15 | `s7-fine-tiro.spec.ts` | Movimento ridotto: rete mai ridisegnata, pallone entro la rete a riposo, scena prima del tiro identica a quella normale | sì |
+| S12.3, S12.4, S13 | `s13-prato.spec.ts` | Invariati: leggono il terreno, ombre dei pali comprese | verdi |
+
+Misure su 1.192 gol della griglia, rigori e punizioni, e nei quattro formati; Chromium e WebKit danno gli stessi valori sullo schermo.
+
+**S14.10, minimo in px.** Gol al 50% di potenza che arrivano al fondo:
+
+| | 320 × 568 | 360 × 640 | 390 × 844 | 430 × 932 |
+|---|---|---|---|---|
+| Rigori | 6,7 | 7,5 | 8,1 | 9,0 |
+| Punizioni, griglia su 6 seed | 4,5 | 5,1 | 5,5 | 6,1 |
+
+- Su più seed, a 320 × 568, **tutti i 1.051 gol senza tocchi** precedenti arrivano ad almeno 4,9 px.
+- **Limite.** 9 gol su 1.077 restano sotto i 4 px, fino a 0,8: sono punizioni deviate da palo o portiere, che arrivano alla rete quasi ferme, a meno di 2,5 m/s. Per arrivare a 4 px la rete dovrebbe staccarsi dal pallone. Decide il product owner se il criterio li comprende.
+- La rete comincia a muoversi nel fotogramma del tocco: i 50 ms sono rispettati per costruzione. A 50 ms lo spostamento può essere ancora di 1-5 px: il criterio chiede l'inizio, non il massimo.
+
+**Fluidità [E31]**, cinque giri alternati, mediana, metodo di S12.7:
+
+| | 1.0.1 | Prototipo |
+|---|---|---|
+| Rigori | 99,6% | 97,2% (minimo 96,7) |
+| Punizioni | 94,8% | 97,3% (minimo 96,9) |
+
+Il costo è tutto nei 0,8 s del rigonfiamento: nei rigori il margine sul 95% è di circa 2 punti.
+
+**Test esistenti.** Con il prototipo falliscono 7 unit test su 745, difficoltà esclusa, tutti in `s7-fine-tiro.test.ts`, e 21 E2E su 327 per motore, in due file. `s13-prato`, `s7-esito`, `s5-uscita-laterale` e `d15` passano.
+
+| Test | Perché | Come si adatta |
+|---|---|---|
+| `s7-fine-tiro.test.ts`, situazione A | Limiti diritti: −1,39, 3,61, 2,39 | Stessi casi, con il limite preso da `fondo`, `tetto` e `fianco` più lo spostamento. Resta il controllo a 1,5 s: a terra e dentro la vecchia scatola. Con movimento ridotto il pallone non supera mai la rete a riposo |
+| `s7-fine-tiro.test.ts`, onda | La funzione sparisce | La sostituisce `s14-rete.test.ts` |
+| `s7-fine-tiro.test.ts`, B, C e D | - | Invariati, rete esterna compresa |
+| `s7-fine-tiro.spec.ts`, rete | Onda di 400 ms esatti | Comincia entro 50 ms dal tocco e finisce entro la fine dell'ultimo tocco; ferma in tutti gli altri esiti |
+| `disegni.ts` | Registra la rete da ogni tratto `#AFC1D4` | Solo sui tratti di `#scena`: a riposo `rete` è vuota, e "ferma" vuol dire vuota |
+| `s9-scena-disegnata.spec.ts`, `misura` | Cerca pali tutti bianchi larghi almeno 3 px | Il palo comprende le tre tinte; stesse posizioni attese e stessa tolleranza |
+| `prato.ts`, `osservaTerreno` | Le immagini copiate su `#scena` ora sono due | Tiene quella larga quanto la scena |
+| `s13-terreno.test.ts`, `canvas-finto.ts` | `Terreno` diventa `Strato`, la vista perde `ondaRete` | Stessi controlli, ripetuti per la rete: non si rifà durante il tiro |
+
+**Tempi in CI [S].** `s14-porta` sono 16 test per motore, uno per scena, più un gol per modalità e formato: 24, simili a quelli di `s13-prato`. `s14-rete` calcola i gol una volta sola; nel prototipo la prova completa dura circa un minuto, quindi nel test si usano un quinto dei gol per le verifiche sui punti della rete e tutti per il resto (17 s in locale). Va in un file suo. I confini delle parti WebKit si spostano di nuovo: dopo la prima corsa si ricalcolano i pesi con la regola del §9.
 
 ## 9. Contratto npm e pubblicazione
 
