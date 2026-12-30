@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60; da confermare nel codice con quella card.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori.
 
 ## 1. Stack
 
@@ -220,13 +220,13 @@ Copre S12 e S13. Cambia solo `rendering`: fisica, avversari, simulazione, `gioco
 **Visuale.** Resta ferma da `mira` a `esito` (design §4): nel codice dipende solo da modalità, partenza e misura della scena, mai dal tiro. Durante il tiro può cambiare solo la misura, se si ruota il telefono. Il prato si prepara quindi una volta e poi si copia.
 
 **Tecnica.** Quattro passaggi, nell'ordine:
-1. le strisce piatte di oggi, con i bordi netti;
+1. le strisce piatte della 1.0.1, con i bordi netti;
 2. sopra, i fili: triangoli semitrasparenti in quattro verdi, due più chiari e due più scuri del prato, **uguali per tutte le strisce**. Le strisce restano perché cambia solo ciò che sta sotto;
 3. le linee e il dischetto, sopra i fili: bordi e spessori minimi non cambiano;
-4. più avanti, le ombre dei pali (S14.2), ferme anch'esse.
+4. con la #62, le ombre dei pali (S14.2), ferme anch'esse.
 
 Regole dei fili:
-- Si procede per righe dello schermo, dall'orizzonte in giù. Altezza, larghezza e distanza tra i fili sono in metri per `s = p.scalaSuolo(y)`, i pixel per metro del suolo a quella riga: `(y − yOrizzonte) / altezzaVisuale`. La funzione si aggiunge a `Proiezione`.
+- Si procede per righe dello schermo, dall'orizzonte in giù. Altezza, larghezza e distanza tra i fili sono in metri per `s = p.scalaSuolo(y)`, i pixel per metro del suolo a quella riga: `(y − yOrizzonte) / altezzaVisuale`. La funzione sta in `Proiezione`.
 - L'opacità si moltiplica per `forza = min(1; (s / scala al pallone) ^ sfumatura)`: piena dal pallone in giù, sempre minore verso la porta. Sotto 0,05 i fili non si disegnano.
 - A ogni gruppo di quattro fili vicini si dà un filo per colore, in ordine casuale. Con un ordine fisso si vedevano diagonali; con colori del tutto casuali nascerebbero macchie chiare, che peggiorano S12.3.
 - Fili della stessa fascia (6 px o una riga) e dello stesso colore stanno in un solo tracciato con un solo `fill`.
@@ -238,10 +238,10 @@ Scartati: fili disegnati a ogni fotogramma (30-60 ms ciascuno); una trama a imma
 
 | File | Che cosa fa |
 |---|---|
-| `rendering/prato.ts`, nuovo | `disegnaPrato`: strisce, spostate da `scena.ts`, e fili. Contiene i valori del designer |
+| `rendering/prato.ts`, nuovo | `disegnaPrato`: strisce, e fili, con i loro colori e misure (design §4, "Erba") |
 | `rendering/terreno.ts`, nuovo | Conserva l'immagine di prato e linee e la rifà quando serve |
-| `rendering/scena.ts` | Cielo e tribuna, poi la copia del terreno, poi il resto come oggi. Il fondo chiaro passa da `disegnaSfondo` al terreno |
-| `rendering/proiezione.ts` | Aggiunge `scalaSuolo(y)` |
+| `rendering/scena.ts` | Cielo e tribuna, poi la copia del terreno, poi il resto. Disegna le linee sul terreno e compone la chiave. `OPACITA_OMBRA` vale per pallone e giocatori |
+| `rendering/proiezione.ts` | `scalaSuolo(y)` |
 | `main.ts` | Crea un solo `Terreno` in `avviaGioco` e lo passa a ogni disegno |
 
 ```ts
@@ -259,7 +259,8 @@ disegnaPrato(ctx: CanvasRenderingContext2D, p: Proiezione, partenza: Vec3, largh
 disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, terreno: Terreno): void
 ```
 - L'immagine ha la densità della scena, al massimo 2, e contiene solo le righe da `floor(yOrizzonte · densità)` in giù; sopra è trasparente. Si copia a coordinate intere e scala 1, con `setTransform(1, 0, 0, 1, 0, 0)`: nessuna sfocatura.
-- Se il canvas nascosto non dà un contesto, `disegna` lavora direttamente sulla scena.
+- `copia` ricava le misure del canvas nascosto da `ctx.canvas` e `cima` e gli dà la stessa trasformazione della scena, spostata in su di `cima`: `disegna` usa le coordinate di sempre.
+- Se il canvas nascosto non dà un contesto, `disegna` lavora direttamente sulla scena, a ogni fotogramma.
 - Vincoli dei test esistenti, che osservano il canvas: il cielo resta la **prima** cosa disegnata, con un solo `createLinearGradient` per fotogramma; la preparazione viene dopo e non usa `createLinearGradient` né `translate`, né i colori `#F4F6F8`, `#0B2A16`, `#FFC53D` nei riempimenti.
 
 **Quando si rifà.** La chiave è: modalità, `x` e `z` della partenza, larghezza e altezza della scena in px CSS, larghezza e altezza del canvas in pixel (cioè la densità). Si conserva una sola immagine.
@@ -287,24 +288,24 @@ disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, terre
 
 **Card successive.** L'ordine degli strati è: cielo, tribuna, **terreno (fermo)**, rete, ombre, poi figure e pallone per `z`.
 - Pubblico (#58): si disegna tra tribuna e terreno, a ogni fotogramma. Il terreno è trasparente sopra l'orizzonte e non va rifatto.
-- Porta (S14): le ombre dei pali entrano nel terreno, dopo le linee; pali e rete restano dopo, a ogni fotogramma.
+- Porta (#62, S14): le ombre dei pali entrano nel terreno, dopo le linee; pali e rete restano dopo, a ogni fotogramma.
 - Figure e pallone (#59, #61): non toccano il terreno. Le loro ombre restano fuori, perché si muovono.
 - Ciò che si anima non deve entrare nella chiave: rifarebbe il prato a ogni fotogramma.
 
-**Valori per il designer.** Con questi il prototipo rispetta tutte le soglie misurate. Gli altri valori "provati" lo sono solo a 390 × 844 in Chromium, uno alla volta o quasi: la combinazione scelta si rimisura.
+**Valori e limiti.** Il designer ha confermato quelli del prototipo (design §4, "Erba") e sono nel codice. Se ne cambia uno si rimisurano S12.3, S12.4 e S13.1-S13.3. Gli altri valori "provati" lo sono solo a 390 × 844 in Chromium, uno alla volta o quasi.
 
-| Valore | Prototipo | Limiti tecnici |
+| Valore | Nel codice | Limiti tecnici |
 |---|---|---|
-| Strisce | `#2E7D46`, `#2A7341` | Invariate è la scelta sicura. Se cambiano si rimisurano S12.3, S12.4 e S13.3 |
+| Strisce | `#2E7D46`, `#2A7341` | Come nella 1.0.1 |
 | Fili chiari, opacità | `#6FB95A`, `#57A352`; 0,42 | fino a 0,60 provato |
-| Fili scuri, opacità | `#0F4526`, `#17522D`; 0,55 | fino a 0,80 provato. Chiari e scuri devono compensarsi: la media delle strisce resta quella di oggi |
+| Fili scuri, opacità | `#0F4526`, `#17522D`; 0,55 | fino a 0,80 provato. Chiari e scuri devono compensarsi: la media delle strisce resta quella del colore sotto |
 | Altezza, larghezza | 0,055 m, 0,011 m | altezza fino a 0,075 provata |
 | Distanza tra i fili | 0,021 m, minimo 2 px | dimezzarla quadruplica i fili; con 0,030 m e 2,5 px la preparazione cala del 40% |
 | Variazione dell'altezza, inclinazione | da 0,6 a 1,2 volte; ±0,45 volte l'altezza | liberi |
 | `sfumatura` | 1 | da 0,7 a 1,5 provati; S13.2 chiede un rapporto di almeno 2 e con 0,7 è 3,9 a 390 × 844 |
-| Opacità dell'ombra | **0,50**, oggi 0,45 | vedi sotto |
+| Opacità dell'ombra | 0,50; nella 1.0.1 era 0,45 | vedi sotto |
 
-- **Luminosità massima.** Luminanza relativa media di ogni riquadro di 8 × 8 px: al massimo **0,171** dove può stare dietro o accanto al portiere (`z < 3 m`), per i 3:1 della maglia; 0,273 altrove, per pallone e bordo della barriera; 0,300 per le linee. Il verde chiaro di oggi vale 0,157 e lo scuro 0,131: vicino alla porta il margine è del 9%, quindi lì i fili devono restare tenui.
+- **Luminosità massima.** Luminanza relativa media di ogni riquadro di 8 × 8 px: al massimo **0,171** dove può stare dietro o accanto al portiere (`z < 3 m`), per i 3:1 della maglia; 0,273 altrove, per pallone e bordo della barriera; 0,300 per le linee. Il verde chiaro delle strisce vale 0,157 e lo scuro 0,131: vicino alla porta il margine è del 9%, quindi lì i fili devono restare tenui.
 - **Luminosità minima.** Scurire il prato abbassa il contrasto dell'ombra (S12.4).
 - **Ombra.** Con opacità 0,45 il contrasto medio resta quello della 1.0.1, ma nei punti peggiori scende al 96%. Con 0,50 è in media il 106% e mai sotto il 102%. Vale anche per le ombre dei giocatori, che usano la stessa funzione.
 
@@ -592,8 +593,8 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 
 Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwright non è Safari per iOS.
 
-### Scena più realistica (#60) [E30]
-**Leggere il prato.** I test E2E non usano comandi nascosti: prima di aprire la pagina `addInitScript` avvolge `CanvasRenderingContext2D.prototype.drawImage` e conserva la sorgente quando la destinazione è `#scena`. È il terreno vero, con prato e linee ma senza rete, figure e ombre. Un controllo confronta alcuni suoi pixel con `#scena`, per provare che è proprio ciò che si vede. Restano da escludere solo linee e dischetto, con la geometria di `proiezione.ts` e 3 px di margine. L'aiuto sta in `tests/supporto/prato.ts`.
+### Scena più realistica (#60)
+**Leggere il prato.** I test E2E non usano comandi nascosti: prima di aprire la pagina `addInitScript` avvolge `CanvasRenderingContext2D.prototype.drawImage` e conserva la sorgente quando la destinazione è `#scena`. È il terreno vero, con prato e linee ma senza rete, figure e ombre. Un controllo confronta con `#scena` i suoi pixel lungo i lati e in fondo, dove non c'è altro, per provare che è proprio ciò che si vede. Restano da escludere solo linee e dischetto, con la geometria di `proiezione.ts` e 3 px di margine. L'aiuto sta in `tests/supporto/prato.ts`.
 
 **Definizioni.** Luminosità è la luminanza relativa WCAG, da 0 a 1. La media di un riquadro si fa sulle luminanze, non sui valori RGB: è la scelta più severa, perché dà un prato più chiaro.
 
@@ -605,46 +606,51 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 | S12.5, S12.6 | test esistenti | `s9-scena-disegnata`, `s9-linee`, `s10-percorso-completo` |
 | S12.7 | `tests/a-richiesta/fluidita.spec.ts` | Vedi "Fluidità" |
 | S12.8 | tutta la suite | Due motori, `registraProblemi` |
-| S13.1 | `s13-prato.spec.ts` | Scarto tipo della luminanza entro 1 m dal pallone, dentro la sua striscia: almeno 0,01 (prototipo 0,033, prato piatto 0) |
+| S13.1 | `s13-prato.spec.ts` | Scarto tipo della luminanza entro 1 m dal pallone, dentro la sua striscia: almeno 0,01 (prototipo 0,033, prato piatto 0). La luminanza media resta entro 0,010 da quella della striscia senza fili |
 | S13.2 | `s13-prato.spec.ts` | Media di `\|ΔL\|` tra pixel del canvas vicini in orizzontale, in tre zone: entro 1 m dal pallone, striscia a metà strada, striscia 0-3 m davanti alla porta, a 0,3 m dai bordi |
-| S13.3 | `s13-prato.spec.ts` | Media di ogni striscia, fuori dalle linee. "Visibile" è una striscia alta almeno 2 px CSS al centro della scena |
-| S13.4 | `s13-prato.spec.ts` | Terreno e `#scena` identici a 1 s di distanza, con `toDataURL`. Dopo un gol il terreno è lo stesso e i pixel cambiati di `#scena` stanno dove passano pallone, scia, figure e rete |
-| S13.5, S13.6 | `s13-prato.spec.ts` | Terreno identico dopo orizzontale e ritorno, in una pagina nuova con lo stesso seed e con `reducedMotion: 'reduce'`. "Rigioca" cambia scenario nelle punizioni: il confronto si fa nei rigori e senza giocare altre serie, aggiungendolo a una serie che c'è già ma **non** a quella di rigori a 390 × 844 (§9) |
-| Una sola preparazione per scenario | `s13-terreno.test.ts` (U) | `creaTerreno` con un canvas finto: stessa chiave, un solo disegno; ogni voce della chiave cambiata, uno nuovo |
+| S13.3 | `s13-prato.spec.ts` | Media di ogni striscia, fuori dalle linee. "Visibile" è una striscia alta almeno 2 px CSS al centro della scena. Dove c'è spazio si confronta anche il solo mezzo metro ai due lati del confine: prova che cade ogni 3 m |
+| S13.4 | `s13-prato.spec.ts` | Terreno e `#scena` identici a 1 s di distanza, con `toDataURL`. Un gol per modalità, controllato due volte dopo il tiro, con la rete in movimento e a scena ferma: il terreno è lo stesso e nessun pixel del prato in `#scena` cambia fuori da dove passano pallone, scia, ombra, figure e rete |
+| S13.5, S13.6 | `s13-prato.spec.ts` | Terreno identico dopo orizzontale e ritorno, in una pagina nuova con lo stesso seed e con `reducedMotion: 'reduce'`. "Rigioca" cambia scenario nelle punizioni: il confronto si fa nei rigori, in `s7-serie`, che confrontava già la scena dopo "Rigioca" con quella iniziale: nessuna serie e nessun controllo in più |
+| Una sola preparazione per scenario | `s13-terreno.test.ts` (U) | `creaTerreno` con un canvas finto: stessa chiave, un solo disegno; ogni voce della chiave cambiata, uno nuovo. Prova anche il caso senza contesto e, su `disegnaPrato`, che i fili si ripetano uguali e siano sempre più tenui verso la porta |
 
 I confronti di immagini valgono solo nello stesso motore e nella stessa corsa: Chromium e WebKit arrotondano i bordi in modo diverso. Niente immagini di riferimento nel repository.
 
-**Tempi in CI.** `s13-prato` è un test per formato, con quattro scene (un rigore e tre zone), più uno per S13.4-S13.6: cinque o sei per motore. In locale le 32 scene dei due motori, analisi comprese, durano 30 s. Se in CI un test supera un terzo del limite si divide per scena (§9, "Durata degli E2E lunghi"). I pixel si leggono con una sola `getImageData` per scena. I test nuovi spostano i confini delle parti WebKit: i pesi si ricalcolano solo con la regola del §9.
+**Tempi in CI.** `s13-prato` ha 20 test per motore: uno per scena (quattro formati, un rigore e tre zone, 16 in tutto), uno per modalità per S13.4-S13.6 e uno con gol per modalità. Terreno e scena si leggono con una sola `getImageData` ciascuno. I test nuovi hanno spostato i confini delle parti WebKit: vedi i pesi al §9.
 
 **Confronto con la 1.0.1.** `tests/unit/s12-confronto.test.ts` confronta la simulazione con `tests/supporto/confronto-1.0.1.json`, generato **una volta** dal codice della tag e mai rigenerato da quello corrente. Serve a tutte le card della scena.
-- Contenuto: per modalità, seed 0-9 e otto comandi, cioè 160 tiri con esito, uscita, istante dell'esito e posizioni di pallone, portiere e giocatori ogni 0,25 s e alla fine. Numeri arrotondati a 10⁻⁶ e confrontati con tolleranza 2 · 10⁻⁶, per non dipendere dall'ultima cifra di Node o del processore. Circa 100 kB.
-- I comandi devono dare tutti gli esiti, "Barriera" e "Palo" compresi; il test lo controlla.
-- La funzione che scrive la traccia è la stessa che la rilegge, in `tests/supporto/confronto.ts`. Per generare il file si estrae la tag con `git archive v1.0.1` in una cartella temporanea e si esegue lì. Il comando si scrive in testa al file.
-- **[E30]** Con 480 tiri le due tracce sono uguali e il calcolo dura meno di 0,1 s.
+- Contenuto: per modalità, seed 0-9 e otto comandi, cioè 160 tiri con esito, uscita, istante dell'esito e posizioni di pallone, portiere e giocatori alla partenza, ogni 0,25 s e all'esito. Numeri arrotondati a 10⁻⁶ e confrontati con tolleranza 2,1 · 10⁻⁶, per non dipendere dall'ultima cifra di Node o del processore. 124 kB.
+- I tiri registrati comprendono tutti gli esiti possibili di ciascuna modalità; il test lo controlla.
+- La funzione che scrive la traccia è la stessa che la rilegge, in `tests/supporto/confronto.ts`. Per generare il file si estrae la tag con `git archive v1.0.1` in una cartella temporanea e si esegue lì: i comandi sono in testa a `confronto.ts`.
+- **[E30]** Nel prototipo, con 480 tiri, le due tracce sono uguali e il calcolo dura meno di 0,1 s.
 - Un cambio voluto della simulazione, in futuro, richiede una decisione del product owner, non un file rigenerato.
 
 **Fluidità (S12.7).** `npm run test:fluidita`, solo Chromium e solo in locale: in CI la macchina varia troppo.
 1. Si estrae la tag con `git archive v1.0.1` in una cartella temporanea, con un collegamento a `node_modules`, e si compila con `vite build`. Le due versioni si servono su porte diverse; alla fine i server si chiudono e la cartella si cancella.
-2. 390 × 844, densità 3, `Emulation.setCPUThrottlingRate` 4, orologio vero. Un tiro che segna anche con ±10 punti di potenza, perché la pressione rallentata non è precisa. Provati: rigori seed 4, punto (0; 0), 45%; punizioni seed 1, punto (0,3; 0,3), 55%.
+2. 390 × 844, densità 3, `Emulation.setCPUThrottlingRate` 4, orologio vero. Un tiro che segna anche con ±10 punti di potenza, perché la pressione rallentata non è precisa. Sono: rigori seed 4, punto (0; 0), 45%; punizioni seed 1, punto (0,3; 0,3), 55%.
 3. Si registrano gli istanti di `requestAnimationFrame` dalla mira, 1 s prima di "Tira", fino a 2 s dopo l'esito, **senza** il fotogramma che prepara il tiro successivo. Il test pretende l'esito "Gol".
 4. Cinque giri alternati, 1.0.1 e nuova. Conta la mediana delle percentuali di intervalli fino a 20 ms. Un giro solo non basta: vedi sotto. Nulla deve girare insieme alla prova.
 
-| **[E30]**, sette giri | 1.0.1 | Prototipo |
+Soglia: 95%; se la 1.0.1 non ci arriva nella stessa prova, al massimo 5 punti meno di lei (S12.7).
+
+| Mediana, 1.0.1 → nuova | Rigori | Punizioni |
 |---|---|---|
-| Rigori, mediana (minimo) | 100% (99,2) | 100% (97,6) |
-| Punizioni, mediana (minimo) | 96,6% (93,7) | 97,6% (87,4) |
+| Prototipo **[E30]**, sette giri | 100 → 100% | 96,6 → 97,6% |
+| Codice della #60, sviluppatore | 99,6 → 99,6% | 95,9 → 96,2% |
+| Codice della #60, tester | 98,4 → 98,4% | 91,4 → 94,1% |
 
-L'87,4% è un giro isolato; gli altri sei stanno tra 96,2 e 98,0.
+- L'erba non peggiora la fluidità in nessuna delle tre prove.
+- Nelle punizioni il 95% non è garantito nemmeno per la 1.0.1: dipende dalla macchina e da cos'altro è acceso. Nella prova del tester vale la seconda parte di S12.7. Si confrontano quindi solo valori della stessa prova, mai quelli di prove diverse.
+- Un giro solo non basta: nel prototipo uno è sceso all'87,4%, gli altri sei stavano tra 96,2 e 98,0.
 
-**Test esistenti.** Con il prototipo passano 768 unit test su 768; negli E2E, su 307 per motore, ne falliscono 3 in Chromium e 4 in WebKit, tutti di due file:
+**Test adattati nella #60.** Supponevano un prato piatto o l'ombra di prima:
 
-| Test | Perché | Come si adatta |
-|---|---|---|
-| `d15-schermata-tiro`, colori della scena | Legge un pixel di `pratoChiaro` e uno di `pratoScuro`, tolleranza 3 | Media di un riquadro di 8 × 8 px nello stesso punto, contro il colore medio del design; gli altri colori restano su un pixel |
-| `s9-scena-disegnata`, colori | Ombra sul dischetto con opacità 0,45 | Nuovo valore solo se il designer cambia l'opacità: con 0,50 è `[133, 149, 139]` |
-| `s9-scena-disegnata`, `misura` | Passa, ma suppone il rosso del prato sotto 50 | Soglia sul bianco presa da un prato misurato, non fissa |
-| `s9-linee` | Passa, ma suppone il rosso tra 42 e 46 | Quota di bianco calcolata dal rosso medio del prato accanto; minimi di 1,5 e 1 px invariati |
-| `tests/supporto/canvas-finto.ts` | `disegnaScena` ha un parametro in più | Un `Terreno` finto che chiama subito `disegna` sullo stesso contesto |
+| Test | Ora |
+|---|---|
+| `d15-schermata-tiro`, colori della scena | Le due strisce si misurano in media su un'area di 80 × 10 px CSS, vicino alla porta (`z` 4,1 e 1,6 m), dove i fili sono tenui. Tolleranza 3, invariata; gli altri colori restano su un pixel |
+| `s9-scena-disegnata`, colori | Ombra sul dischetto `[133, 149, 139]`, con opacità 0,50 |
+| `s9-scena-disegnata`, `misura` | La soglia sul rosso parte dal prato misurato nei 40 px sotto l'orizzonte |
+| `s9-linee` | Lo spessore si calcola sulla media di 16 colonne, con il bianco misurato rispetto al prato accanto; il bordo lontano è il primo pixel bianco oltre 0,25, prima 0,1. Minimi di 1,5 e 1 px e tolleranza di 1 px invariati |
+| `tests/supporto/canvas-finto.ts` | Un `Terreno` finto chiama subito `disegna` sullo stesso contesto |
 
 Nessuna soglia di S4-S8 cambia. Il confronto di scena ferma continua a valere: il prato è immobile.
 
@@ -743,18 +749,20 @@ Il workflow è `.github/workflows/deploy.yml`: otto job di prova in parallelo, `
 Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`): parti uguali durerebbero tempi molto diversi. Prima della #37, con 3 parti uguali, il job più lento era arrivato a 376 s. I pesi stanno in un solo punto, nel passo che lancia i test:
 ```yaml
 env:
-  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '65:81:34:45:59' || '1:1' }}
+  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '82:84:43:51:67' || '1:1' }}
 ```
-**[V]** Durata dei job in secondi, installazione compresa (PR #50, 2026-12-30). La prima corsa ha i pesi della #37, `46:80:28:41:55`; le altre due sono dello stesso commit.
+**[V]** Durata dei job in secondi, installazione compresa, 2026-12-30. Le prime tre corse sono della PR #50: la prima con i pesi della #37, `46:80:28:41:55`, le altre due dello stesso commit con `65:81:34:45:59`. L'ultima è della #60 (PR #64), con i pesi attuali.
 
 | Corsa | unit | Chromium 1/2 | 2/2 | WebKit 1/5 | 2/5 | 3/5 | 4/5 | 5/5 | Più lento |
 |---|---|---|---|---|---|---|---|---|---|
 | Pesi vecchi | 175 | 111 | 96 | 149 | 223 | 172 | 190 | 198 | 223 |
-| Pesi nuovi, 1 | 162 | 90 | 159 | 211 | 166 | 158 | 207 | 117 | 211 |
-| Pesi nuovi, 2 | 170 | 118 | 134 | 143 | 214 | 188 | 222 | 130 | 222 |
+| Pesi della #50, 1 | 162 | 90 | 159 | 211 | 166 | 158 | 207 | 117 | 211 |
+| Pesi della #50, 2 | 170 | 118 | 134 | 143 | 214 | 188 | 222 | 130 | 222 |
+| Pesi attuali (#60) | 119 | 87 | 128 | 203 | 283 | 153 | 137 | 185 | 283 |
 
-- Restano circa 80 s di margine sull'obiettivo. La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
-- **[V]** Con Playwright 1.66.1 le cinque parti contengono tutti i 284 test, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- **Pesi della #60.** Con quelli precedenti i test dell'erba avevano portato un job a 313 s, oltre l'obiettivo. Nella corsa con i pesi attuali il più lento è a 283 s, ma 96 sono di installazione del browser: con i circa 30 normali sarebbero circa 217, sotto la soglia di ricalcolo, quindi i pesi restano questi.
+- Con un'installazione normale restano circa 80 s di margine sull'obiettivo; con una lenta come quella, 17. La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
+- **[V]** Con Playwright 1.66.1 le cinque parti contengono tutti i test, 327 dalla #60, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
 - `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
 - **Quando ricalcolare i pesi:** se un job supera 4 min 30 s con un'installazione normale, circa 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte. I pochi test delle rifiniture e della #17 non lo richiedono da soli.
 - I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
