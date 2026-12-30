@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55) e numero di versione (S11). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
+Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55), numero di versione (S11) ed erba (#60, S12-S13). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
 
 ## 1. Principi
 
@@ -150,21 +150,60 @@ Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
 |---|---|
 | Cielo | Sfumatura verticale da `#0F2436` a `#1D4060` |
 | Tribuna | Fascia `#22384D` dall'orizzonte del prato a 5 m di altezza, 12 m dietro la porta, senza scritte né marchi |
-| Prato | Strisce parallele alla porta, larghe 3 m, `#2E7D46` e `#2A7341` |
-| Linee | Bianche, larghe 0,12 m: linea di porta, area piccola (18,32 × 5,5 m), area di rigore (40,32 × 16,5 m). Spessore minimo sullo schermo: 1,5 px la linea di porta, 1 px le linee frontali delle due aree |
-| Dischetto | Cerchio bianco a terra a 11 m, raggio 0,15 m: più largo del pallone, così ne resta visibile un anello attorno all'ombra |
+| Prato | Strisce parallele alla porta, larghe 3 m, `#2E7D46` e `#2A7341`, con i bordi netti; sopra, fili d'erba nitidi vicino al pallone e sfumati verso la porta: vedi "Erba" |
+| Linee | Sopra i fili d'erba, con i bordi netti. Bianche, larghe 0,12 m: linea di porta, area piccola (18,32 × 5,5 m), area di rigore (40,32 × 16,5 m). Spessore minimo sullo schermo: 1,5 px la linea di porta, 1 px le linee frontali delle due aree |
+| Dischetto | Sopra i fili d'erba. Cerchio bianco a terra a 11 m, raggio 0,15 m: più largo del pallone, così ne resta visibile un anello attorno all'ombra |
 | Rete | Linee `#AFC1D4` da 1 px, opacità 0,6, profondità 1,5 m |
 | Pali e traversa | `#FFFFFF`, spessore reale, minimo 3 px |
 | Portiere **[P]** | Maglia, maniche e calzettoni (tutta la gamba) `#FFC53D`, testa `#FFD9B8`, pantaloncini `#14202E`, guanti bianchi; bordo `#14202E` da 1,5 px attorno a ogni parte |
 | Barriera | Maglia e gambe `#14202E`, pantaloncini `#566B80`, testa e mani `#FFD9B8`, bordo `#F4F6F8` da 2 px, nessun numero: vedi "Figura dei giocatori" |
 | Ombra dei giocatori | Un'ellisse a terra per giocatore, raggio 0,25 m, colore e opacità dell'ombra del pallone. Resta a terra durante il salto |
 | Pallone **[P]** | `#F4F6F8`, bordo `#14202E` da 1,5 px, diametro minimo 8 px |
-| Ombra del pallone **[P]** | Ellisse `#0B2A16`, opacità 0,45, a terra sotto il pallone: fa capire l'altezza |
+| Ombra del pallone **[P]** | Ellisse `#0B2A16`, opacità 0,50 (0,45 fino alla 1.0.1), a terra sotto il pallone: fa capire l'altezza |
 | Scia **[P]** | Ultimi 0,4 s di volo, bianca, da opacità 0,6 a 0: vedi "Forma della scia" |
 
 Alle misure di riferimento le linee laterali delle due aree restano fuori inquadratura. Nel rigore si vedono la linea di porta, quella frontale dell'area piccola e il dischetto; la linea frontale dell'area di rigore è dietro la visuale. Nelle punizioni si vede anche quest'ultima, mentre il dischetto può restare fuori se si parte di lato. Va bene così: l'inquadratura non si allarga per mostrarle.
 
 **Spessore minimo delle linee.** Senza minimo la linea di porta è spessa circa 0,5 px nel rigore e 0,35 px a 22 m, e si confonde con il prato. Il minimo vale in entrambe le modalità. Il bordo lontano resta dov'è (`z = 0` per la linea di porta) e lo spessore in più va verso chi calcia: pali e rete continuano a poggiare sul bordo giusto. È solo disegno, il gol lo decide la simulazione.
+
+### Erba
+Copre S12 e S13. È un'illustrazione curata (D37): un prato tagliato corto e fitto, di sera. Vale con gli stessi valori per rigori e punizioni e in ogni formato. Tecnica e ordine degli strati sono in architettura §2, "Erba (#60)".
+
+| Valore | Scelta |
+|---|---|
+| Strisce | `#2E7D46` e `#2A7341`, come nella 1.0.1 |
+| Fili chiari | `#6FB95A` e `#57A352`, opacità 0,42 |
+| Fili scuri | `#0F4526` e `#17522D`, opacità 0,55 |
+| Altezza | 0,055 m, variata a caso da 0,6 a 1,2 volte; minimo 1,2 px |
+| Larghezza alla base | 0,011 m; minimo 0,7 px. Ogni filo è un triangolo a punta |
+| Distanza tra i fili | 0,021 m; minimo 2 px |
+| Inclinazione | La punta si sposta di lato, a caso, fino a ±0,45 volte l'altezza del filo (circa 24°) |
+| `sfumatura` | 1: l'opacità cala in proporzione alla scala del suolo |
+| Opacità dell'ombra, pallone e giocatori | 0,50 |
+
+Le opacità dei fili valgono dal pallone in giù. Sulla linea di porta ne resta circa il 31% nei rigori e il 26-33% nelle punizioni. Misure dei fili accanto al pallone, calcolate in px:
+
+| | Rigore, 320 × 568 | Rigore, 390 × 844 | Punizione, 320 × 568 | Punizione, 390 × 844 |
+|---|---|---|---|---|
+| Altezza | 3,6-7,2 | 4,4-8,7 | 3,1-6,1 | 3,7-7,5 |
+| Larghezza | 1,2 | 1,5 | 1,0 | 1,2 |
+| Distanza | 2,3 | 2,8 | 2,0 | 2,4 |
+
+- **Già misurata.** È la combinazione del prototipo dell'architetto, ombra compresa, provata in 32 scene (quattro formati, rigori e tre zone di punizione, Chromium e WebKit). Se si cambia anche un solo valore si rimisurano S12.3, S12.4 e S13.1-S13.3.
+- **I fili non cambiano il verde.** Chiari e scuri si compensano e sono gli stessi su tutte le strisce: a distinguerle resta il colore sotto.
+- **Vicino alla porta il prato è quasi liscio.** Dietro il portiere la trama non deve competere con la figura, e lì il margine di contrasto della maglia è il più stretto.
+- **Ombra a 0,50.** Con 0,45 i fili scuri la indeboliscono in alcuni punti; così è sempre almeno pari alla 1.0.1.
+- **Non si aggiungono** ciuffi, fiori, zone consumate, riflessi, luci da stadio o movimento (D38). Nessun filo copre linee, dischetto, pallone o piedi dei giocatori.
+
+Varianti scartate guardando le schermate:
+
+| Variante | Perché no |
+|---|---|
+| Fili più marcati (0,60 e 0,80) | Sembra pelliccia; i vuoti scuri disturbano pallone e ombra |
+| Fili più lunghi e larghi (0,075 m) | Erba alta, non un campo curato |
+| Fili più radi (0,030 m) | Segni isolati su un fondo piatto. Costa meno: è la prima riserva se la preparazione risultasse lenta sull'iPhone |
+| Quasi solo chiari (0,60 e 0,30) | Schiarisce il prato e toglie profondità |
+| Sfumatura più lenta (0,7) | Più trama dietro portiere e barriera, dove serve calma |
 
 **Forma della scia.** È un nastro continuo, largo come il pallone vicino a esso e a punta all'altro capo, anche dopo un rimbalzo. Vale in entrambe le modalità. Sui punti proiettati sullo schermo, dal più vecchio al più recente:
 1. si salta ogni punto a meno di 1 px dall'ultimo tenuto, anche se è il più recente: lo copre il pallone. Tra punti così vicini la direzione è casuale;
@@ -494,16 +533,23 @@ Minimo 4,5:1 per i testi e 3:1 per segni e bordi che servono a capire. Valori ca
 | Icone di esito `#0E1B2A` sul fondo meno contrastato (`#FF9F5A`) | 8,6 |
 | `#7F95AB` su `#0E1B2A` / su `#1B2E42` | 5,6 / 4,5 |
 | Segno `#D6002A` sul pallone / sui pannelli grigi | 5,0 / 3,5 |
-| Linee bianche sul prato chiaro | 5,1 |
-| Maglia e calzettoni del portiere `#FFC53D` sul prato chiaro | 3,2 |
-| Testa del portiere `#FFD9B8` sul prato chiaro / sulla tribuna | 3,8 / 9,1 |
+| Testa del portiere `#FFD9B8` sulla striscia chiara senza fili / sulla tribuna | 3,8 / 9,1 |
 | Pantaloncini `#14202E` su maglia e calzettoni | 10,4 |
-| Bordo della barriera `#F4F6F8` sul prato chiaro | 4,7 |
+
+Sul prato con i fili il contrasto cambia da punto a punto. Conta il riquadro di 8 × 8 px peggiore (S12.3), misurato sul prototipo nelle 32 scene:
+
+| Elemento | Sulla striscia chiara senza fili, calcolato | Riquadro peggiore, misurato | Minimo |
+|---|---|---|---|
+| Linee e dischetto `#FFFFFF` | 5,1 | 4,28 | 3 |
+| Pallone e bordo della barriera `#F4F6F8` | 4,7 | 3,95 | 3 |
+| Maglia e calzettoni del portiere `#FFC53D`, a meno di 3 m dalla porta | 3,2 | 3,19 | 3 |
+
+L'ombra del pallone ha un contrasto con il prato attorno pari in media al 106% di quello della 1.0.1, e al 102% nel punto peggiore (S12.4). Il margine della maglia è piccolo: il verde delle strisce non si può schiarire.
 
 La testa ha quasi la stessa luminosità della maglia: a separarle è il bordo scuro. Pantaloncini e maglia della barriera, scuri, sul prato scuro scendono a 2,8: li rendono leggibili le parti gialle vicine e il bordo chiaro, che quindi non si possono togliere.
 
 ### Movimento ridotto
-Con `prefers-reduced-motion: reduce` si tolgono scia, onda della rete e tutte le dissolvenze: i cambi sono immediati. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. Nessun elemento lampeggia.
+Con `prefers-reduced-motion: reduce` si tolgono scia, onda della rete e tutte le dissolvenze: i cambi sono immediati. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. L'erba è ferma per tutti, quindi resta identica. Nessun elemento lampeggia.
 
 ### Etichette
 Identificativi e nomi accessibili, utili anche ai test:
@@ -554,7 +600,8 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 - Cifre della potenza con `font-variant-numeric: tabular-nums`, per non far ballare il testo.
 - Icone e disegni: SVG scritti nel codice, tratto pieno, senza sfumature. Nessuna immagine, font o risorsa esterna (D14).
 - Nessun logo, marchio, stemma, nome di squadra o di giocatore.
-- Colori come variabili CSS in `stile.css`; i valori della scena in un solo punto di `rendering`.
+- Scena: illustrazione curata, di sera (D37). La trama serve a riconoscere i materiali e resta più tenue di ciò che si deve seguire: pallone, linee, portiere e barriera.
+- Colori come variabili CSS in `stile.css`; i valori della scena in un solo punto di `rendering`, quelli di strisce e fili in `rendering/prato.ts`.
 
 ## 11. Controlli per il tester
 
@@ -589,6 +636,13 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Un tocco su `#versione`, in WebKit e in Chromium, non cambia schermata e lascia il focus dov'era; i pulsanti rispondono fino al bordo | S11.1, sezione 9 |
 | "Rigioca" e "Cambia modalità" stanno alle y della sezione 8 a 360 × 640 e 320 × 568 (tolleranza 2 px) | S7.7, S9.4 |
 | Linea di porta spessa almeno 1,5 px e linee frontali delle aree almeno 1 px, a 320 × 568, nei rigori e nelle punizioni da 25 m e 12 m di lato; il bordo lontano della linea di porta resta a `z = 0` | sezione 4 |
+| Erba, a 320 × 568, 360 × 640, 390 × 844 e 430 × 932, in un rigore e in una punizione da ciascuna zona: i fili ci sono e il riquadro di 8 × 8 px peggiore dà almeno 3:1 con linee e dischetto, pallone, bordo della barriera e, a meno di 3 m dalla porta, maglia del portiere | S12.1, S12.3 |
+| Ombra del pallone con opacità 0,50: contrasto con il prato attorno non inferiore a quello della 1.0.1 (1,659 sulla striscia chiara, 1,580 sulla scura) | S12.4 |
+| Entro 1 m dal pallone, dentro una striscia e fuori da linee e dischetto: scarto tipo della luminanza almeno 0,01; luminanza media entro 0,010 da quella del colore della striscia senza fili (0,157 la chiara, 0,131 la scura). La media si fa su tutta l'area: un solo riquadro di 8 × 8 px può scostarsi di più | S13.1, sezione 4 |
+| La variazione tra pixel vicini non aumenta dal pallone, a metà strada, alla porta; al pallone è almeno doppia che alla porta | S13.2 |
+| In ogni coppia di strisce vicine visibili la chiara è in media più luminosa della scura; la prima davanti alla porta è scura e ognuna è larga 3 m | S13.3 |
+| Il prato è identico a 1 s di distanza, dopo la rotazione e il ritorno, in una pagina nuova con lo stesso seed e con il movimento ridotto; nel volo e dopo l'esito cambia solo dove passano elementi e segnali | S13.4, S13.5, S13.6 |
+| Nessun filo è disegnato sopra linee e dischetto, il cui interno resta `#FFFFFF` dove non ci sono ombre o altri elementi | sezione 4 |
 | Ogni parte dei giocatori sta entro 0,10 m dalla capsula, a terra e nel salto; l'ombra resta a terra | S6.5, S6.6 |
 | Esito "Barriera" a metà del salto: i giocatori scendono e sono a terra entro 0,94 s dalla partenza del tiro, con il bordo `#FFC53D` | S7.2 |
 | Esito "Barriera": il fondo dell'icona è `#FF9F5A` | S7.2 |
@@ -612,6 +666,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Il velo di rotazione copre i comandi e al ritorno barra e gol sono invariati | S9.3 |
 | L'invito mostra l'indirizzo della pagina senza parametri | S9.2 |
 | Su un telefono reale: segno leggibile sotto il pollice, comandi raggiungibili con una mano, barriera e portiere distinguibili da 25 m e 12 m di lato; salto della barriera e passaggio sotto i piedi riconoscibili | manuale |
+| Sull'iPhone dell'utente, una serie per modalità: vicino al pallone si distinguono i singoli fili? Sembra erba curata, e non pelliccia o rumore? Verso la porta sfuma in modo naturale? Pallone, dischetto, linee, portiere, barriera e ombra si riconoscono senza sforzo? Si vedono scatti, soprattutto tra una punizione e l'altra? Lo stile va bene anche per porta, pubblico, giocatori e pallone? | manuale, S12.7, S12.9, S13.1, S13.7 |
 | Su un telefono reale, con VoiceOver o TalkBack: l'esito dei tiri 1-4 si sente per intero | manuale |
 | Su un telefono reale: un rigore calciato troppo di lato si riconosce come fuori anche senza leggere la frase | manuale |
 | Su un telefono reale, l'utente gioca almeno una serie di rigori e una di punizioni, con tiri lenti e forti, e risponde: il portiere sembra ancora sapere dove va il pallone o aspettarlo in posizione? Si nota che si piega, anche da lontano? Da come si piega si indovina il lato (non si deve)? Nelle punizioni lente (potenza 20-30%), mentre aspetta piegato, sembra pronto o bloccato? Il passaggio al tuffo è naturale? Dopo "Barriera" sta bene che resti piegato? | manuale, S5.10, S5.11 |
