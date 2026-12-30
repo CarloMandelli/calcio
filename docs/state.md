@@ -1,10 +1,10 @@
 # Stato
-Fase: verifica finale (#17); prova dell'utente sul nuovo portiere (#53)
-Card corrente: #17 (PR #55 unita; verifica completa della spec superata; suite sul sito pubblicato verde il 2026-12-30: 594 superati, 0 falliti, 12 saltati). Si chiude dopo le risposte dell'utente
+Fase: consegnato il 2026-12-30 (https://carlomandelli.github.io/calcio/)
+Card corrente: nessuna
 Tentativi: 0
-Blocchi: in attesa della risposta dell'utente su serie di punizioni su iPhone (pagina ferma, visibilità da lontano). iOS dell'utente: 27.2, da far registrare al product-owner in S9.6. Android: nessun telefono disponibile, coperto solo dai test automatici con Chromium, da dichiarare alla consegna e da far registrare al product-owner in S9.6 insieme alle ultime risposte. Portiere e difficoltà confermati il 2026-12-30 (D32)
-Ordine: #17
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54)
+Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
+Ordine: nessuna card aperta
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.

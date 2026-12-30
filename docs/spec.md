@@ -137,15 +137,16 @@ Sul proprio iPhone, con Safari; modello e versione di iOS non indicati.
 - S9.3: l'invito in orizzontale si legge bene.
 - Confermati: mira dal solo punto sul pallone (D17), secondo dito ignorato (D20), difficoltà e, per ora, barra della potenza (D21), titolo (D22).
 - Da cambiare: nei rigori non si può sbagliare di lato, ed è poco credibile. Lo coprono S4.10, S5.6-S5.9, S6.9, S7.8 e S8.4, che non fanno parte del prototipo.
-- S9.6, controllo manuale: superato in parte. Il prototipo dei rigori funziona in Safari su un iPhone reale. Restano da fare, sul gioco completo:
-  - una prova in Safari su iPhone, punizioni e serie comprese, annotando la versione di iOS per sapere se è tra le ultime due;
-  - una prova in Chrome su un telefono Android reale, mai fatta finora. Se nessuno ha un telefono Android, resta coperto solo dai test automatici con Chromium e va dichiarato alla consegna.
+- S9.6, controllo manuale: il prototipo dei rigori funziona in Safari su un iPhone reale. Il gioco completo è stato provato il 2026-12-30 (vedi sotto).
 
 ## Prova dell'utente su rigori e punizioni, 2026-12-30
 - Da cambiare: "il portiere inizia a muoversi subito dopo il calcio e, quando azzecca la posizione sembra che lo sappia e rimanga proprio in attesa del pallone". Misurato sul codice: con la zona indovinata aspetta in posizione da 0,16 a 0,87 s nei rigori e da 0,43 a 1,45 s nelle punizioni dal centro a 22 m.
 - Approvato dall'utente per entrambe le modalità: preparazione che non rivela il lato, tuffo al momento giusto, errore sui tempi, mira meno precisa. Lo coprono S5.2, S5.10-S5.14 e S6.7 (D26).
 - Confermati nella prova successiva, sulla versione pubblicata con il tuffo a tempo: "ora il portiere sembra naturale, la difficoltà va bene". Nessuna modifica richiesta (D32).
-- Ancora senza risposta: utilità del tiro sopra la barriera, visibilità da lontano, pagina ferma durante il trascinamento nelle punizioni, modello di telefono, versione di iOS, prova su Android. S9.6 resta quindi superato in parte.
+- Punizioni confermate sull'iPhone ("sì, le punizioni vanno bene"): serie completata; porta, portiere e barriera ben visibili da lontano.
+- S9.5, controllo manuale: superato in entrambe le modalità. Anche nelle punizioni la pagina resta ferma mentre si trascina e si tiene premuto "Tira".
+- S9.6, controllo manuale: superato su iPhone con iOS 27.2. **Limite dichiarato alla consegna**: il gioco non è stato provato su un telefono Android reale; Android è coperto solo dai test automatici con Chromium (D33).
+- Ancora senza risposta, ma non bloccano la consegna: utilità del tiro sopra la barriera e modello di telefono.
 
 ## Fuori ambito
 Il brief non li chiede; aggiungerli richiede l'approvazione dell'utente.
