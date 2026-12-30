@@ -17,7 +17,7 @@ concurrency:
 jobs:
   unit:
     runs-on: ubuntu-latest
-    # Il doppio della durata normale del job più lento, circa 4 minuti: un'installazione bloccata si ferma qui.
+    # Il doppio della durata normale del job più lento, circa 4 minuti.
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
@@ -32,6 +32,11 @@ jobs:
   e2e:
     name: e2e ${{ matrix.browser }} ${{ matrix.parte }}/${{ matrix.parti }}
     runs-on: ubuntu-latest
+    # Browser e pacchetti di sistema sono già nell'immagine: installarli da Ubuntu a volte superava gli 8 minuti. La
+    # versione dev'essere quella di @playwright/test in package.json: si cambiano insieme.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute
+      options: --user 1001 --ipc=host
     timeout-minutes: 8
     strategy:
       fail-fast: false
@@ -51,12 +56,11 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 24 }
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:e2e -- --project=${{ matrix.browser }} --shard=${{ matrix.parte }}/${{ matrix.parti }}
         env:
           # Test per parte: i più lunghi sono vicini, parti uguali durerebbero tempi molto diversi. Pesi superati
           # non fanno saltare test. La variabile non è documentata: ricontrollarla quando si aggiorna Playwright.
-          PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '102:51:68:54:79' || '1:1' }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '94:60:86:64:74' || '1:1' }}
   deploy:
     # Senza always() o simili: se un job richiesto fallisce, è annullato o saltato, non si pubblica.
     needs: [unit, e2e]

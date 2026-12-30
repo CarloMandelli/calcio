@@ -3,6 +3,7 @@ import type { Vec3 } from '../../src/comune/tipi'
 import { interpola } from '../../src/comune/vettori'
 import type { Proiezione, Punto } from '../../src/rendering/proiezione'
 import { contrasto, luminanza, type Pixel } from './prato'
+import { riconosciFascia, type FinestraFascia } from './pubblico'
 
 // Misure della porta di S4.1, scritte qui: interne, più il raggio di pali e traversa
 export const [META_PORTA, ALTEZZA_PORTA, RAGGIO_PALO] = [3.66, 2.44, 0.06]
@@ -13,7 +14,7 @@ const PUNTA_OMBRA = 1.4
 type Ritaglio = { x: number; y: number; width: number; height: number }
 /** La scena prima e dopo il disegno di pali e traversa, e questi ultimi da soli su un fondo trasparente. */
 type Copia = 'dietro' | 'pali' | 'soli'
-type FinestraPorta = typeof window & { osservaPali: boolean } & Record<Copia, HTMLCanvasElement>
+type FinestraPorta = FinestraFascia & { osservaPali: boolean } & Record<Copia, HTMLCanvasElement>
 export type Pali = Record<Copia, Pixel> & { ritaglio: Ritaglio }
 
 /**
@@ -25,6 +26,7 @@ export async function osservaPali(page: Page, p: Proiezione) {
   const [xs, ys] = [angoli.map((q) => q.x), angoli.map((q) => q.y)]
   const [x, y] = [Math.floor(Math.min(...xs) - 12) * 2, Math.floor(Math.min(...ys) - 12) * 2]
   const ritaglio = { x, y, width: Math.ceil(Math.max(...xs) + 12) * 2 - x, height: Math.ceil(Math.max(...ys) + 12) * 2 - y }
+  await riconosciFascia(page)
   await page.addInitScript(({ x, y, width, height }) => {
     const finestra = window as FinestraPorta
     finestra.osservaPali = true
@@ -68,7 +70,8 @@ export async function osservaPali(page: Page, p: Proiezione) {
       stroke.call(ctx)
     }
     c.stroke = function (this: CanvasRenderingContext2D) {
-      const osserva = finestra.osservaPali && this.canvas.id === 'scena'
+      // Ridisegnando la fascia del pubblico i pali sono tagliati
+      const osserva = finestra.osservaPali && !finestra.fascia && this.canvas.id === 'scena'
       const colore = String(this.strokeStyle)
       if (osserva && luci.includes(colore)) copia(this.canvas, 'dietro')
       stroke.call(this)
@@ -119,14 +122,13 @@ type Profilo = {
 }
 
 /** Luminanza di cielo, tribuna o prato attorno a un punto della scena, su 8 × 8 px CSS come in S12.3: figure, rete e pali non contano. */
-export function sfondoDaLetti({ terreno, scena, cima }: { terreno: Pixel; scena: Pixel; cima: number }) {
+export function sfondoDaLetti({ terreno, cima, pubblico, alto }: { terreno: Pixel; cima: number; pubblico: Pixel; alto: number }) {
   return (x: number, y: number) => {
     const valori: number[] = []
     for (let j = Math.floor(y * 2) - 8; j < Math.floor(y * 2) + 8; j++) {
       for (let i = Math.floor(x * 2) - 8; i < Math.floor(x * 2) + 8; i++) {
-        // Sopra l'orizzonte il colore dipende solo dalla riga: si legge al bordo della scena, dove non c'è altro
-        const [{ dati, larghezza }, colonna, riga] = j >= cima + 1 ? [terreno, i, j - cima] : [scena, 2, Math.min(j, cima - 1)]
-        const k = 4 * (riga * larghezza + colonna)
+        const [{ dati, larghezza }, riga] = j >= cima + 1 ? [terreno, j - cima] : [pubblico, Math.min(j, cima - 1) - alto]
+        const k = 4 * (riga * larghezza + i)
         valori.push(luminanza(dati[k]!, dati[k + 1]!, dati[k + 2]!))
       }
     }

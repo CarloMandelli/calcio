@@ -27,6 +27,7 @@ import {
   movimentoRidotto,
   osservaOrientamento,
 } from './piattaforma/dispositivo'
+import { creaPubblico } from './rendering/figura-pubblico'
 import { creaFineTiro, type FineTiro } from './rendering/fine-tiro'
 import {
   aggiornaSchermataGioco,
@@ -38,6 +39,7 @@ import {
   type Gesti,
 } from './rendering/interfaccia'
 import type { MisureCampo } from './rendering/porta'
+import { finoAllaTacca, tacca, type TempoPubblico } from './rendering/pubblico'
 import { disegnaScena, type Strati, type Vista } from './rendering/scena'
 import { creaScia } from './rendering/scia'
 import { creaStrato } from './rendering/strato'
@@ -72,12 +74,22 @@ function avviaGioco(radice: HTMLElement): void {
   let movimento: FineTiro | null = null
   /** Secondi in cui l'esito è stato visibile. */
   let esitoVisto = 0
-  /** Dopo l'esito non si muove più nulla: inutile ridisegnare. */
-  let scenaFerma = false
+  /** Prima del tiro, e dopo l'esito quando tutto si è fermato, si muove solo il pubblico: inutile ridisegnare il resto. */
+  let scenaFerma = true
+  /** Secondi in cui il pubblico è stato animato: da un tiro all'altro continuano. */
+  let tempoPubblico = 0
+  /** Il momento del pubblico che si vede. */
+  let taccaVista = ''
+  let attesaPubblico: ReturnType<typeof setTimeout> | undefined
   const scia = creaScia()
   const creaCanvas = () => document.createElement('canvas')
-  const strati: Strati = { terreno: creaStrato(creaCanvas), rete: creaStrato(creaCanvas) }
-  /** Istante dell'ultimo avanzamento della scena. */
+  const strati: Strati = {
+    terreno: creaStrato(creaCanvas),
+    rete: creaStrato(creaCanvas),
+    tribuna: creaStrato(creaCanvas),
+    pubblico: creaPubblico(creaCanvas),
+  }
+  /** Istante dell'ultimo avanzamento di scena e pubblico. */
   let ultimoIstante = 0
   let fotogrammaRichiesto = 0
   let avvisoAnnullo: ReturnType<typeof setTimeout> | undefined
@@ -94,7 +106,14 @@ function avviaGioco(radice: HTMLElement): void {
     const potenza = stato.fase === 'scelta' ? 0 : stato.comando.potenza
     aggiornaSchermataGioco(schermata, stato, gesti, { percentuale: percentuale(potenza), annulla: siAnnulla(potenza) })
   }
-  function disegna() {
+  /** Con il movimento ridotto è sempre fermo, anche al gol; sotto "Ruota il telefono" si sospende (D47). */
+  const pubblicoAnimato = () => !movimentoRidotto() && inVerticale()
+  function statoPubblico(): TempoPubblico {
+    const esulta = stato.fase === 'esito' && stato.esito === 'Gol' && !movimentoRidotto()
+    // Gli stessi secondi dell'attesa di S7.6: si fermano e riprendono insieme
+    return { tempo: tempoPubblico, esultanza: esulta ? esitoVisto : null }
+  }
+  function disegna(soloPubblico = false) {
     if (stato.fase === 'scelta' || !istantanea) return
     const { scenario } = stato
     const { modalita, partenza } = scenario
@@ -113,8 +132,32 @@ function avviaGioco(radice: HTMLElement): void {
       istantanea: mostrata,
       scia: scia.punti(),
       fine: movimento && { movimento, tempo: secondiDallaFine() },
+      pubblico: statoPubblico(),
     }
-    disegnaScena(scena, MISURE_CAMPO, vista, strati)
+    taccaVista = tacca(vista.pubblico)
+    disegnaScena(scena, MISURE_CAMPO, vista, strati, soloPubblico)
+  }
+  /**
+   * Disegna tutto, poi di nuovo la fascia del pubblico: ritagliate, le linee che la attraversano cambiano di un'inezia, e
+   * così la scena ferma è la stessa fin dalla prima immagine.
+   */
+  function disegnaFerma() {
+    disegna()
+    disegna(true)
+  }
+  function muoviPubblico() {
+    if (tacca(statoPubblico()) !== taccaVista) disegna(true)
+  }
+  /** In mira basta un fotogramma ogni volta che il pubblico cambia. */
+  function attendiPubblico() {
+    clearTimeout(attesaPubblico)
+    if (stato.fase !== 'mira' || !pubblicoAnimato()) return
+    attesaPubblico = setTimeout(chiediFotogramma, Math.ceil(1000 * finoAllaTacca(tempoPubblico)))
+  }
+  /** Riparte da dov'era: il tempo passato altrove non conta. */
+  function riprendiPubblico() {
+    if (stato.fase === 'mira') ultimoIstante = performance.now()
+    attendiPubblico()
   }
   /** Il volo è disegnato con un passo di ritardo: contarlo anche qui evita uno scatto al passaggio. */
   function secondiDallaFine() {
@@ -132,26 +175,33 @@ function avviaGioco(radice: HTMLElement): void {
     return volo === null || tempoMostrato() >= volo.fermoDa()
   }
   function chiediFotogramma() {
+    clearTimeout(attesaPubblico)
     cancelAnimationFrame(fotogrammaRichiesto)
     fotogrammaRichiesto = requestAnimationFrame(fotogramma)
   }
 
   function fotogramma() {
-    if (stato.fase === 'carica') {
+    const ora = performance.now()
+    const secondi = (ora - ultimoIstante) / 1000
+    ultimoIstante = ora
+    if (pubblicoAnimato()) tempoPubblico += Math.min(secondi, FOTOGRAMMA_MASSIMO)
+    if (stato.fase === 'mira') {
+      muoviPubblico()
+      attendiPubblico()
+    } else if (stato.fase === 'carica') {
       stato = riduci(stato, { tipo: 'potenza', potenza: carica.potenza() })
       aggiorna()
+      muoviPubblico()
       chiediFotogramma()
     } else if (stato.fase === 'volo' || stato.fase === 'esito') {
-      const ora = performance.now()
-      avanzaScena((ora - ultimoIstante) / 1000)
-      ultimoIstante = ora
+      avanzaScena(secondi)
     }
   }
 
   /**
-   * Dopo l'esito la scena si ridisegna finché pallone, portiere, barriera, rete e scia si fermano; i fotogrammi
-   * continuano per contare l'attesa. Contando i fotogrammi, e non con un timer, l'attesa si ferma quando la pagina è
-   * nascosta.
+   * Dopo l'esito la scena si ridisegna finché pallone, portiere, barriera, rete e scia si fermano; poi si muove solo il
+   * pubblico, e i fotogrammi continuano per contare l'attesa. Contando i fotogrammi, e non con un timer, l'attesa si
+   * ferma quando la pagina è nascosta.
    */
   function avanzaScena(secondi: number) {
     const passati = Math.min(secondi, FOTOGRAMMA_MASSIMO)
@@ -177,6 +227,9 @@ function avviaGioco(radice: HTMLElement): void {
         portiereFermo() &&
         barrieraATerra() &&
         scia.punti().length === 0
+      if (scenaFerma) disegna(true)
+    } else {
+      muoviPubblico()
     }
     if (stato.fase === 'esito' && esitoVisto >= DURATA_ESITO) prosegui({ tipo: 'prosegui' })
     else chiediFotogramma()
@@ -199,11 +252,13 @@ function avviaGioco(radice: HTMLElement): void {
     movimento = null
     if (stato.fase !== 'scelta') istantanea = istantaneaIniziale(stato.scenario)
     scia.svuota()
+    scenaFerma = true
     if (dopoEsito && stato.fase === 'mira' && !movimentoRidotto()) dissolviScena(schermata)
-    disegna()
+    disegnaFerma()
     aggiorna()
     // Non a ogni tiro: spostare il focus troncherebbe l'annuncio dell'esito (design §9)
     if (schermataAperta() !== prima) portaFocusAlTitolo(schermata, schermataAperta())
+    riprendiPubblico()
   }
 
   /** La carica è finita: il tiro parte oppure è annullato. */
@@ -281,6 +336,7 @@ function avviaGioco(radice: HTMLElement): void {
       aggiorna()
     }
     mostraVelo(schermata, orizzontale)
+    riprendiPubblico()
   }
 
   aggiorna()
@@ -294,7 +350,7 @@ function avviaGioco(radice: HTMLElement): void {
     if (!document.hidden) ultimoIstante = performance.now()
   })
   // Scatta anche all'inizio dell'osservazione: è il primo disegno.
-  new ResizeObserver(disegna).observe(scena)
+  new ResizeObserver(() => (scenaFerma ? disegnaFerma() : disegna())).observe(scena)
 }
 
 const radice = document.querySelector<HTMLElement>('#app')

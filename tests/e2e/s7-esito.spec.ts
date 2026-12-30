@@ -6,6 +6,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { riconosciFascia, senzaPubblico, type FinestraFascia } from '../supporto/pubblico'
 import { ATTESA, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 const PARTENZA = { x: 0, y: 0.11, z: 11 }
@@ -167,8 +168,11 @@ async function comandoLetto(page: Page, ms: number) {
 for (const [gruppo, seed] of [42, 44, 45, 43].entries()) test(`S2.3 S7.6 tre tiri di seguito, seed ${seed}: ogni nuovo tiro riporta all'inizio con il seed successivo, senza accumuli`, async ({ page }) => {
   test.setTimeout(60_000)
   await page.clock.install({ time: 0 })
+  await senzaPubblico(page)
+  await riconosciFascia(page)
   await page.addInitScript(() => {
-    const conti = { ascoltatori: 0, disegni: 0 }
+    // Disegni di tutta la scena e, a parte, della sola fascia del pubblico
+    const conti = { ascoltatori: 0, disegni: 0, fasce: 0 }
     Object.assign(window, { conti })
     const { addEventListener } = EventTarget.prototype
     EventTarget.prototype.addEventListener = function (...a: Parameters<typeof addEventListener>) {
@@ -178,13 +182,13 @@ for (const [gruppo, seed] of [42, 44, 45, 43].entries()) test(`S2.3 S7.6 tre tir
     // La sfumatura del cielo si crea una volta per disegno della scena
     const { createLinearGradient } = CanvasRenderingContext2D.prototype
     CanvasRenderingContext2D.prototype.createLinearGradient = function (...a) {
-      conti.disegni++
+      conti[(window as FinestraFascia).fascia ? 'fasce' : 'disegni']++
       return createLinearGradient.apply(this, a)
     }
   })
   await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)
-  const conti = () => page.evaluate(() => ({ ...(window as unknown as { conti: { ascoltatori: number; disegni: number } }).conti }))
+  const conti = () => page.evaluate(() => ({ ...(window as unknown as { conti: { ascoltatori: number; disegni: number; fasce: number } }).conti }))
   await scegliPunto(page, 0, 0)
   await expect.poll(async () => (await conti()).disegni).toBeGreaterThan(0)
   const stato = async () => ({
@@ -241,10 +245,13 @@ for (const [gruppo, seed] of [42, 44, 45, 43].entries()) test(`S2.3 S7.6 tre tir
     expect(resto).toEqual(iniziale)
     await expect(page.locator('#tira')).toBeEnabled()
 
-    // Fermo: nessun ciclo di disegno rimasto acceso
-    const { disegni } = await conti()
+    // Fermo: si muove solo il pubblico, al suo ritmo, e nessun altro ciclo di disegno è rimasto acceso
+    const { disegni, fasce } = await conti()
     await page.clock.runFor(1000)
-    expect(await conti()).toEqual({ ascoltatori, disegni })
+    const poi = await conti()
+    expect(poi).toMatchObject({ ascoltatori, disegni })
+    expect(poi.fasce - fasce).toBeGreaterThan(6)
+    expect(poi.fasce - fasce).toBeLessThanOrEqual(12)
     expect(await immagine(page) === scenaIniziale).toBe(true)
   }
   expect(await page.locator('#gioco *').count()).toBe(elementi)
@@ -424,6 +431,7 @@ for (const ridotto of [false, true]) {
     test.use({ contextOptions: { reducedMotion: ridotto ? 'reduce' : 'no-preference' } })
 
     test(`scia e dissolvenze ${ridotto ? 'non ci sono' : 'ci sono'}`, async ({ page }) => {
+      await senzaPubblico(page)
       await registraDissolvenze(page)
       await apri(page, 4)
       expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(ridotto)

@@ -4,6 +4,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
+import { senzaPubblico } from '../supporto/pubblico'
 import { calcia, prossimoTiro } from '../supporto/serie'
 
 /** Dieci tiri, una serie per test. Quando si toccano i comandi dopo l'esito, in ms: da subito a movimento finito. */
@@ -23,6 +24,7 @@ const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HT
 
 for (const { seed, primo, attese } of SERIE) test(`S7.6 cinque tiri e "Rigioca", seed ${seed}, toccando i comandi durante il movimento: la scena torna sempre quella iniziale`, async ({ page }) => {
   test.setTimeout(60_000)
+  await senzaPubblico(page)
   await page.clock.install({ time: 0 })
   await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)

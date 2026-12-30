@@ -11,9 +11,9 @@ export async function osservaTerreno(page: Page) {
     const c = CanvasRenderingContext2D.prototype
     const drawImage = c.drawImage as (this: CanvasRenderingContext2D, ...a: unknown[]) => void
     c.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
-      // Sulla scena si copia anche la rete, più stretta
+      // Sulla scena si copiano anche la rete, più stretta, e il pubblico, che non arriva in fondo
       const sorgente = a[0] as HTMLCanvasElement
-      if (this.canvas.id === 'scena' && sorgente.width === this.canvas.width) (window as FinestraTerreno).terreno = { canvas: sorgente, cima: a[2] as number }
+      if (this.canvas.id === 'scena' && sorgente.width === this.canvas.width && (a[2] as number) + sorgente.height === this.canvas.height) (window as FinestraTerreno).terreno = { canvas: sorgente, cima: a[2] as number }
       drawImage.apply(this, a)
     } as typeof c.drawImage
   })
@@ -43,7 +43,7 @@ export async function leggiTerrenoEScena(page: Page): Promise<{ terreno: Pixel; 
   return { terreno: pixel(letti.terreno), scena: pixel(letti.scena), cima: letti.cima }
 }
 
-const LINEARE = Array.from({ length: 256 }, (_, i) => {
+export const LINEARE = Array.from({ length: 256 }, (_, i) => {
   const c = i / 255
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 })

@@ -4,11 +4,13 @@ import type { Modalita } from '../../src/comune/tipi'
 import { figuraPortiere } from '../../src/rendering/figura-portiere'
 import type { Proiezione } from '../../src/rendering/proiezione'
 import { apriTiro } from './apertura'
+import { riconosciFascia, type FinestraFascia } from './pubblico'
 
 export type Punto = { x: number; y: number }
 /** Ciò che il gioco ha disegnato in un fotogramma. `rete` è vuota se la rete è a riposo: allora si copia da un'immagine pronta. */
 export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number; barriera: Punto[]; contornoBarriera: Punto[]; triangolo: Punto | null }
-export type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number; reteARiposo: string }
+/** `fotogrammi` sono i disegni di tutta la scena, `fasce` gli istanti di quelli della sola fascia del pubblico. */
+export type Finestra = FinestraFascia & { fotogrammi: Fotogramma[]; fasce: number[]; esitoVisto: number; reteARiposo: string }
 
 /** Di quanti px al massimo le parti gialle del portiere registrate distano da quelle attese, vertice per vertice. */
 export function scartoPortiere({ portiere }: Fotogramma, atteso: Portiere, p: Proiezione): number {
@@ -23,18 +25,25 @@ export function scartoPortiere({ portiere }: Fotogramma, atteso: Portiere, p: Pr
 /** Orologio fermo e registrazione dei disegni sul canvas, riconosciuti dal colore. */
 export async function apriRegistrando(page: Page, seed: number, modalita: Modalita = 'rigori') {
   await page.clock.install({ time: 0 })
+  await riconosciFascia(page)
   await page.addInitScript(() => {
     const finestra = window as Finestra
     finestra.fotogrammi = []
+    finestra.fasce = []
     let tracciato: Punto[] = []
     let arco: (Punto & { raggio: number }) | null = null
     const c = CanvasRenderingContext2D.prototype
     const { createLinearGradient, beginPath, moveTo, lineTo, arc, stroke, translate } = c
     const fill = c.fill as (this: CanvasRenderingContext2D) => void
-    const ultimo = () => finestra.fotogrammi.at(-1)!
+    let ultimaFascia: Fotogramma
+    const ultimo = () => (finestra.fascia ? ultimaFascia : finestra.fotogrammi.at(-1)!)
     c.createLinearGradient = function (...a) {
       const esito = document.querySelector<HTMLElement>('#gioco')?.dataset.esito ?? ''
-      finestra.fotogrammi.push({ t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0, barriera: [], contornoBarriera: [], triangolo: null })
+      const nuovo: Fotogramma = { t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0, barriera: [], contornoBarriera: [], triangolo: null }
+      if (finestra.fascia) {
+        ultimaFascia = nuovo
+        finestra.fasce.push(nuovo.t)
+      } else finestra.fotogrammi.push(nuovo)
       return createLinearGradient.apply(this, a)
     }
     c.beginPath = function () {

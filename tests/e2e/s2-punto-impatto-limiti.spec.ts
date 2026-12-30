@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { senzaPubblico } from '../supporto/pubblico'
 
 const FORMATI = [
   { width: 360, height: 640 },
@@ -124,6 +125,7 @@ test('ridimensionando la finestra durante e dopo il tocco il segno resta sul pun
 })
 
 test('D04 al rilascio nella scena non resta nulla, qualunque sia il punto', async ({ page }) => {
+  await senzaPubblico(page)
   await apriTiro(page, { seed: 42 })
   await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(720)
   const inizio = await leggi(page)

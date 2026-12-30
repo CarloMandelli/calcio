@@ -24,7 +24,8 @@ async function leggi(page: Page, verso: 'colonna' | 'riga', posizione: number): 
 
 const vicino = (a: Colore, b: Colore) => a.every((c, i) => Math.abs(c - b[i]!) <= 6)
 const BIANCO: Colore = [255, 255, 255]
-const TRIBUNA: Colore = [34, 56, 77]
+/** Il parapetto ai piedi della tribuna, fermo e liscio fino all'orizzonte. */
+const PARAPETTO: Colore = [34, 56, 77]
 const PALLONE: Colore = [244, 246, 248]
 /** Luce, passaggio e ombra di pali e traversa, dalla parte in luce. */
 const PALO: Colore[] = [BIANCO, [185, 198, 211], [127, 143, 161]]
@@ -70,7 +71,7 @@ async function disegnata(page: Page) {
 /** Posizioni lette dai pixel, senza passare da proiezione.ts. */
 async function misura(page: Page, larghezza: number) {
   const bordo = await leggi(page, 'colonna', 5)
-  const orizzonte = tratti(bordo, TRIBUNA).at(-1)![1]
+  const orizzonte = tratti(bordo, PARAPETTO).at(-1)![1]
 
   // A un quarto dello schermo: dentro la porta, lontano dal portiere.
   const traversa = tratti(await leggi(page, 'colonna', larghezza * 0.27), delPalo)[0]![1]
@@ -119,8 +120,8 @@ for (const { width, height, ...attese } of TABELLA) {
         const letto = cielo.colori[Math.floor(y * cielo.densita)]!
         expect(vicino(letto, atteso), `cielo a ${y}: ${letto} contro ${atteso}`).toBe(true)
       }
-      // Rete #AFC1D4 al 60% sulla tribuna; ombra #0B2A16 al 50% sul dischetto bianco.
-      const rete = tratti(await leggi(page, 'riga', traversa + 5), [119, 138, 158])
+      // Rete #AFC1D4 al 60% sul parapetto; ombra #0B2A16 al 50% sul dischetto bianco.
+      const rete = tratti(await leggi(page, 'riga', orizzonte - 5), [119, 138, 158])
       expect(rete.length).toBeGreaterThan(10)
       const ombra = tratti(await leggi(page, 'colonna', width / 2), [133, 149, 139])
       expect(ombra.some(([a, b]) => a >= suoloPallone - 1 && b <= suoloPallone + 8)).toBe(true)

@@ -9,6 +9,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, istantaneaIniziale, piediBarriera, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { apriRegistrando, type Finestra } from '../supporto/disegni'
+import { senzaPubblico } from '../supporto/pubblico'
 import { calcia, dopoLEsito, finoAllEsito } from '../supporto/serie'
 
 /** Una partenza per zona, con un formato ciascuna; i lati sono vicini al caso peggiore, 25 m e 12 m di lato. */
@@ -34,6 +35,7 @@ for (const { zona, seed, quanti, width, height, scena, u, v, ms } of TIRI) {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
     test(`S6.5 S7.3 S9.4 punizione da ${zona}: avversari visibili e fermi, poi l'esito simulato`, async ({ page }) => {
+      await senzaPubblico(page)
       await page.clock.install({ time: 0 })
       await apriTiro(page, { seed, modalita: 'punizioni' })
       await page.clock.pauseAt(60_000)

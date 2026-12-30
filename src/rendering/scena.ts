@@ -3,21 +3,22 @@ import { sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
 import { figuraBarriera, type ParteGiocatore } from './figura-barriera'
 import { figuraPortiere, type Parte } from './figura-portiere'
-import { DISTANZA_TRIBUNA, siDisegna, visibili, type FineTiro } from './fine-tiro'
+import type { Pubblico } from './figura-pubblico'
+import { siDisegna, visibili, type FineTiro } from './fine-tiro'
 import { lineaFrontale } from './linea-campo'
 import { nastro, type TrattoNastro } from './nastro-scia'
 import { assiPorta, disegnaOmbrePali, disegnaPali, PROFONDITA_RETE, type MisureCampo } from './porta'
 import { disegnaPrato } from './prato'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
+import { tacca, type TempoPubblico } from './pubblico'
 import { creaRete } from './rete'
 import { DURATA_SCIA, type PuntoScia } from './scia'
 import type { Area, Strato } from './strato'
 
-/** Design §4; i colori del prato sono in prato.ts, quelli di pali e traversa in porta.ts. */
+/** Design §4; i colori del prato sono in prato.ts, quelli di pali e traversa in porta.ts, quelli della tribuna in figura-pubblico.ts. */
 export const COLORI = {
   cieloAlto: '#0F2436',
   cieloBasso: '#1D4060',
-  tribuna: '#22384D',
   linee: '#FFFFFF',
   rete: '#AFC1D4',
   maglia: '#FFC53D',
@@ -44,10 +45,11 @@ export type Vista = {
   scia: readonly PuntoScia[]
   /** Movimento del pallone dopo l'esito e secondi passati dalla fine; null fino all'esito. */
   fine: { movimento: FineTiro; tempo: number } | null
+  pubblico: TempoPubblico
 }
 
-/** Le parti ferme della scena, da conservare tra un fotogramma e l'altro. */
-export type Strati = { terreno: Strato; rete: Strato }
+/** Ciò che si conserva tra un fotogramma e l'altro: le parti ferme e la tribuna, che cambia solo ogni tanto. */
+export type Strati = { terreno: Strato; rete: Strato; tribuna: Strato; pubblico: Pubblico }
 
 const DENSITA_MASSIMA = 2
 const BORDO = 1.5
@@ -67,7 +69,6 @@ const LATO_INDICATORE = 16
 const MARGINE_INDICATORE = 8
 
 // Lunghezze in m
-const ALTEZZA_TRIBUNA = 5
 const META_LINEA_PORTA = 200
 const LARGHEZZA_LINEA = 0.12
 /** Spessore minimo sullo schermo della linea di porta e di quelle frontali delle aree, in px. */
@@ -81,8 +82,11 @@ const AREE = [
   { larghezza: 40.32, profondita: 16.5 },
 ]
 
-/** Disegna la scena adattandola alla misura attuale del canvas. */
-export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, strati: Strati): void {
+/**
+ * Disegna la scena adattandola alla misura attuale del canvas. Con `soloPubblico` ridisegna solo la fascia di schermo in
+ * cui il pubblico si muove, con tutto ciò che le sta davanti: vale se il resto è già disegnato e non è cambiato.
+ */
+export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, strati: Strati, soloPubblico = false): void {
   const larghezza = canvas.clientWidth
   const altezza = canvas.clientHeight
   const ctx = canvas.getContext('2d')
@@ -101,10 +105,26 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   const posizione = fine ? fine.movimento.posizione(fine.tempo) : vista.istantanea.pallone.posizione
   const visibile = fine ? visibili(fine.movimento, fine.tempo, p, misure) : { pallone: true, ombra: true }
 
-  disegnaSfondo(ctx, p, larghezza, altezza)
   // Dipende solo da ciò che sta fermo durante un tiro: altro, qui, rifarebbe il prato a ogni fotogramma
   const chiave = [vista.modalita, vista.partenza.x, vista.partenza.z, larghezza, altezza, canvas.width, canvas.height].join()
   const cima = Math.floor((p.yOrizzonte * canvas.height) / altezza)
+  const altoTribuna = Math.max(0, Math.floor((strati.pubblico.cima(p) * canvas.height) / altezza))
+  // Finisce con la riga dell'orizzonte, che il prato copre in parte
+  const tribuna = { x: 0, y: altoTribuna, larghezza: canvas.width, altezza: cima + 1 - altoTribuna }
+
+  ctx.save()
+  if (soloPubblico) {
+    const { a, d } = ctx.getTransform()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.beginPath()
+    ctx.rect(tribuna.x, tribuna.y, tribuna.larghezza, tribuna.altezza)
+    ctx.clip()
+    ctx.setTransform(a, 0, 0, d, 0, 0)
+  }
+  disegnaCielo(ctx, p, larghezza, altezza)
+  strati.tribuna.copia(ctx, tribuna, `${chiave};${tacca(vista.pubblico)}`, (c) =>
+    strati.pubblico.disegna(c, p, vista.modalita, larghezza, vista.pubblico),
+  )
   strati.terreno.copia(ctx, { x: 0, y: cima, larghezza: canvas.width, altezza: canvas.height - cima }, chiave, (c) => {
     disegnaPrato(c, p, vista.partenza, larghezza, altezza)
     disegnaOmbrePali(c, p, misure)
@@ -167,18 +187,15 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   elementi.sort((a, b) => a.posizione.z - b.posizione.z)
   for (const { disegna } of elementi) disegna()
   if (esito === null && contornoPallone) disegnaIndicatore(ctx, contornoPallone, larghezza, altezza)
+  ctx.restore()
 }
 
-function disegnaSfondo(ctx: CanvasRenderingContext2D, p: Proiezione, larghezza: number, altezza: number): void {
+function disegnaCielo(ctx: CanvasRenderingContext2D, p: Proiezione, larghezza: number, altezza: number): void {
   const cielo = ctx.createLinearGradient(0, 0, 0, p.yOrizzonte)
   cielo.addColorStop(0, COLORI.cieloAlto)
   cielo.addColorStop(1, COLORI.cieloBasso)
   ctx.fillStyle = cielo
   ctx.fillRect(0, 0, larghezza, altezza)
-
-  const cima = p.proietta({ x: 0, y: ALTEZZA_TRIBUNA, z: -DISTANZA_TRIBUNA }).y
-  ctx.fillStyle = COLORI.tribuna
-  ctx.fillRect(0, cima, larghezza, p.yOrizzonte - cima)
 }
 
 function disegnaLinee(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo): void {

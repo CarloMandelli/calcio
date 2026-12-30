@@ -11,6 +11,7 @@ import { MISURE } from '../supporto/misure'
 import { ALTEZZA_PORTA, filiDiritti, META_PORTA, misuraOmbre, osservaPali, profiliPali, scostamentoDallaGriglia, sfondoDaLetti } from '../supporto/porta'
 import { leggiTerrenoEScena, osservaTerreno, type Pixel } from '../supporto/prato'
 import { registraProblemi } from '../supporto/problemi'
+import { leggiPubblico, nascondiPubblico, osservaPubblico, senzaPubblico } from '../supporto/pubblico'
 import { calcia, finoAllEsito, fotogrammiRadi } from '../supporto/serie'
 
 const FORMATI = [
@@ -57,15 +58,17 @@ for (const { width, height, scena } of FORMATI) {
         const scenario = creaScenario(modalita, mescola(seed, 0))
         const p = creaProiezione(modalita, scenario.partenza, width, scena)
         await osservaTerreno(page)
+        await osservaPubblico(page)
         const pali = await osservaPali(page, p)
         await apriRegistrando(page, seed, modalita)
         await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(width * 2)
 
         const { terreno, scena: vista, cima } = await leggiTerrenoEScena(page)
-        const sfondo = sfondoDaLetti({ terreno, scena: vista, cima })
         const misure: Record<string, unknown> = {}
         const controllaPali = async (quando: string) => {
-          const profili = profiliPali(await pali.leggi(), p, sfondo)
+          // Il pubblico si muove: si legge quello dietro ai pali osservati
+          const letti = await pali.leggi()
+          const profili = profiliPali(letti, p, sfondoDaLetti({ terreno, cima, ...(await leggiPubblico(page)) }))
           for (const [parte, letti] of Object.entries(profili)) {
             const [quota, bordo, rapporto, spessore] = [
               Math.min(...letti.map((q) => q.quota)),
@@ -136,9 +139,12 @@ for (const { width, height, scena } of FORMATI) {
         expect(misure.fondo, 'i fili si vedono').toBeLessThan(0.9)
 
         // S14.8
+        await nascondiPubblico(page, true)
+        await page.clock.runFor(100)
         const prima = await immagine(page)
         await page.clock.runFor(1000)
         expect((await immagine(page)) === prima, 'ferma dopo 1 s').toBe(true)
+        await nascondiPubblico(page, false)
 
         // S14.4: con "Palo" cambiano le tinte, non le fasce; la rete resta a riposo
         await fotogrammiRadi(page)
@@ -169,6 +175,7 @@ for (const { width, height, scena } of FORMATI) {
 
     for (const { modalita, seed, u, v } of GOL) {
       test(`S14.7 S14.10 S14.12 ${modalita}: sul gol la rete si gonfia di almeno 4 px dove arriva il pallone e torna a riposo`, async ({ page }) => {
+        await senzaPubblico(page)
         await apriRegistrando(page, seed, modalita)
         const scenario = creaScenario(modalita, mescola(seed, 0))
         const p = creaProiezione(modalita, scenario.partenza, width, scena)

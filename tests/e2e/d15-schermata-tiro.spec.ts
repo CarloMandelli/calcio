@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PARTENZA_RIGORE } from '../../src/fisica/costanti'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { apriTiro } from '../supporto/apertura'
+import { senzaPubblico } from '../supporto/pubblico'
 
 const FORMATI = [
   { width: 360, height: 640, scena: 368, pannello: 224 },
@@ -49,6 +50,7 @@ test('D15 la pagina apre un rigore in fase mira, senza scelta', async ({ page })
 })
 
 test('lo stesso seed prepara lo stesso tiro', async ({ page }) => {
+  await senzaPubblico(page)
   const apri = async () => {
     await apriTiro(page, { seed: 42 })
     return { dati: await attributi(page), scena: await page.locator('#scena').screenshot() }
@@ -109,7 +111,7 @@ for (const { width, height, scena, pannello } of FORMATI) {
       const sulPalo = (lato: number) => p.proietta({ x: lato * 3.72, y: 1, z: 0 })
       const punti = {
         cielo: { x: 5, y: 1 },
-        tribuna: { x: 5, y: p.yOrizzonte - 5 },
+        parapetto: { x: 5, y: p.yOrizzonte - 5 },
         paloSinistro: sulPalo(-1),
         paloDestro: sulPalo(1),
         traversa: p.proietta({ x: 1.5, y: 2.5, z: 0 }),
@@ -140,7 +142,7 @@ for (const { width, height, scena, pannello } of FORMATI) {
 
       const attesi: Record<keyof typeof punti | keyof typeof prati, string> = {
         cielo: '#0F2436',
-        tribuna: '#22384D',
+        parapetto: '#22384D',
         pratoChiaro: '#2E7D46',
         pratoScuro: '#2A7341',
         paloSinistro: '#FFFFFF',

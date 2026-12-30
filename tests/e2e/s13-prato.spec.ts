@@ -9,6 +9,7 @@ import { apriTiro } from '../supporto/apertura'
 import { apriRegistrando, type Finestra } from '../supporto/disegni'
 import { contrasto, immagineTerreno, leggiTerrenoEScena, luminanzaDi, misuraPrato, osservaTerreno, type Pixel } from '../supporto/prato'
 import { registraProblemi } from '../supporto/problemi'
+import { senzaPubblico } from '../supporto/pubblico'
 import { calcia, finoAllEsito } from '../supporto/serie'
 
 const FORMATI = [
@@ -101,6 +102,7 @@ for (const { width, height, scena } of FORMATI) {
 for (const { modalita, seed } of [{ modalita: 'rigori', seed: 42 }, { modalita: 'punizioni', seed: 3445 }] as const) {
   test(`S13.4 S13.5 S13.6 ${modalita}: il prato è identico dopo 1 s, dopo la rotazione, in una pagina nuova e con il movimento ridotto`, async ({ page }) => {
     await osservaTerreno(page)
+    await senzaPubblico(page)
     const apri = async () => {
       await apriTiro(page, { seed, modalita })
       await page.clock.pauseAt(60_000)

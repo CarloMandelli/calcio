@@ -8,6 +8,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { senzaPubblico } from '../supporto/pubblico'
 import { dopoLEsito, finoAllEsito } from '../supporto/serie'
 import { MISURE } from '../supporto/misure'
 
@@ -383,6 +384,7 @@ const MAGLIA = [255, 197, 61]
 
 for (const { seed, u, v, ms, atteso, portiere } of TIRI) {
   test(`S7.3 seed ${seed}, punto ${u} ${v}, ${ms} ms: ${atteso}, portiere a ${portiere}, come in simulaTiro`, async ({ page }) => {
+    await senzaPubblico(page)
     await apriFermo(page, seed)
     await scegliPunto(page, u, v)
     await tira(page, ms)

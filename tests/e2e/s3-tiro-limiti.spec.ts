@@ -10,18 +10,20 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { riconosciFascia, type FinestraFascia } from '../supporto/pubblico'
 import { finoAllEsito, prossimoTiro } from '../supporto/serie'
 import { MISURE } from '../supporto/misure'
 
 type Disegno = { t: number; x: number; y: number }
-type Finestra = typeof window & { palloni: Disegno[]; esitoVisto: number }
+type Finestra = FinestraFascia & { palloni: Disegno[]; esitoVisto: number }
 
 /**
  * Orologio fermo e, se indicato, fotogrammi con le durate date, in ms, ripetute in ciclo.
- * Registra dove e quando il gioco disegna il pallone.
+ * Registra dove e quando il gioco disegna il pallone, tranne quando ridisegna solo la fascia del pubblico.
  */
 async function prepara(page: Page, durate?: number[]) {
   await page.clock.install({ time: 0 })
+  await riconosciFascia(page)
   await page.addInitScript((durate) => {
     const palloni: Disegno[] = []
     ;(window as Finestra).palloni = palloni
@@ -34,7 +36,7 @@ async function prepara(page: Page, durate?: number[]) {
       arc.apply(this, a)
     }
     CanvasRenderingContext2D.prototype.fill = function (this: CanvasRenderingContext2D) {
-      if (this.fillStyle === '#f4f6f8') palloni.push({ t: performance.now(), ...ultimo })
+      if (this.fillStyle === '#f4f6f8' && !(window as Finestra).fascia) palloni.push({ t: performance.now(), ...ultimo })
       fill.call(this)
     }
     if (!durate) return
