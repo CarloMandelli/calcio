@@ -1,10 +1,10 @@
 # Stato
-Fase: ultime correzioni (#51) e verifica finale (#17); prova dell'utente sulle punizioni in corso
-Card corrente: #51 (PR #52, in prova dal tester)
+Fase: feedback dell'utente sul portiere, poi verifica finale (#17)
+Card corrente: nessuna. Product-owner al lavoro sui criteri del tuffo a tempo
 Tentativi: 0
 Blocchi: nessuno
-Ordine: #51, card nuova "tuffo a tempo" del portiere (product-owner, architetto, designer, pianificatore), prova dell'utente, #17
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50)
+Ordine: card nuova "tuffo a tempo" del portiere (product-owner, architetto, designer, pianificatore), prova dell'utente, #17
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.
