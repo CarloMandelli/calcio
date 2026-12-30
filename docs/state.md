@@ -29,3 +29,4 @@ Note:
 - Difetti minori: tre si correggono nella #51, gli altri accettati dal designer (design §4, §7, §8).
 - Per la #17: il controllo di errori, 404 e richieste esterne (s10-percorso-completo) va applicato anche alle serie intere delle due modalità.
 - Prova delle punizioni chiesta all'utente il 2026-12-30 (sito online con la #16): in attesa di risposte su difficoltà, tiro infallibile, tiro sopra la barriera, visibilità, salto, versione di iOS, prova su Android.
+- S8.5 misurata dall'architetto: 71,9 / 57,8 / 74,2% (limite 85%). Da sinistra il tiro migliore è quasi al centro del pallone al 43% di potenza: facile da scoprire, da chiedere all'utente e da riportare al product-owner se trova le punizioni facili.

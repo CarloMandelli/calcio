@@ -17,7 +17,7 @@ Sito statico in TypeScript: DOM/CSS per i comandi, Canvas 2D per la scena, nessu
 - `dependencies` resta vuoto. Versioni senza `^` o `~`, `save-exact=true` in `.npmrc`, `package-lock.json` nel repository, `"engines": { "node": ">=24" }`.
 - **[V]** `npm ci`, `tsc`, Vitest e build funzionano con Node 26.15.0. `tsc`, Vitest e build funzionano anche con Node 24.24.0. `npm audit`: 0 vulnerabilità.
 - Scartati: Three.js e Phaser (peso e funzioni superflue per una scena con un pallone e pochi personaggi), motori fisici (servono controllo fine e riproducibilità), framework UI (poche schermate).
-- Obiettivo di peso **[S]**: JavaScript entro 50 kB gzip.
+- Obiettivo di peso: JavaScript entro 50 kB gzip. **[V]** Con la #47 sono 15,6 kB, più 2,7 kB di CSS.
 
 ## 2. Cartelle e moduli
 
@@ -32,16 +32,18 @@ src/
   avversari/                 parametri.ts, portiere.ts, barriera.ts
   simulazione/               scenario.ts, tiro.ts
   gioco/                     stato.ts, potenza.ts
-  input/                     mira.ts, pulsante-tira.ts, rigioca.ts
+  input/                     mira.ts, pulsante-tira.ts, pulsanti.ts
   rendering/                 proiezione.ts, scena.ts, interfaccia.ts, esito.ts, effetto.ts, pallone.ts,
-                             figura-portiere.ts, fine-tiro.ts, onda-rete.ts, scia.ts
+                             figura-portiere.ts, figura-barriera.ts, linea-campo.ts, fine-tiro.ts, onda-rete.ts,
+                             scia.ts, nastro-scia.ts (dalla card di rifinitura prima della #17)
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
-  unit/difficolta/           rigori, rigori-fuori-griglia, punizioni-sinistra, punizioni-centro, punizioni-destra
+  unit/difficolta/           rigori, rigori-fuori-griglia, punizioni-sinistra, punizioni-centro, punizioni-destra;
+                             prove del metodo e dei limiti sui contatti
   e2e/                       *.spec.ts
   a-richiesta/               punizioni-fuori-griglia.test.ts: S8.5, fuori da npm test (dalla #17, §8)
-  supporto/                  griglia, misura della difficoltà, gesti e serie Playwright
+  supporto/                  griglia, misura della difficoltà, stato pronto, canvas finto, gesti e serie Playwright
 ```
 
 | Modulo | Responsabilità | Può importare |
@@ -75,7 +77,7 @@ avanza(p: Pallone, dt: number, opzioni?: { aria: boolean }): void
 // simulazione
 creaScenario(modalita: 'rigori', seed: number, partenza?: Vec3): ScenarioRigore       // partenza fissa per S8.2
 creaScenario(modalita: 'punizioni', seed: number, partenza?: Vec3): ScenarioPunizione
-creaScenario(modalita: Modalita, seed: number, partenza?: Vec3): Scenario             // dalla #16
+creaScenario(modalita: Modalita, seed: number, partenza?: Vec3): Scenario
 type OpzioniTiro = {
   portiere?: boolean               // predefinito true
   barriera?: boolean               // predefinito true; nei rigori non ha effetto
@@ -108,15 +110,17 @@ Dalla #13 `{ portiere: false }` da solo lascia quindi la barriera: i test delle 
 
 ### Flusso
 
-Fasi: `mira` → `carica` → `volo` → `esito` → `mira` (tiro successivo) oppure `fine`. La #16 aggiunge `scelta`, prima di `mira`.
+Fasi: `mira` → `carica` → `volo` → `esito` → `mira` (tiro successivo) oppure `fine`. All'apertura e dopo "Cambia modalità" la fase è `scelta`.
 
 | Evento | Vale in | Effetto |
 |---|---|---|
+| `scegli` | `scelta` | tiro 1 della modalità, con lo stesso `indice` |
 | `punto`, `premi` | `mira` | sposta il punto; passa a `carica` |
 | `potenza`, `rilascia`, `interrompi` | `carica` | aggiorna la potenza; passa a `volo` o torna a `mira` |
 | `concludi` | `volo` | passa a `esito`; solo qui si conta il gol |
 | `prosegui` | `esito` | tiri 1-4: prepara il successivo; tiro 5: passa a `fine` |
 | `rigioca` | `fine` | tiro 1 della stessa modalità, gol a zero |
+| `cambia-modalita` | `fine` | `scelta`, con `indice + 1` |
 
 In ogni altra fase l'evento non cambia lo stato.
 
@@ -124,8 +128,7 @@ In ogni altra fase l'evento non cambia lo stato.
 - "Ruota il telefono" è un velo sopra la fase corrente, non una fase: lo stato non cambia. Un tiro già in volo prosegue.
 - "Apri dal telefono" si decide all'avvio, quando il gioco non viene creato.
 - **Attesa dopo l'esito (S7.6, D25).** I 2 s si contano sommando i fotogrammi in cui l'esito è visibile, non con un timer: si fermano da soli con la pagina nascosta e, per scelta, sotto "Ruota il telefono". `main.ts` tiene il conto e invia `prosegui`. A fine serie non resta nulla di acceso.
-- **Scambio di schermata.** Comandi di schermate diverse occupano gli stessi punti. `osservaScambio` (`input/rigioca.ts`) registra in quale schermata comincia ogni gesto e fa ignorare quelli iniziati altrove e il secondo tocco entro 300 ms. Un tocco isolato vale subito; tastiera e tecnologie assistive non passano da qui.
-- Fino alla #16 si parte da `mira` in `rigori`.
+- **Scambio di schermata.** Comandi di schermate diverse occupano gli stessi punti. `osservaScambio` (`input/pulsanti.ts`) registra in quale schermata comincia ogni gesto e fa ignorare quelli iniziati altrove e il secondo tocco entro 300 ms. I tocchi a raffica sono in "Rifiniture prima della #17". Un tocco isolato vale subito; tastiera e tecnologie assistive non passano da qui.
 
 ### Focus e "Tira" (#37)
 - Il focus si sposta solo al cambio di schermata, verso il titolo (design §9). `main.ts` chiama `portaFocusAlTitolo` quando cambia la schermata visibile, non a ogni tiro.
@@ -134,69 +137,78 @@ In ogni altra fase l'evento non cambia lo stato.
   - "Tira" disattivato riceve i tocchi: non ha `pointer-events: none`. Con quella regola, in Chromium il tocco finiva sull'elemento sotto, che non può avere il focus, e "Tira" lo perdeva. In `stile.css` resta un solo selettore per l'aspetto, `#tira[aria-disabled='true'] .faccia`. I doppi tocchi si riconoscono comunque, perché `osservaScambio` ascolta su `#gioco` in cattura.
   - Se `ignora()` è vero, `collegaTira` annulla anche `mousedown`: WebKit altrimenti toglierebbe il focus al pulsante toccato.
 
-### Modalità e punizioni a schermo (#16)
+### Modalità e punizioni a schermo (#16, #47)
 
-**Stato.** In `scelta` non esistono tiro né scenario, quindi lo stato diventa un'unione e il compilatore indica chi li usa senza controllare:
+**Stato.** In `scelta` non esistono tiro né scenario: `StatoGioco` è l'unione `StatoScelta | StatoPartita` e il compilatore indica chi usa lo scenario senza controllare. `statoIniziale(seed)` dà `scelta` con indice 0, quindi il primo tiro usa `mescola(seed, 0)`. Gli unit test che partono da un tiro pronto usano `primoTiro` di `tests/supporto/stato.ts`. In `scelta` gli attributi `data-*` del §7 sono vuoti tranne `data-fase` e `data-seed`.
+
+**Schermate.** `#scelta` e `#fine` sono sezioni dentro `#gioco`: velo, `inert` e `osservaScambio` le coprono senza altro codice. La schermata di tiro si crea una volta sola e fuori dal tiro è nascosta con `visibility: hidden`, non con `display: none`: conserva le misure e il primo disegno trova il canvas già largo. Ogni schermata ha il proprio `h1`; `#gioco > h1` è quello nascosto del tiro.
+
+**Focus.** `schermataAperta()` in `main.ts` è l'unico punto che ricava la `Schermata` dalla fase; `portaFocusAlTitolo(schermata, aperta)` la riceve e usa `titoli: Record<Schermata, HTMLElement>`. Con il velo aperto vince il titolo del velo. `prosegui` sposta il focus dopo `aggiorna()`, perché un titolo ancora nascosto non può riceverlo. All'avvio non si sposta.
+
+**Pulsanti.** "Punizioni", "Rigori", "Rigioca" e "Cambia modalità" passano da `collegaPulsante` (`input/pulsanti.ts`), con `!inVerticale() || ignora(<propria schermata>)`. Se il tocco è ignorato si annulla anche `mousedown`, come per "Tira".
+
+**Barriera.** `rendering/figura-barriera.ts` è una funzione pura: dai piedi in `Istantanea.barriera` dà le parti di ogni giocatore, in metri. La direzione di lato va dal primo all'ultimo giocatore, quindi non servono zona, palo o normale. Con esito "Barriera" il contorno `#FFC53D` nasce dalle stesse parti ed è un elemento solo, alla `z` del giocatore più lontano e inserito prima dei giocatori: resta dietro a tutti.
+
+**Salto dopo l'esito.** `piediBarriera(scenario, tempo)` di `simulazione/tiro.ts` vale anche oltre la fine del tiro: `main.ts` passa alla scena l'istantanea finale con la sola barriera aggiornata. È la stessa legge con lo stesso tempo, quindi non c'è scatto. `scenaFerma` aspetta anche `fineSalto`, al massimo 0,94 s dalla partenza.
+
+**Linee.** `rendering/linea-campo.ts` dà i contorni, in px, delle linee parallele alla porta con lo spessore minimo del design §4. Lo spessore si misura di traverso alla linea sullo schermo e ciò che manca va verso chi calcia. Dà di solito un contorno solo; due, riempiti insieme, se il minimo serve solo da una parte.
+
+**Fine del tiro**, in `fine-tiro.ts`:
+- Situazione D con `y > 0,11` e `z > 2`: il pallone cade in verticale e `durata` è il tempo per arrivare a terra. Negli altri casi D resta 0.
+- Situazione B, rete esterna: un pallone uscito di lato che torna verso la porta si ferma a `|x| = 3,83`. Vale anche per chi supera il fianco poco più in alto della rete e le ricadrebbe dentro. La rete non ondeggia.
+
+**Ordine di disegno: per `z`, non per profondità lungo l'asse della visuale.** Scelta confermata.
+- Un elemento ne copre un altro solo lungo lo stesso raggio della visuale. Su ogni raggio che va verso la porta `z` cala mentre la profondità cresce: per due punti i due ordini coincidono dove conta.
+- Con la profondità, da una partenza di lato la porta non avrebbe un valore solo: pali e portiere stanno a `z = 0`, ma il portiere spostato dal lato lontano finirebbe dietro la traversa. Con `z` resta davanti, perché l'ordinamento è stabile.
+- Limite accettato: un elemento largo ordinato con un punto solo può sbagliare di poco. Il tester ha trovato 51 tiri su 12.000 con pallone e giocatore invertiti, per 21 ms al massimo, uno o due fotogrammi. Correggerlo richiederebbe di confrontare il pallone con il piano della barriera: non vale il codice in più. Si riapre solo se il difetto si nota a occhio.
+
+**`miterLimit = 2` sulla rete.** Scelta confermata. Vista di lato la rete piega ad angolo acuto e con il valore normale, 10, gli spigoli diventano punte lunghe fino a 10 volte la linea. Con 2 si smussano gli angoli sotto i 60°, gli altri restano uguali. Sta tra `save` e `restore`, quindi non tocca gli altri tratti. `lineJoin = 'round'` darebbe un risultato simile arrotondando tutti gli angoli, anche nei rigori, che devono restare identici.
+
+### Rifiniture prima della #17
+Tre correzioni decise in design §2, §4 e §9, in una card a parte. Fisica, simulazione e `gioco` non cambiano.
+
+**Tocchi a raffica.** In `osservaScambio` cambia solo la condizione al `pointerdown`:
 ```ts
-type StatoScelta = { fase: 'scelta'; seedSerie: number; indice: number }  // indice del prossimo tiro
-type StatoPartita = { fase: 'mira' | 'carica' | 'volo' | 'esito' | 'fine'; modalita: Modalita; scenario: Scenario /* e gli altri campi di oggi */ }
-type StatoGioco = StatoScelta | StatoPartita
+const valido = gesto === null || !appenaFinito() || (gesto.valido && gesto.schermata === schermata)
 ```
-| Evento nuovo | Vale in | Effetto |
-|---|---|---|
-| `{ tipo: 'scegli', modalita }` | `scelta` | tiro 1 della modalità, con lo stesso `indice` |
-| `{ tipo: 'cambia-modalita' }` | `fine` | `scelta`, con `indice + 1` |
+- Oggi manca `gesto.valido`: il secondo tocco è ignorato, ma il terzo trova come precedente un gesto nella stessa schermata e vale. Così invece l'esclusione passa da un tocco al successivo finché non c'è una pausa di 300 ms, dalla fine di un tocco all'inizio del seguente.
+- Riguarda solo i tocchi ignorati per un cambio di schermata. Quelli su "Tira" o sul pallone in `volo` ed `esito` li ferma la fase, non questa funzione: non devono bloccare il primo tocco del tiro successivo.
+- Test: in `s1-scelta`, il test di "Cambia modalità" gioca già una serie e fa il secondo tocco. Si prosegue la stessa raffica fino al quinto, a 120 ms, controllando la scelta e il focus dopo ognuno: il caso da tre è compreso e non serve un'altra serie.
 
-- `statoIniziale(seed)` dà `scelta` con indice 0: il primo rigore resta `mescola(seed, 0)` e i seed dei test non cambiano. Quattro file di unit test lo usano come tiro pronto (`s2-scelta-punto`, `s3-fasi`, `s7-serie`, `stato-iniziale`): passano da una funzione comune in `tests/supporto/stato.ts`, che applica anche `scegli`.
-- `rigorePronto` diventa `tiroPronto(modalita, …)`. `ModalitaGiocabile` sparisce. La terza firma di `creaScenario` accetta un valore `Modalita` generico; le prime due restano, perché i test usano i tipi precisi.
-- In `scelta` gli attributi `data-*` del §7 restano presenti, vuoti tranne `data-fase` e `data-seed`.
-
-**Schermate.** `#scelta` è una sezione dentro `#gioco`, come `#fine`: velo, `inert` e `osservaScambio` la coprono senza altro codice. La schermata di tiro si crea una volta sola; titolo nascosto, nome del canvas e modalità nella fine serie si aggiornano dallo stato. In `scelta` `disegna()` non fa nulla e `aggiornaSchermataGioco` aggiorna solo gli attributi `data-*`.
-- `#scelta` precede `#fine` nel DOM e contiene il proprio `h1`: `#gioco > h1` resta il titolo nascosto del tiro.
-- In `scelta` la schermata di tiro è nascosta con `visibility: hidden`, come in `fine`, non con `display: none`: conserva le misure e il primo disegno, che avviene prima di `aggiorna()`, trova il canvas già largo.
-
-**Focus.** Oggi `schermataAperta` (`main.ts`) e `portaFocusAlTitolo` (`interfaccia.ts`) distinguono solo tiro e fine, ciascuna per conto proprio: con una terza fase manderebbero il focus al titolo del tiro, invisibile.
-- `Schermata` passa in `comune/tipi.ts`. `SchermataGioco` contiene `titoli: Record<Schermata, HTMLElement>` e `portaFocusAlTitolo(schermata, aperta)` riceve il valore di `schermataAperta()`: la distinzione sta in un punto solo e il compilatore segnala un titolo mancante. Con il velo aperto vince sempre il titolo del velo.
-- `scegli` e `cambia-modalita` passano da `prosegui`, come `rigioca`: il confronto tra schermata prima e dopo sposta già il focus, dopo `aggiorna()`, perché un titolo ancora nascosto non può riceverlo. Verso `scelta`, `prosegui` non prepara l'istantanea, perché non c'è scenario.
-- All'avvio `portaFocusAlTitolo` non si chiama. Se il telefono ruota durante la scelta, al ritorno il focus va al titolo della scelta.
-
-**Doppi tocchi.** `Schermata` diventa `'scelta' | 'tiro' | 'fine'`; la regola di `osservaScambio` non cambia. `input/rigioca.ts` diventa `input/pulsanti.ts` e `collegaRigioca` diventa `collegaPulsante`, usato da "Punizioni", "Rigori", "Rigioca" e "Cambia modalità", ciascuno con `!inVerticale() || ignora(<propria schermata>)`, come "Rigioca" oggi. Se il tocco è ignorato, `collegaPulsante` annulla anche `mousedown`, come "Tira": altrimenti il secondo tocco su "Cambia modalità" sposterebbe il focus dal titolo a "Rigori". Casi da provare: "Cambia modalità" sopra "Rigori", scelta sopra pallone e "Tira".
-
-**Test E2E da adattare.** `apriTiro` non basta per tutti:
-
-| File | Cosa cambia |
-|---|---|
-| `tests/supporto/apertura.ts` | Tra `goto` e il controllo di `mira`: attende `data-fase="scelta"`, poi `dispatchEvent('click')` su `#rigori` o `#punizioni`. `modalita` diventa `Modalita` |
-| `s9-dispositivo` | Usa `goto`, quindi resta sulla scelta: il titolo atteso è "Punizioni e rigori" e, a 844 × 390, la fase è `scelta` |
-| `s9-dispositivo-limiti` | Nessuna modifica: controlla solo `#gioco` e lo scorrimento, che ora riguardano la scelta |
-| `s9-ruota-telefono`, "aperto in orizzontale" | Non può usare `apriTiro`: in orizzontale la scelta è ignorata. Apre con `goto`; dopo la rotazione attende `scelta`, i due pulsanti visibili e il focus sul titolo. Gli altri test del file si aprono in verticale e non cambiano |
-| `s7-serie`, serie intera | Cerca un solo pulsante, "Rigioca", in basso: ora sono due e "Rigioca" sta 68 px più in alto |
-| `s7-serie`, doppio tocco sopra il pallone | Il punto comune tra "Rigioca" e pallone passa dalla metà bassa a quella alta: il controllo finale su `v` cambia segno |
-| `s7-esito-limiti`, "il dito già appoggiato quando finisce la serie" | A 30 px dal fondo di "Tira" ora c'è "Cambia modalità": il punto diventa a 30 px dal bordo alto. `traRigiocaE` qui non serve, perché "Rigioca" non è ancora comparso |
-
-**Inquadratura.** Una voce `punizioni` in `INQUADRATURE`, con i valori di design §4. La formula è già generale per partenze di lato. Non si aggiunge altro a `proiezione.ts`.
-
-**Barriera.** `rendering/figura-barriera.ts` è una funzione pura, come quella del portiere: dai piedi in `Istantanea.barriera` dà i contorni in metri. La direzione di lato va dal primo all'ultimo giocatore, quindi non servono zona, palo o normale. `scena.ts` aggiunge un elemento per giocatore all'ordinamento per profondità. Il test confronta i contorni con `capsuleAl`.
-
-**Salto dopo l'esito.** La simulazione è finita e `Istantanea` non cambia. `simulazione/tiro.ts` esporta `piediBarriera(s: Scenario, tempo: number): Vec3[] | null`, che chiama `piediAl` e serve anche a `istantaneaIniziale`. Dopo l'esito `main.ts` passa alla scena l'istantanea finale con la sola barriera aggiornata:
+**Focus.** Una funzione in `input/pulsanti.ts`, chiamata una volta da `avviaGioco` su `radice`, che contiene `#gioco` e il velo:
 ```ts
-{ ...istantanea, barriera: piediBarriera(stato.scenario, istantanea.tempo + secondiDallaFine()) }
+/** Un tocco fuori dai pulsanti non toglie il focus (design §9). */
+export function conservaFocus(contenitore: HTMLElement): void {
+  contenitore.addEventListener('mousedown', (e) => {
+    if (!(e.target as Element).closest('button')) e.preventDefault()
+  })
+}
 ```
-- È la stessa legge con lo stesso tempo, quindi al passaggio non c'è scatto e `rendering` continua a leggere solo `Istantanea.barriera`.
-- `avversari/barriera.ts` esporta `fineSalto(b) = ritardo + 2 · √(2h / g)`, al massimo 0,94 s. `scenaFerma` diventa vera solo se è passato anche questo tempo: oggi guarda soltanto `movimento.durata`, che può essere 0, e fermerebbe i giocatori in aria.
+- `closest`, perché il bersaglio può essere uno `span` dentro il pulsante. I pulsanti che ignorano il tocco si occupano già da soli di `mousedown`.
+- Non va in `mostraInvitoTelefono`: lì l'indirizzo deve restare selezionabile. Pointer Events e `click` non cambiano.
+- **[V]** 2026-12-30, provato sul sito pubblicato aggiungendo l'ascoltatore a mano. In Chromium oggi un tocco su sfondo, pallone, scena, barra o velo toglie il focus; con la correzione resta, e il pallone risponde. Il WebKit di Playwright non perde il focus nemmeno oggi: il test che dimostra la correzione è quello in Chromium.
+- I test usano `page.touchscreen.tap`: `dispatchEvent` non genera `mousedown`.
 
-**Pallone fermo in aria.** In `fine-tiro.ts` la situazione D con `y > 0,11` e `z > 2` cade in verticale secondo design §4: `durata` è il tempo per arrivare a terra. Negli altri casi D resta 0. Il limite 2 è `distanzaRitorno`, già in `MisureCampo`.
+**Geometria della scia.** Funzione pura in `rendering/nastro-scia.ts`, in pixel, senza canvas, tempo o metri:
+```ts
+type PuntoNastro = Punto & { meta: number }     // mezza larghezza in quel punto
+type TrattoNastro = { da: number; a: number; contorni: Punto[][] }  // indici dei punti usati
+nastro(punti: readonly PuntoNastro[]): TrattoNastro[]               // dal più vecchio al più recente
+```
+1. Si tiene il primo punto, poi ogni punto ad almeno 1 px dall'ultimo tenuto. Con meno di due punti tenuti il risultato è vuoto.
+2. `d` è la direzione unitaria di ogni tratto. Ai due capi del nastro i vertici sono `P ± meta · n(d)`, con `n(d) = (−d.y; d.x)`.
+3. In un punto interno, con `d1` e `d2` prima e dopo: se `d1 · d2 ≥ 0,5` (60°) i due tratti usano gli stessi vertici, `P ± meta · n(d)` con `d` = `d1 + d2` resa unitaria. La divisione è sicura, perché la somma è lunga almeno 1,73.
+4. Altrimenti ogni tratto usa la propria `n` e il più recente ha un secondo contorno, il cuneo: `P`, `P + e · meta · n(d1)`, `P + e · meta · n(d2)`. Il lato esterno è `e = −1` se `d1.x · d2.y − d1.y · d2.x > 0`, altrimenti `e = 1`. Se il pallone torna esattamente indietro il cuneo ha area nulla: va bene.
 
-**Rete esterna.** Riguarda solo la situazione B di `fine-tiro.ts` e si prova con unit test.
+In `scena.ts`:
+- I punti si dividono in gruppi a ogni punto in cui il pallone non era disegnato (`siVede`) e `nastro` si chiama una volta per gruppo. Così i tratti ai lati dell'interruzione non si uniscono.
+- `meta` è quella di oggi, `(1 − eta / DURATA_SCIA) · raggio · scala`. Opacità e `z` si leggono dai punti `da` e `a`, come ora.
+- I contorni di un tratto stanno in **un solo tracciato con un solo `fill`**: niente fessura tra cuneo e tratto, e `apriRegistrando` conta ancora un riempimento per tratto. Ritaglio attorno al pallone invariato.
+- `scia.ts` non cambia: conserva i punti in metri, tutti.
 
-**Divisione in due card.** Da sola la #16 cambia stato, tutte le schermate, la scena e l'avvio di tutti i test E2E: troppo per un passaggio. Le punizioni diventano giocabili con la prima.
+**[V]** Provato su una copia, 400 tiri per modalità a 60 fotogrammi al secondo, 132.000 fotogrammi e 1,6 milioni di tratti: nessun tratto sotto 1 px, vertici sempre condivisi fino a 60°. In curve più strette della mezza larghezza un lato del tratto può invertirsi, fuori dal pallone nell'1,6% dei fotogrammi dei rigori e nello 0,7% delle punizioni, per 3,3 px al massimo: si accetta.
 
-| Card | Contenuto |
-|---|---|
-| #16, punizioni giocabili | Stato, scelta, "Cambia modalità", focus sulle due schermate nuove, inquadratura, figura e ombre della barriera, salto e pallone che finiscono a terra dopo l'esito, fondo dell'icona "Barriera" |
-| #47, rifinitura | Rete esterna, bordo `#FFC53D` sulla barriera, spessore minimo delle linee, triangolo e frasi di lato nelle punizioni, serie intera di punizioni negli E2E, divisione di "sei tiri di seguito" e nuovi pesi della CI (§9) |
-
-Tra le due card un tiro uscito di lato può attraversare a schermo il fianco della rete: l'esito è comunque giusto. L'utente può provare le punizioni dopo la prima; la #17 aspetta entrambe.
+Test: unit su `nastro` con punti scelti a mano (dritto, 60° da entrambe le parti, oltre 60° da entrambe le parti, inversione, punti vicini) e con i punti di tre tiri veri, uno per rimbalzo a terra, sul palo e sulla barriera. "Almeno 1 px" si misura tra i punti centrali dei capi, non sui lati, che all'interno di una curva possono essere più corti. `disegnaPerFinta` riceve la scia come parametro, oggi è vuota, per provare interruzioni e collegamento. `s7-fine-tiro` conta i tratti alla fine del movimento: va rilanciato, perché ora sono meno.
 
 ## 3. Coordinate e unità
 
@@ -297,7 +309,7 @@ Zona con probabilità 1/3 ciascuna; distanza uniforme 18-25 m; `x` uniforme in �
 
 - Generatore `mulberry32` in `comune/casuale.ts`, con rimescolamento del seed, perché i test usano seed consecutivi.
 - `?seed=<intero 0-4294967295>` fissa il seed della serie. Se manca o non è valido si usa `crypto.getRandomValues`.
-- Seed di ogni tiro = `mescola(seedSerie, indice)`, dove `indice` conta i tiri preparati da quando si è aperta la pagina, serie precedenti comprese: cresce a ogni nuovo tiro, con "Rigioca" e, dalla #16, con "Cambia modalità". Così una serie nuova non ripete la precedente. Un tiro annullato non lo fa crescere.
+- Seed di ogni tiro = `mescola(seedSerie, indice)`, dove `indice` conta i tiri preparati da quando si è aperta la pagina, serie precedenti comprese: cresce a ogni nuovo tiro, con "Rigioca" e con "Cambia modalità". Così una serie nuova non ripete la precedente. Un tiro annullato non lo fa crescere.
 - `creaScenario` estrae **subito** tutti i valori casuali, comprese le scelte del portiere, in ordine fisso e in numero costante. La potenza e il punto non cambiano quindi le estrazioni. Il portiere ne usa cinque: lettura, zona casuale, due per l'errore di mira, ritardo.
 - Ordine delle estrazioni. Rigori: le cinque del portiere. Punizioni, sempre 12:
 
@@ -322,7 +334,7 @@ Zona con probabilità 1/3 ciascuna; distanza uniforme 18-25 m; `x` uniforme in �
 - Solo caratteri di sistema e risorse locali (D14).
 
 ### Stato leggibile dai test
-`<main id="gioco">` espone attributi di sola lettura, sempre presenti anche in produzione: `data-fase`, `data-modalita`, `data-seed`, `data-tiro`, `data-gol`, `data-esito`, `data-uscita` (vuoto se non è `Fuori`), `data-potenza` (0-100), `data-u`, `data-v`. Non esistono comandi nascosti per i test.
+`<main id="gioco">` espone attributi di sola lettura, sempre presenti anche in produzione, anche se nella scelta quasi tutti vuoti (§2): `data-fase`, `data-modalita`, `data-seed`, `data-tiro`, `data-gol`, `data-esito`, `data-uscita` (vuoto se non è `Fuori`), `data-potenza` (0-100), `data-u`, `data-v`. Non esistono comandi nascosti per i test.
 
 ## 8. Test
 
@@ -344,8 +356,17 @@ Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per 
 **S8.4** usa lo stesso metodo su 1000 combinazioni estratte con seed 99: punto uniforme nel cerchio valido (`0,8 · √r` e angolo casuale), potenza uniforme 10-100%. Sta in `npm test`, nel file `unit/difficolta/rigori-fuori-griglia.test.ts`, separato da S8.1 per girare in parallelo. Non va spostato in un comando a parte: ogni ritocco al tiro o al portiere deve farlo scattare.
 
 **S8.5** è la stessa misura per le punizioni, dalle tre posizioni di S8.2 e con le stesse 1000 combinazioni (seed 99), ma **a richiesta**, fuori da `npm test` (D24).
-- File: `tests/a-richiesta/punizioni-fuori-griglia.test.ts`, un test per posizione, limite 120 s, con `miglioreConAbbandono`, `percentualeGol` e `comandiFuoriGriglia`. Soglia: al massimo 85%. Ogni test scrive con `console.log` combinazione e percentuale, da riportare nella card.
-- Comando: `npm run test:difficolta`, cioè `vitest run --mode difficolta --reporter=verbose`. In `vite.config.ts` la configurazione diventa una funzione di `mode`: con `difficolta` include solo `tests/a-richiesta/**/*.test.ts`, altrimenti solo `tests/unit/**/*.test.ts`. **[V]** La scelta per `mode` funziona con Vitest 5.1.2, e `verbose` mostra il testo scritto. `tsc` controlla già tutta la cartella `tests`.
+- File: `tests/a-richiesta/punizioni-fuori-griglia.test.ts`, `it.each(PARTENZE)` (`tests/supporto/punizioni.ts`), limite 120 s per posizione, con `tiriIn`, `miglioreConAbbandono`, `percentualeGol` e `comandiFuoriGriglia(1000, 99)`: come `rigori-fuori-griglia.test.ts`, con `creaScenario('punizioni', seed, partenza)`. Soglia: al massimo 85%. Ogni test scrive con `console.log` combinazione e percentuale, da riportare nella card.
+- Comando: `npm run test:difficolta`, cioè `vitest run --mode difficolta --reporter=verbose`. In `vite.config.ts` la configurazione diventa una funzione, `defineConfig(({ mode }) => ({ … }))`: con `difficolta` include solo `tests/a-richiesta/**/*.test.ts`, altrimenti solo `tests/unit/**/*.test.ts`; il resto non cambia. **[V]** La scelta per `mode` funziona con Vitest 5.1.2, e `verbose` mostra il testo scritto. `tsc` controlla già tutta la cartella `tests`.
+- **[V]** Provato il 2026-12-30 su una copia del ramo `card/47` seguendo queste istruzioni: 53 s in tutto in locale, 13, 22 e 18 s per posizione, una dopo l'altra. Non serve dividerlo in tre file.
+
+  | Posizione | Migliore `(u; v; potenza)` | Gol |
+  |---|---|---|
+  | sinistra | (−0,095; −0,134; 43%) | 71,9% |
+  | centro | (−0,133; 0,102; 81%) | 57,8% |
+  | destra | (0,122; 0,630; 72%) | 74,2% |
+
+  La #17 deve ottenere gli stessi numeri, se nel frattempo la simulazione non cambia.
 - Quando: se cambiano lancio, contatti, barriera o portiere delle punizioni. La CI non lo esegue.
 - Lo realizza la **#17**. Se prima una card cambia la difficoltà delle punizioni, lo realizza quella.
 
@@ -359,11 +380,12 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 | Con barriera, portiere e S8.2 per tre zone **[P29]** | 23,4 s | 47,8 s | - |
 | Codice della #14 (PR #45) | 24,9-29,0 s | - | 84-107 s |
 | Con la serie, 571 test (PR #46) **[CI29]** | - | - | 83-159 s |
+| Con la #47, 627 test (PR #50) | - | - | job `unit` intero 162-175 s |
 
 - In CI conta soprattutto la macchina assegnata: gli stessi 447 test sono durati da 39 a 67 s. I 47 test di `s6-punizioni` pesano 1,6 s: i 68,5 s non sono un peggioramento dovuto alla card.
 - **[CI29]** In CI S8.1 dura 11-27 s, S8.4 13-32 s, S8.2 16-44 s per zona: la più lenta è la sinistra.
 - **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto.
-- **`npm test` non va diviso in più job.** Nelle tre corse della #37 il job `unit` è durato 105-168 s, il job WebKit più lento 191-236 s: è ancora WebKit a decidere l'attesa. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
+- **`npm test` non va diviso in più job.** Nelle tre corse della #47 il job `unit` è durato 162-175 s, il job WebKit più lento 211-223 s: è ancora WebKit a decidere l'attesa. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
 
 ### E2E (Playwright)
 - Progetti: `chromium` (da `Pixel 7`) e `webkit` (da `iPhone 13`), entrambi a 360 × 640. S9.4 si ripete a 390 × 844.
@@ -372,10 +394,15 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 - `fullyParallel: true`: **[P27]** i test sono indipendenti e la suite Chromium passa divisa in due parti.
 - Tempo: `page.clock.install()` prima di `goto`, poi `pauseAt` e `runFor`. **[V]** In entrambi i motori controlla `performance.now()` e `requestAnimationFrame`: 600 ms simulati danno esattamente 600 ms.
 - Pressione prolungata: `dispatchEvent` con `pointerdown` e `pointerup`, `pointerType: 'touch'`, `isPrimary: true` e coordinate `clientX`/`clientY`. Per i tocchi brevi, `tap()`.
-- Apertura: dalla #37 ogni test del gioco arriva al primo tiro con una sola funzione, `apriTiro(page, { seed, modalita })` in `tests/supporto/apertura.ts`. Oggi apre la pagina e controlla `mira`; con la #16 in mezzo attiva la scelta, con un `click` senza puntatore, che non attiva la protezione dai doppi tocchi. Richiede il telefono in verticale. Usano `goto` solo i test sull'apertura della pagina: `s9-dispositivo*` e, dalla #16, quelli di S1, con tocchi veri, e l'apertura in orizzontale di `s9-ruota-telefono` (§2).
+- Apertura: ogni test del gioco arriva al primo tiro con `apriTiro(page, { seed, modalita })` di `tests/supporto/apertura.ts`. Attiva la scelta con un `click` senza puntatore, che non fa scattare la protezione dai doppi tocchi. Richiede il telefono in verticale. Usano `goto` solo i test sull'apertura della pagina: `s9-dispositivo*`, `s1-scelta` e l'apertura in orizzontale di `s9-ruota-telefono`.
 - Esito atteso: il test importa `simulaTiro`, lo calcola con lo stesso seed e comando e lo confronta con `data-esito`.
 - S10.3: ogni richiesta registrata deve avere lo stesso host della pagina.
-- Sito pubblicato (S10.1, S10.2): `E2E_BASE_URL=https://carlomandelli.github.io/calcio/ npm run test:e2e`. Con questa variabile `webServer` non parte. Si esegue a mano dopo il deploy.
+- Sito pubblicato (S10): `E2E_BASE_URL=https://carlomandelli.github.io/calcio/ npm run test:e2e`, a mano dopo il deploy. Con questa variabile `webServer` non parte.
+  - La barra finale è obbligatoria: senza, `./` porta fuori da `/calcio/`.
+  - Il codice locale deve essere lo stesso commit pubblicato, cioè `main` aggiornato dopo il job `deploy`: i test calcolano l'esito atteso da `src/`, e con un altro commit fallirebbero o proverebbero il gioco sbagliato.
+  - **[V]** 2026-12-30: `s10-percorso-completo` e `s9-dispositivo` passano in Chromium sul sito con la #16. La suite intera sul sito non è ancora stata eseguita.
+- Serie intere senza errori (#17): oggi `s10-percorso-completo` controlla errori, 404 e altri host solo su un rigore. `registraProblemi` passa in `tests/supporto/problemi.ts` e lo usano anche i due test di serie intera di `s7-serie`, rigori e punizioni: S10.1-S10.3 sono coperti senza giocare altre serie.
+- Indirizzo nell'invito (S9.2, #17): si apre la pagina con `?seed=1` e il testo atteso è `baseURL` senza parametri, così lo stesso test vale in locale e sul sito.
 
 Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwright non è Safari per iOS.
 
@@ -393,44 +420,35 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 - Con `npm test` Vitest include solo `tests/unit/**/*.test.ts`, Playwright solo `tests/e2e`.
 
 ### CI
-Il workflow è `.github/workflows/deploy.yml`: job in parallelo dalla #33, sette job E2E dalla #37. Prima della #33 un job unico durava circa 13 minuti.
+Il workflow è `.github/workflows/deploy.yml`: otto job di prova in parallelo, `unit` e sette E2E, poi `deploy`. Prima della #33 un job unico durava circa 13 minuti.
 
 1. Job `unit`: `npm ci`, `npm test`, `npm run build` e, su `main`, caricamento di `dist` per Pages.
 2. Sette job `e2e`: Chromium in 2 parti, WebKit in 5. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno installa solo il proprio browser ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
-3. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
-4. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file.
-5. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
+3. `timeout-minutes: 8` su tutti i job (#47): il doppio della durata normale del più lento. Il 2026-12-30 un'installazione bloccata ha tenuto fermo un job per 14 minuti. Il margine non è ampio: lo stesso giorno, su `main`, un job WebKit è durato 431 s, 256 dei quali per scaricare i pacchetti di sistema. Un job fermato così si rilancia; il limite si alza solo se succede spesso.
+4. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
+5. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file.
+6. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
 
-**Divisione di WebKit (#37).** Obiettivo: nessun job oltre 5 minuti; il limite accettato è 6. Con 3 parti il job più lento era arrivato a 376 s.
+**Divisione di WebKit.** Obiettivo: nessun job oltre 5 minuti; il limite accettato è 6.
 
-Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`). Aggiungere parti uguali rende quindi poco. Secondi previsti nella parte più lenta, con due worker, calcolati prima della #37 dalle durate dei test in tre corse della PR #46 **[CI29]**; la prima è precedente ai fotogrammi radi:
+Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`): parti uguali durerebbero tempi molto diversi. Prima della #37, con 3 parti uguali, il job più lento era arrivato a 376 s. I pesi stanno in un solo punto, nel passo che lancia i test:
+```yaml
+env:
+  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '65:81:34:45:59' || '1:1' }}
+```
+**[V]** Durata dei job in secondi, installazione compresa (PR #50, 2026-12-30). La prima corsa ha i pesi della #37, `46:80:28:41:55`; le altre due sono dello stesso commit.
 
-| Divisione di WebKit | Parte più lenta, nelle tre corse |
-|---|---|
-| 3 parti uguali (prima della #37) | 274, 282, 230 |
-| 5 parti uguali | 262, 189, 211 |
-| 6 parti uguali | 234, 187, 205 |
-| **5 parti con pesi 46:80:28:41:55** | **152, 154, 142** |
+| Corsa | unit | Chromium 1/2 | 2/2 | WebKit 1/5 | 2/5 | 3/5 | 4/5 | 5/5 | Più lento |
+|---|---|---|---|---|---|---|---|---|---|
+| Pesi vecchi | 175 | 111 | 96 | 149 | 223 | 172 | 190 | 198 | 223 |
+| Pesi nuovi, 1 | 162 | 90 | 159 | 211 | 166 | 158 | 207 | 117 | 211 |
+| Pesi nuovi, 2 | 170 | 118 | 134 | 143 | 214 | 188 | 222 | 130 | 222 |
 
-- Un solo punto, nel passo che lancia i test, dà i pesi a tutte le parti:
-  ```yaml
-  env:
-    PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '46:80:28:41:55' || '1:1' }}
-  ```
-- **[V]** Durata dei job in tre corse dello stesso commit (PR #48, 2026-12-30), in secondi, installazione compresa:
-
-  | Corsa | WebKit 1/5 | 2/5 | 3/5 | 4/5 | 5/5 | Più lento |
-  |---|---|---|---|---|---|---|
-  | 1 | 127 | 191 | 179 | 137 | 172 | 191 |
-  | 2 | 126 | 236 | 198 | 209 | 182 | 236 |
-  | 3 | 199 | 133 | 163 | 179 | 164 | 199 |
-
-  Obiettivo raggiunto con 64 s di margine. La stessa parte varia fino a 103 s da una corsa all'altra: dipende dalla macchina, quindi i pesi non si ritoccano per una corsa sola.
-- **[V]** Con Playwright 1.66.1 i cinque gruppi contengono tutti i test, senza doppioni: 250 quando i pesi sono stati scelti, 259 nella PR #48. I pesi spostano solo i confini, quindi pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- Restano circa 80 s di margine sull'obiettivo. La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
+- **[V]** Con Playwright 1.66.1 le cinque parti contengono tutti i 284 test, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
 - `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
-- **Quando ricalcolare i pesi:** nella #47, dopo la divisione di "sei tiri di seguito", e ogni volta che un job supera 4 min 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte.
-
-Storico. **[V]** Il 2026-12-29, in tre esecuzioni dello stesso commit, il job più lento è durato da 2 min 48 s a 3 min 33 s; in quattro corse successive, #36 e #12, da 2 min 56 s a 4 min 9 s. I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
+- **Quando ricalcolare i pesi:** se un job supera 4 min 30 s con un'installazione normale, circa 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte. I pochi test delle rifiniture e della #17 non lo richiedono da soli.
+- I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
 
 ### Durata degli E2E lunghi
 **[V]** Misure in CI su WebKit, 2026-12-29:
@@ -444,14 +462,12 @@ Regola per le prossime card:
 3. Se la serie non si può dividere, perché ogni tiro parte da ciò che lascia il precedente, il limite è circa il doppio, o più, della durata peggiore vista in CI e un commento spiega il motivo.
 4. Se un test supera il limite, prima si divide; alzare il limite è l'ultima scelta. Seed, comandi e tolleranze non si riducono per farlo passare.
 
-**"Sei tiri di seguito" di `s7-esito`: si divide nella #47.** Con il seed 42 dura 34,1, 36,9 e 26,0 s nelle tre corse della #37, con il seed 43 fino a 31,5: oltre un terzo del limite di 90 s (regola 2). Non è urgente, perché resta più del doppio del tempo, e la #47 ricalcola comunque i pesi. Gli altri test sopra i 30 s, in `s7-esito-limiti` e `s3-tiro-limiti`, hanno un limite di 120 s e arrivano a 34,6: rispettano la regola.
-- Quattro test da tre tiri, seed 42, 44, 45 e 43 in quest'ordine, tutti dentro la prima serie. Il comando resta `(gruppo * 3 + indice) % 4`, l'annullo resta quando `(gruppo * 3 + indice) % 3 === 1`: i dodici tiri coprono gli stessi comandi e ogni gruppo ha un annullo e almeno due esiti diversi, verificato con `simulaTiro`. Durata attesa circa 18 s **[S]**; il limite scende a 60 s.
-- Il passaggio da "Rigioca" esce da questi test. Scena, seed e cicli di disegno dopo "Rigioca" sono già provati in `s7-serie`; al test "a serie finita e dopo "Rigioca" non resta acceso nulla" si aggiunge il conteggio di ascoltatori ed elementi, l'unico controllo che andrebbe perso.
+**Esempio, "tre tiri di seguito" di `s7-esito` (#47).** Un test da sei tiri arrivava a 36,9 s, oltre un terzo del suo limite di 90. Ora sono quattro test da tre tiri, limite 60 s, al massimo 17,6 s in CI su WebKit. Il conteggio di ascoltatori ed elementi dopo "Rigioca" è in `s7-serie`.
 
 ### E2E di serie intere
 Una serie sono cinque tiri che non si possono dividere (regola 3). A 60 fotogrammi al secondo su WebKit ha superato i 30 s in CI. Regole:
 1. Un fotogramma ogni 50 ms, con `fotogrammiRadi` di `tests/supporto/serie.ts`, e `test.setTimeout(60_000)`. L'esito non cambia (S4.8). `finoAllUltimoEsito` e `finoAllaFine` fanno già entrambe le cose.
-2. Una serie intera per test. In CI non deve superare 30 s, metà del limite: la più lenta nelle corse della #37 ne dura 25. Oltre, si tolgono controlli dal test, non si alza il limite.
+2. Una serie intera per test. In CI non deve superare 30 s, metà del limite: la più lenta, quella di punizioni della #47, arriva a 26,3. Oltre, si tolgono controlli dal test, non si alza il limite.
 3. Si gioca una serie intera solo se serve la fine, il punteggio finale o il passaggio a un'altra serie. Per il resto bastano uno o due tiri.
 4. Una serie intera non si ripete per ogni formato e ogni modalità: per le punizioni ne basta una completa, a 360 × 640. Le altre combinazioni si coprono con la scelta e un tiro.
 5. I tempi a 60 fotogrammi al secondo (attesa di 2 s, movimento finale) si provano su un tiro solo, in `s7-esito` e `s7-fine-tiro`, senza `fotogrammiRadi`.
@@ -483,7 +499,7 @@ Una serie sono cinque tiri che non si possono dividere (regola 3). A 60 fotogram
 | S8.2 | 40-70% | sinistra 54,8%, centro 55,9%, destra 56,1% | codice, PR #45, uguale a P29 |
 | S8.3 | ≤ 40% | 33,2% (invariato) | P27 |
 | S8.4 | ≤ 85% | 68,4%; 69,1% su altre 10.000 combinazioni | P27 |
-| S8.5 | ≤ 85% | sinistra 76,3%, centro 59,3%, destra 75,7% | codice della #14, misura a parte (D24) |
+| S8.5 | ≤ 85% | sinistra 71,9%, centro 57,8%, destra 74,2% | codice della #47, metodo della spec (§8) |
 
 S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
@@ -501,7 +517,7 @@ S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 | centro | (−0,2; 0,6; 100%) | 55,9% | 58,4% | 66,5% | 61,8% | 51,3% |
 | destra | (0,2; 0,6; 100%) | 56,1% | 55,8% | 66,7% | 61,8% | 51,9% |
 
-- **Fuori griglia** dai lati si segna di più: 4 e 6 combinazioni su 1000 superano il 70%, nessuna dal centro. È accettato fino alla prova dell'utente (D24). Causa probabile, non verificata: il confine a 1,0 m tra le zone del portiere, comune ai rigori. Se l'utente trova le punizioni troppo facili si parte da lì, rimisurando S8.1-S8.5.
+- **Fuori griglia** dai lati si segna di più: 4 e 6 combinazioni su 1000 superano il 70%, nessuna dal centro. Cercando ancora attorno alle migliori, su 3000 seed, si arriva a 76,3% da sinistra, 59,3% dal centro e 75,7% da destra (card #14): sono i numeri di D24, più alti di S8.5 perché la ricerca è più fitta. È accettato fino alla prova dell'utente (D24). Causa probabile, non verificata: il confine a 1,0 m tra le zone del portiere, comune ai rigori. Se l'utente trova le punizioni troppo facili si parte da lì, rimisurando S8.1-S8.5.
 - `L` è un comando prevedibile: 0,1 in più toglie circa 5 punti, e tra 0,20 e 0,50 S8.2 resta nella soglia.
 - Dai lati la combinazione migliore passa **di fianco** alla barriera, verso la metà del portiere: a regolare la difficoltà lì è il portiere, non la barriera. Dal centro passa di fianco o sotto, secondo il palo coperto.
 - Con barriera e portiere, sulla griglia dalle tre partenze con seed 0-9 (23.100 tiri): durata massima 5 s, pallone sospeso al massimo 0,063 s, mai più di un passo immobile, energia mai in aumento. Gol dopo un tocco della barriera: 7 dal centro, nessuno dai lati; il test di S7.1 parte quindi dal centro o da un pallone preparato.
@@ -524,7 +540,7 @@ Altre prove **[V]**, fatte prima delle regole nuove:
 - Effetto nel rotolamento, codice: conservarlo o azzerarlo non cambia S8.1 e S8.3; gli angoli bassi passano da 37 a 33 combinazioni per lato.
 - Passo, codice: tra 240 e 960 Hz, a porta vuota e senza tocchi di palo, il punto di arrivo cambia in mediana di 0,02 mm. Dopo i rimbalzi può cambiare di più: 36 mm al 99° percentile, 89 mm al massimo. Nessun esito cambia. `DT` è fisso e non dipende dai fotogrammi, quindi S4.8 non ne risente; cambiarlo richiede di rimisurare S8.
 
-Non provati: punizioni a schermo, prestazioni su telefono, nuova divisione della CI in una corsa vera, aspetto a schermo del portiere più rapido.
+Non provati: punizioni e portiere più rapido su un telefono reale, prestazioni su telefono, Chrome su Android, suite E2E intera sul sito pubblicato.
 
 ### Regolare la difficoltà
 Lo sviluppatore verifica S8 appena portiere o barriera cambiano, S8.5 compreso (§8). Ordine di intervento:
