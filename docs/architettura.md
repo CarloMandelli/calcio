@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; da confermare nel codice con quella card.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; nel codice dalla PR #65, versione 1.0.7, con le differenze indicate. **[E32]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.7 con il pubblico della #58; da confermare nel codice con quella card. **[CI31]**: letto nei log della CI, PR #65.
 
 ## 1. Stack
 
@@ -37,7 +37,8 @@ src/
   rendering/                 proiezione.ts, scena.ts, interfaccia.ts, esito.ts, effetto.ts, pallone.ts,
                              figura-portiere.ts, figura-barriera.ts, linea-campo.ts, fine-tiro.ts, onda-rete.ts,
                              scia.ts, nastro-scia.ts (dalla #51), prato.ts, terreno.ts (dalla #60);
-                             con la #62 porta.ts e rete.ts, strato.ts al posto di terreno.ts, via onda-rete.ts
+                             con la #62 porta.ts e rete.ts, strato.ts al posto di terreno.ts, via onda-rete.ts;
+                             con la #58 pubblico.ts e figura-pubblico.ts
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
@@ -45,7 +46,7 @@ tests/
                              prove del metodo e dei limiti sui contatti
   e2e/                       *.spec.ts
   a-richiesta/               punizioni-fuori-griglia.test.ts: S8.5, fuori da npm test (dalla #53, §8);
-                             fluidita.spec.ts: S12.7 (dalla #60, §8)
+                             fluidita.spec.ts: S12.7 (dalla #60, §8), S15.17 e S15.19 (dalla #58)
   supporto/                  griglia, misura della difficoltà, stato pronto, canvas finto, gesti e serie Playwright
 ```
 
@@ -288,7 +289,7 @@ disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, terre
 - Per fotogramma una copia sostituisce il disegno di strisce e linee: vedi la fluidità al §8.
 
 **Card successive.** L'ordine degli strati è: cielo, tribuna, **terreno (fermo)**, rete, ombre, poi figure e pallone per `z`.
-- Pubblico (#58): si disegna tra tribuna e terreno, a ogni fotogramma. Il terreno è trasparente sopra l'orizzonte e non va rifatto.
+- Pubblico (#58): si disegna tra cielo e terreno, vedi "Pubblico". Il terreno è trasparente sopra l'orizzonte e non va rifatto.
 - Porta (#62, S14): vedi "Porta". Le ombre dei pali entrano nel terreno, prima delle linee; rete e pali restano dopo.
 - Figure e pallone (#59, #61): non toccano il terreno. Le loro ombre restano fuori, perché si muovono.
 - Ciò che si anima non deve entrare nella chiave: rifarebbe il prato a ogni fotogramma.
@@ -361,7 +362,7 @@ disegnaScena(canvas, misure, vista, strati: { terreno: Strato; rete: Strato }): 
 - Si usano tratti e non riempimenti: con "Palo" un riempimento `#FFC53D` sarebbe scambiato per il portiere da `apriRegistrando`.
 - Con "Palo" cambiano tutte e tre le tinte, con la luce `#FFC53D` di oggi.
 
-**Ombre dei pali.** Due strisce larghe quanto il palo, dalla base in una sola direzione a terra, verso destra e **dietro** la porta. Stanno nel terreno, sopra i fili d'erba e **sotto le linee**: la linea di porta resta bianca e S12.3 non ne risente. In avanti finirebbero dove si legge l'ombra del pallone. La traversa non ha ombra: sarebbe una riga parallela alla linea di porta. Il colore non deve essere `#0B2A16`, con cui i test riconoscono l'ombra del pallone.
+**Ombre dei pali.** Due strisce larghe quanto il palo, sullo schermo almeno 1,5 px, dalla base in una sola direzione a terra: 1,4 m a destra e 1,4 m **dietro** la porta, opacità 0,50 (design §4). Il minimo si misura in perpendicolare alla striscia, metà per lato dell'asse. Stanno nel terreno, sopra i fili d'erba e **sotto le linee**: la linea di porta resta bianca e S12.3 non ne risente. In avanti finirebbero dove si legge l'ombra del pallone. La traversa non ha ombra: sarebbe una riga parallela alla linea di porta. Il colore non deve essere `#0B2A16`, con cui i test riconoscono l'ombra del pallone.
 
 **Rete a riposo.** Una formula fissa sposta i punti della scatola diritta di oggi, profonda 1,5 m. Con `X = 3,72`, `Y = 2,50`, `P = 1,5`, `p = −z / P`, `h = y / Y`, `c = 1 − (x / X)²`, `b(t) = 4t(1 − t)`:
 ```
@@ -393,24 +394,24 @@ spostamento   s · e^(−|q − c|² / 2·larghezza²) · min(1; −z / fissaggi
 1. si cerca una volta sola, alla creazione, l'istante in cui il pallone tocca fondo, fianco o tetto **a riposo**: passi di 1/480 s e bisezione. `velocita` è quella con cui si avvicina alla superficie;
 2. dopo il tocco la coordinata frenata è `rete a riposo ∓ raggio + spostamento della rete davanti al pallone`: il pallone affonda con la rete, torna con lei e resta appoggiato;
 3. come oggi al fondo si ferma anche x, a un fianco z continua, al tetto la velocità verticale si annulla e il pallone ricade. A 1,5 s è a terra dentro la porta;
-4. di lato si usa il 90% del cedimento: nell'angolo tra fianco e fondo il centro del pallone altrimenti uscirebbe di circa 1 cm.
+4. con due lati toccati, fianco, fondo e tetto si risolvono **insieme**: ogni lato frena il pallone dove gli altri lo hanno portato e il calcolo si ripete quattro volte. Davanti al pallone si cerca il punto della rete che, spostato, arriva lì, perché le maglie scorrono. Di lato si usa il 90% del cedimento. Nel prototipo ogni lato era calcolato da solo e nell'angolo il centro usciva fino a 4,4 cm (difetto trovato dal tester). Resta l'uscita rara ammessa da D44.
 
 `posizione` resta una funzione di `t`: stesso risultato a ogni frequenza di fotogrammi. `durata` torna sempre 1,5 s: la scena è ferma prima di 1,9 s.
 
 **Costo per fotogramma.** A riposo la rete è una seconda immagine nascosta, grande quanto il rettangolo della porta, con la stessa chiave del terreno; mentre si gonfia, al massimo 0,8 s, si ridisegnano le linee dai punti a riposo calcolati una volta sola.
 - La copia non è facoltativa. Ridisegnando la rete a ogni fotogramma la prova di S12.7 dava 89-92% nei rigori, sotto il 95%.
 - Memoria: meno di 1 MB in più. JavaScript: 19,1 kB gzip in tutto.
-- Pubblico (#58): sta tra la tribuna e il terreno e può animarsi. L'immagine della rete è trasparente tra i fili, quindi il pubblico si vede attraverso e non la fa rifare.
+- Pubblico (#58): vedi "Pubblico". L'immagine della rete è trasparente tra i fili, quindi il pubblico si vede attraverso e non la fa rifare.
 - Come oggi, il pallone si disegna sempre davanti alla rete, anche visto attraverso il tetto o il fianco: resta leggibile.
 
-**Valori per il designer.** Con questi il prototipo dà le misure del §8.
+**Valori.** Nel codice sono quelli di design §4, "Porta". Le misure del §8 segnate "prototipo" valgono con le differenze indicate.
 
-| Valore | Prototipo | Limiti tecnici |
+| Valore | Nel codice | Limiti tecnici |
 |---|---|---|
 | Pali: luce, passaggio, ombra | `#FFFFFF`, `#B9C6D3`, `#7F8FA1` | Solo la luce arriva a 3:1 sul prato: passaggio 2,7, ombra 1,4 |
-| Dove cominciano le fasce scure | 0,68 e 0,84 dello spessore | Luce almeno 0,65: con 0,62 la traversa era esattamente al 50% di S14.4. Fascia scura almeno 0,15, o a 3 px sparisce |
+| Dove cominciano le fasce scure | 0,68 e 0,80 dello spessore (prototipo 0,84) | Luce almeno 0,65: con 0,62 la traversa era esattamente al 50% di S14.4. Fascia scura almeno 0,15, o a 3 px sparisce |
 | Con "Palo" | `#FFC53D`, `#D99A1E`, `#A87212` | La luce resta `#FFC53D` |
-| Ombra dei pali | `#0A2815`, opacità 0,40; 0,9 m a destra e 1,3 m indietro | Opacità 0,30-0,50: contrasto con il prato 1,4-1,8. Direzione non parallela alle linee; non in avanti |
+| Ombra dei pali | `#0A2815`, opacità 0,50; 1,4 m a destra e 1,4 m indietro; almeno 1,5 px (prototipo 0,40; 0,9 e 1,3 m; nessun minimo) | Opacità 0,30-0,50: contrasto con il prato 1,4-1,8. Direzione non parallela alle linee; non in avanti |
 | `caloDietro`, `caloTetto` | 0,30 e 0,07 m | Sono i 2 px di S14.5, qui almeno 6,8. Oltre circa 0,4 m molti gol alti toccano prima il tetto |
 | `pancia`, `avanti`, `fianchi` | 0,12; 0,15; 0,10 m | Mai negativi. `fianchi` è anche lo spazio tra rete e pallone finito all'esterno |
 | Rete, colore e opacità | `#AFC1D4`, 0,60, 1 px | Invariati; il colore serve anche ai test |
@@ -421,6 +422,102 @@ spostamento   s · e^(−|q − c|² / 2·larghezza²) · min(1; −z / fissaggi
 | `fissaggio` | 0,25 m | Di più allontana il massimo dal punto toccato vicino ai pali |
 
 Se cambia un valore della rete si rimisurano S14.5 e S14.9-S14.12; se cambia un colore, S14.1, S14.2 e S14.4.
+
+### Pubblico (#58) [E32]
+Copre S15 e S12. Cambiano `rendering` e il ciclo dei fotogrammi in `main.ts`; fisica, avversari, simulazione e `gioco` no.
+
+**Figure preparate una volta.** Un canvas nascosto contiene 48 spettatori in 6 posizioni delle braccia, da abbassate ad alzate. Ogni posto della tribuna copia una di queste figure, spostata di pixel interi: niente sfocature né forme ridisegnate. Nella scena ci sono 390-420 posti, di cui circa 330 copiati nei rigori.
+- **Tribuna.** Resta alta 5 m e 12 m dietro la porta, parallela allo schermo. File ogni 0,50 m in altezza e 0,80 m in profondità, posti ogni 0,56 m, sfalsati di mezzo posto tra una fila e l'altra e spostati a caso fino a 0,08 m di lato e 0,07 in altezza: senza, le teste formano una griglia. Si disegna dalla fila più lontana.
+- Una sola misura per tutte le file: la differenza è di circa un decimo e non si nota. Rifare le figure per ogni fila moltiplicherebbe la memoria.
+- A figura ferma si copia solo la parte occupata, meno di metà della cella.
+- Le file alte sono più scure: una sola passata di fasce sottili con `source-atop`, che tocca solo ciò che è già disegnato. Una passata per fila costava quanto le figure.
+- **Casualità.** `creaCasuale` con semi costanti scritti nel codice, un generatore per fila e uno per figura, come per l'erba: nessuna estrazione della simulazione. I posti si numerano dal centro verso i lati, quindi formato, modalità e rotazione non cambiano chi siede dove.
+
+Scartati: ridisegnare ogni persona a ogni fotogramma; file intere che scorrono insieme (più pixel copiati e movimento a blocchi).
+
+**Moduli.**
+
+| File | Che cosa fa |
+|---|---|
+| `rendering/pubblico.ts`, nuovo | Funzioni pure, senza canvas: posti, movimento, tempo a scatti |
+| `rendering/figura-pubblico.ts`, nuovo | Colori, figure preparate e disegno della tribuna |
+| `rendering/strato.ts` | A parità di misure svuota il canvas invece di ricrearlo: ora uno strato cambia più volte al secondo |
+| `rendering/scena.ts` | Copia lo strato del pubblico; può ridisegnare solo la sua fascia |
+| `main.ts` | Tempo del pubblico e ciclo in mira |
+
+```ts
+// pubblico.ts
+type TempoPubblico = { tempo: number; esultanza: number | null }  // s animati; s di esito visibile dopo un gol, altrimenti null
+spettatori(file: number, perFila: number): Spettatore[]
+posa(s: Spettatore, t: TempoPubblico, scala: number): { dx: number; dy: number; braccia: number }  // px CSS; 0-1
+tacca(t: TempoPubblico): string                 // cambia solo quando c'è qualcosa di nuovo da disegnare
+fermaTempo(t: TempoPubblico): TempoPubblico     // l'istante della tacca: stessa tacca, stessa immagine
+// scena.ts
+type Vista = { …; pubblico: TempoPubblico }
+type Strati = { terreno: Strato; rete: Strato; tribuna: Strato; pubblico: Pubblico }
+disegnaScena(canvas, misure, vista, strati, soloPubblico?: boolean): void
+```
+Lo strato del pubblico usa la chiave del terreno più la tacca. **Nessun indizio (S15.6):** `posa` riceve solo tempo ed esultanza, quindi non può dipendere da punto, potenza, traiettoria o portiere.
+
+**Ordine degli strati.** Cielo, **pubblico**, terreno, rete, ombre, poi figure, pallone e scia per `z`. La rete resta l'immagine preparata una volta: i suoi vuoti sono trasparenti. Lo strato finisce alla riga dell'orizzonte: solo quella riga di pixel, coperta in parte dal prato, si mescola con il pubblico, come oggi con la tribuna.
+
+**Ciclo.**
+
+| Fase | Fotogrammi | Che cosa si ridisegna |
+|---|---|---|
+| Mira | 12 al secondo: un `setTimeout` fino alla tacca successiva, poi un `requestAnimationFrame` | Solo la fascia del pubblico |
+| Carica | Tutti, come oggi, per la potenza | La fascia, quando cambia la tacca |
+| Volo, esito con qualcosa in movimento | Tutti, come oggi | Tutta la scena; il pubblico si rifà a ogni tacca |
+| Esito a scena ferma | Tutti, per il conto di S7.6 | La fascia, quando cambia la tacca |
+| Scelta, fine serie, velo in mira, movimento ridotto in mira | Nessuno | Niente |
+
+- **12 al secondo bastano per ondeggiare:** a pixel interi ogni spettatore cambia posizione al massimo 5 volte al secondo. L'esultanza va a 20 al secondo; a 30, con una prima versione del disegno, i rigori scendevano al 94,6%.
+- **Fascia.** Si imposta un ritaglio su righe intere, da sopra le braccia alzate all'orizzonte, e si ripete il disegno normale: porta, rete e figure tornano sopra al pubblico nell'ordine giusto e il resto del canvas non viene toccato.
+- **Da fermi si finisce sempre con la fascia.** Un tracciato che attraversa il ritaglio cambia di pochissimo rispetto al disegno intero: 9 valori di colore, al massimo 3 livelli su 255, in Chromium. Dopo ogni disegno intero a scena ferma (tiro nuovo, ridimensionamento, ultimo fotogramma del movimento) si ridisegna quindi subito anche la fascia. Così due immagini a riposo sono identiche.
+- Ridisegnare tutta la scena in mira dà lo stesso risultato ma costa il doppio: 21% del processore invece di 10.
+- **Tempo.** `tempo` somma gli intervalli tra fotogrammi, ognuno al massimo `FOTOGRAMMA_MASSIMO`, solo se il telefono è in verticale e il movimento non è ridotto. Al ritorno in primo piano e in verticale si azzera l'istante di partenza, non il tempo: il pubblico riprende da dov'era. Con la pagina nascosta il browser non dà fotogrammi e la catena si ferma da sola.
+- **Esultanza.** `esultanza` è lo stesso `esitoVisto` che conta i 2 s di S7.6: si fermano e riprendono insieme, e il pubblico non può allungare l'attesa.
+- `cancelAnimationFrame` e `clearTimeout` della mira si chiamano a ogni cambio di fase. Alla fine della serie non resta nulla di acceso.
+
+**Passaggi.**
+- Mira, carica, tiro ed esiti diversi dal gol: stessa funzione e stesso tempo, quindi nessuno scatto.
+- Gol: all'istante zero spostamento in alto e braccia valgono 0. Ognuno comincia dopo 0,02-0,22 s, alza le braccia in 0,25 s e saltella da 0 a 0,35 s più tardi, con il proprio ritmo. L'ondeggiamento continua sotto.
+- Tiro successivo: `esultanza` torna null. Il pubblico passa dalle braccia alzate a quelle abbassate dentro la dissolvenza di 200 ms che c'è già.
+- Quinto tiro: uguale, poi la fine serie copre la scena e il ciclo si ferma.
+- Movimento ridotto: `tempo` resta 0 ed `esultanza` null. Stesse persone, nessun ciclo in mira.
+
+**Costo [E32]**, su un Mac M1 Max; **non misurato su iPhone**.
+
+| | Valore |
+|---|---|
+| Preparazione delle figure | 4-8 ms in Chromium e in WebKit; 104 ms la primissima volta in WebKit, motore da avviare compreso |
+| Quando si prepara | Quando cambia la scala: scelta della modalità, rotazione; nelle punizioni anche a ogni partenza a distanza diversa |
+| Memoria | Figure 2,0-3,9 MB, strato 0,1-0,8 MB. Con terreno e rete al massimo circa 7,8 MB |
+| JavaScript | Da 19,2 a 21,6 kB gzip |
+
+**Portiere e barriera (#59).** Usano lo stesso ciclo, da progettare allora:
+- la fascia diventa "ciò che si muove a scena ferma": un ritaglio con più rettangoli, pubblico e figure. Il terreno sotto le figure è già un'immagine pronta;
+- il loro tempo di mira è `tempo`, con le stesse sospensioni. La tacca dice quando ridisegnare; se serve un ritmo più alto si alza per tutti e si rimisura S15.19;
+- il rialzarsi del portiere sta nel tempo dopo l'esito, come il completamento del tuffo;
+- margine: in mira si usa il 10% del 25% ammesso.
+
+**Valori per il designer.** Con questi il prototipo dà le misure del §8.
+
+| Valore | Prototipo | Limiti tecnici |
+|---|---|---|
+| Abiti | `#2C3E5C`, `#5C2B33`, `#2E4B3E`, `#4A3A5C`, `#5E4530`, `#3A4854`, `#1E2A3A`, `#55524C`, `#264C58`, `#6A3B34` | Almeno 5. Luminanza media di ogni riquadro di 8 × 8 px al massimo **0,13**, per la rete (2:1); il prototipo arriva a 0,118. Bastano 0,165 per il pallone, 0,173 per la maglia |
+| Pelli | `#A87858`, `#98694A`, `#7C5138`, `#5A3A28` | Luminanza di ogni punto al massimo **0,27** (S15.14). Quindi niente luci più chiare sui visi |
+| Capelli | `#1C1714`, `#2E2018`, `#4A3322`, `#5A5650`, `#241C1A` | Come sopra |
+| Fondo della tribuna | `#1A2838` | Più scuro degli abiti, o le persone si confondono |
+| Buio verso l'alto | `#0A121C`, da 0,14 in basso a 0,42 in alto | Senza lo 0,14 in basso la rete scendeva a 1,90: fuori soglia |
+| Luce sulle figure | Da sinistra, come sui pali; metà destra più scura | Solo ombre, non luci |
+| Testa, spalle | 0,25 e 0,42-0,48 m | Sullo schermo la testa è larga 4-7 px: dettagli più piccoli di 0,03 m si perdono |
+| Posto, gradino | 0,56 m; 0,50 e 0,80 m | Più fitto aumenta il costo in proporzione; gradino sotto 0,40 nasconde i busti |
+| Altezza della tribuna | 5 m, come oggi | Più alta costa in proporzione e riduce il cielo; oltre 7 m va rimisurato tutto |
+| Ondeggiare: quanti, ampiezza, ciclo | 78%; 1,1-1,9 px in tutto, solo di lato; 2,4-4,2 s | Tra 1,9 e 2,5 px la variazione di S15.15 va dall'8,9 al 9,4%: oltre non c'è margine |
+| Braccia alzate | 92% degli spettatori, in 0,25 s | Almeno 75% entro 0,6 s dall'esito |
+| Saltelli | 0,16-0,36 m, tra 3,5 e 9 px; uno ogni 0,46-0,64 s | Il limite in px serve: nelle punizioni a 320 px alcuni sarebbero sotto 3 px |
+| Ritmo | 12 e 20 al secondo | Oltre 20 nell'esultanza si perde fluidità; in mira 20 costa circa due terzi in più |
 
 ## 3. Coordinate e unità
 
@@ -757,16 +854,16 @@ Nessuna soglia di S4-S8 cambia. Il confronto di scena ferma continua a valere: i
 | Criterio | Dove | Come | Prototipo |
 |---|---|---|---|
 | S14.1 | `s14-porta.spec.ts` | Profilo di pixel attraverso i due pali e la traversa: chiaro a sinistra e in alto, scuro a destra e in basso, stesso verso sui due pali | sì |
-| S14.2 | `s14-porta.spec.ts` | Sul terreno (`osservaTerreno`), il prato lungo la direzione attesa è più scuro di quello accanto, dalla base di ciascun palo; la linea di porta resta bianca | 1,5-1,6 calcolato |
+| S14.2 | `s14-porta.spec.ts`, `s14-pali.test.ts` (U) | U: base, direzione, spessore minimo di 1,5 px, ordine sotto le linee. E: sul terreno (`osservaTerreno`), il prato lungo la direzione attesa è più scuro di quello accanto, dalla base di ciascun palo; la linea di porta resta bianca | 1,5-1,6 calcolato; circa 1,8 con i valori nel codice |
 | S14.3 | `s14-porta.spec.ts` | Bordo interno letto dai pixel contro la proiezione di `\|x\| = 3,66` e `y = 2,44` | asse e spessore: 0,4 px al massimo |
-| S14.4 | `s14-porta.spec.ts` | Quota dei pixel dello spessore con almeno 3:1 rispetto al fondo accanto | pali 67%, traversa 60% |
+| S14.4 | `s14-porta.spec.ts` | Due metodi (design §9). Pali bianchi: quota dei pixel dello spessore con almeno 3:1 rispetto al fondo accanto. Con "Palo": contrasto della sola fascia in luce, sui pixel pieni, e quota dello spessore che occupa, dove un pixel coperto in parte conta per la parte coperta | bianchi 60%; dorati 3,21 e 65% (nel codice) |
 | S14.5 | `s14-porta.spec.ts` | Vertici tracciati sul canvas nascosto della rete contro la scatola diritta, proiettata dal test | almeno 6,8 px |
 | S14.6 | `s14-rete.test.ts` (U) | `riposo`: ferma su pali, traversa e terra; sempre dentro la scatola, mai `z > 0` | nessun punto fuori |
 | S14.7 | `s14-porta.spec.ts` | Pixel di portiere, linea di porta e pallone uguali al loro colore dove la rete passa dietro; tra i fili si vede il fondo | - |
 | S14.8 | `s14-porta.spec.ts` | `#scena` identica dopo 1 s | sì |
 | S14.9 | `s14-rete.test.ts` (U) | Sui gol della griglia, per ogni tocco e per la somma, su punti ogni 0,1 m | 0,19 m |
 | S14.10 | `s14-rete.test.ts` (U), `s14-porta.spec.ts` | U: spostamento sullo schermo nei quattro formati, sui gol al 50%. E: un gol per modalità e formato, dai vertici tracciati | vedi sotto |
-| S14.11 | `s14-rete.test.ts` (U) | Sui gol della griglia, a 60 fotogrammi al secondo: distanza del centro del pallone dalla rete spostata; a 1,5 s è a terra | centro sempre dentro, almeno 1,7 cm; la rete può entrare nel disco del pallone solo in un angolo |
+| S14.11 | `s14-rete.test.ts` (U) | Sui gol di prova, a 60 fotogrammi al secondo: distanza del centro del pallone dalla rete spostata, misurata sulla superficie intera, spigoli compresi (`tests/supporto/rete.ts`); a 1,5 s è a terra. Nel test nessuna uscita è ammessa: i gol di prova non comprendono i casi rari di D44. La tolleranza (2 cm, 40 ms, 1 gol su 5.000, su almeno 25.000) si misura fuori dalla CI se cambia `rete.ts` o la situazione A di `fine-tiro.ts` | nella 1.0.7: 3 gol su circa 27.500, fino a 1,6 cm e 27 ms (tester) |
 | S14.12 | `s7-fine-tiro.spec.ts` | Scena identica da 1,9 s fino al tiro nuovo; nei rigori il tiro nuovo ha la scena iniziale | ferma da 1,5 s |
 | S14.13, S14.14 | `s7-fine-tiro.test.ts` (U) e `.spec.ts` | `tocchi` vuoto; nessuna rete ridisegnata su `#scena`, nemmeno con un pallone fermato all'esterno | sì |
 | S14.15 | `s7-fine-tiro.spec.ts` | Movimento ridotto: rete mai ridisegnata, pallone entro la rete a riposo, scena prima del tiro identica a quella normale | sì |
@@ -782,7 +879,7 @@ Misure su 1.192 gol della griglia, rigori e punizioni, e nei quattro formati; Ch
 | Punizioni, griglia su 6 seed | 4,5 | 5,1 | 5,5 | 6,1 |
 
 - Su più seed, a 320 × 568, **tutti i 1.051 gol senza tocchi** precedenti arrivano ad almeno 4,9 px.
-- **Limite.** 9 gol su 1.077 restano sotto i 4 px, fino a 0,8: sono punizioni deviate da palo o portiere, che arrivano alla rete quasi ferme, a meno di 2,5 m/s. Per arrivare a 4 px la rete dovrebbe staccarsi dal pallone. Decide il product owner se il criterio li comprende.
+- **Limite.** 9 gol su 1.077 restano sotto i 4 px, fino a 0,8: sono punizioni deviate da palo o portiere, che arrivano alla rete quasi ferme, a meno di 2,5 m/s. Per arrivare a 4 px la rete dovrebbe staccarsi dal pallone. Il criterio non li comprende (D43).
 - La rete comincia a muoversi nel fotogramma del tocco: i 50 ms sono rispettati per costruzione. A 50 ms lo spostamento può essere ancora di 1-5 px: il criterio chiede l'inizio, non il massimo.
 
 **Fluidità [E31]**, cinque giri alternati, mediana, metodo di S12.7:
@@ -792,7 +889,14 @@ Misure su 1.192 gol della griglia, rigori e punizioni, e nei quattro formati; Ch
 | Rigori | 99,6% | 97,2% (minimo 96,7) |
 | Punizioni | 94,8% | 97,3% (minimo 96,9) |
 
-Il costo è tutto nei 0,8 s del rigonfiamento: nei rigori il margine sul 95% è di circa 2 punti.
+| Codice della #62, tester | 1.0.1 | Nuova |
+|---|---|---|
+| Rigori | 100,0% | 98,8% |
+| Punizioni | 96,2% | 98,0% |
+
+Il costo è tutto nei 0,8 s del rigonfiamento.
+
+**Supporti nuovi nella #62.** `tests/supporto/porta.ts`: `osservaPali` conserva i pixel attorno alla porta prima e dopo il disegno dei pali, `profiliPali` e `misuraOmbre` li misurano, `filiDiritti` dà la rete della 1.0.1. `tests/supporto/rete.ts`: spazio tra il pallone e la rete che si muove. File di prova: `s14-porta.spec.ts`, `s14-rete.test.ts`, `s14-pali.test.ts`.
 
 **Test esistenti.** Con il prototipo falliscono 7 unit test su 745, difficoltà esclusa, tutti in `s7-fine-tiro.test.ts`, e 21 E2E su 327 per motore, in due file. `s13-prato`, `s7-esito`, `s5-uscita-laterale` e `d15` passano.
 
@@ -807,7 +911,76 @@ Il costo è tutto nei 0,8 s del rigonfiamento: nei rigori il margine sul 95% è 
 | `prato.ts`, `osservaTerreno` | Le immagini copiate su `#scena` ora sono due | Tiene quella larga quanto la scena |
 | `s13-terreno.test.ts`, `canvas-finto.ts` | `Terreno` diventa `Strato`, la vista perde `ondaRete` | Stessi controlli, ripetuti per la rete: non si rifà durante il tiro |
 
-**Tempi in CI [S].** `s14-porta` sono 16 test per motore, uno per scena, più un gol per modalità e formato: 24, simili a quelli di `s13-prato`. `s14-rete` calcola i gol una volta sola; nel prototipo la prova completa dura circa un minuto, quindi nel test si usano un quinto dei gol per le verifiche sui punti della rete e tutti per il resto (17 s in locale). Va in un file suo. I confini delle parti WebKit si spostano di nuovo: dopo la prima corsa si ricalcolano i pesi con la regola del §9.
+**Tempi in CI.** `s14-porta` ha 27 test per motore: 16 di scena, 8 gol, due palloni che non muovono la rete e un controllo delle misure. `s14-rete` calcola i gol una volta sola; nel prototipo la prova completa dura circa un minuto, quindi nel test si usano un quinto dei gol per le verifiche sui punti della rete e tutti per il resto (17 s in locale). I pesi delle parti WebKit sono stati ricalcolati (§9).
+
+### Pubblico (#58) [E32]
+**Isolare il pubblico.** Lo strato del pubblico è l'unica immagine copiata su `#scena` larga quanto la scena che non arriva in fondo. `tests/supporto/pubblico.ts` avvolge `drawImage`, come `osservaTerreno`, prima di aprire la pagina, e offre due aiuti:
+- `osservaPubblico`: conserva lo strato e la scena subito dopo la copia, prima di rete e figure. Serve per colori, contrasti e luminosità;
+- `senzaPubblico`: salta la copia. La scena che resta contiene tutto il resto, porta e portiere davanti alla tribuna compresi, e si confronta pixel per pixel come prima.
+
+`osservaTerreno` riconosce il terreno perché arriva in fondo alla scena, non più dalla sola larghezza.
+
+| Criterio | Dove | Come | Prototipo |
+|---|---|---|---|
+| S15.1 | `s15-pubblico.test.ts` (U), `s15-pubblico.spec.ts` | U: in ogni fila la distanza tra due vicini è minore di una figura e la fila copre la scena da un bordo all'altro. E: nessun tratto orizzontale di solo fondo più largo di uno spettatore, sotto la prima fila di teste; si legge anche tra i fili della rete | a vista |
+| S15.3 | `s15-pubblico.spec.ts` | Almeno 5 abiti distinti tra i colori letti, tutti entro i limiti di luminanza | 10 abiti |
+| S15.4 | `s15-pubblico.spec.ts` | Strato identico con movimento ridotto (tempo 0) in una pagina nuova e dopo la rotazione; "Rigioca" nei rigori, in `s7-serie` | identico |
+| S15.5 | `s15-pubblico.test.ts` (U) | `posa` su 60 s, arrotondata ai pixel. E: lo strato cambia in mira, carica e volo | 79% si muove, di 1-2 px, ciclo minimo 2,4 s; mai più del 57% nello stesso verso |
+| S15.6 | `s15-pubblico.test.ts` (U) | Stesso tempo, punti ed esiti diversi: `Vista.pubblico` uguale fino all'esito | per costruzione |
+| S15.7 | `s15-pubblico.test.ts` (U), `.spec.ts` | U: all'istante 0 tutto a zero; quote e altezze nel tempo. E: un gol per modalità, strato uguale fino all'esito a parità di tacca e diverso entro 0,3 s | primi a 0,05 s; braccia alzate 94% a 0,6 s; salti 3,5-9 px |
+| S15.8, S15.9 | `s15-pubblico.spec.ts`, `s7-serie` | `esultanza` solo con "Gol"; attesa di S7.6 invariata; dopo il quinto tiro nessun disegno | 2,01 s |
+| S15.10 | `s15-pubblico.test.ts` (U) | Tra due tacche successive nessuno si sposta più di quanto permettono salto e ampiezza, anche a cavallo dell'esito | - |
+| S15.11 | `s15-pubblico.spec.ts` | Scena vera: a 1 s di distanza e da 1,95 s dopo l'esito, nessun pixel cambia fuori dalla fascia. Con `senzaPubblico`: immagini identiche dappertutto | 0 pixel |
+| S15.12 | `s15-pubblico.spec.ts` | Nessun pixel del prato cambia; pallone, maglia, pali e rete hanno il loro colore davanti al pubblico durante l'esultanza | 0 pixel |
+| S15.13 | `s15-pubblico.spec.ts` | Tutti i riquadri di 8 × 8 px dello strato, a passi di 1 px, in mira e nell'esultanza. Per la rete, il suo colore steso con opacità 0,60 su quei pixel, in media sul riquadro | tabella sotto |
+| S15.14 | `s15-pubblico.spec.ts` | Il pixel più chiaro dello strato contro il pallone | tabella sotto |
+| S15.15 | `s15-pubblico.spec.ts` | Media di ogni riquadro di 40 × 40 px della tribuna, senza il cielo sopra, su 10 s: (massimo − minimo) / massimo. Dove la tribuna è più bassa di 40 px il riquadro è alto quanto lei. Nell'esultanza nessun riquadro cambia di 0,1 di luminanza: è la soglia dei lampeggi WCAG | tabella sotto |
+| S15.16 | `s15-pubblico.spec.ts` | Movimento ridotto: immagini identiche e nessun disegno in 5 s di mira; strato identico al gol | sì |
+| S15.17, S15.19 | `tests/a-richiesta/fluidita.spec.ts` | Vedi sotto | sì |
+| S15.18 | `s15-pubblico.spec.ts` | Disegni contati in scelta, a fine serie, sotto il velo e con la pagina nascosta (`nascondi`); al ritorno lo strato è quello di prima, o quello della tacca seguente | 0 disegni in 5 s di velo; con la pagina nascosta solo il fotogramma già chiesto |
+
+**Misure**, peggiore di 16 scene (quattro formati, un rigore e tre zone), un gol ciascuna:
+
+| | Soglia | Chromium | WebKit |
+|---|---|---|---|
+| S15.13 pallone, e bordo della barriera (3) | ≥ 4,5 | 5,86 | 5,84 |
+| S15.13 maglia | ≥ 3 | 4,05 | 4,04 |
+| S15.13 rete | ≥ 2 | 2,18 | 2,17 |
+| S15.14 punto più chiaro | ≥ 3 | 4,47 | 4,45 |
+| S15.15 variazione in mira, su 10 s | ≤ 10% | 8,9% | 8,8% |
+| S15.15 variazione nell'esultanza, luminanza | < 0,1 | 0,012 | 0,012 |
+
+- Su 4 minuti di mira, in Chromium: rete 2,16, maglia 3,99, variazione 8,2%. I margini stretti sono rete e variazione.
+- I guanti sono bianchi: più contrasto del pallone. Con "Palo" la luce dorata ha lo stesso colore della maglia, quindi S14.4 vale; i pali bianchi hanno più contrasto che sul prato.
+
+**Fluidità (S15.17) e processore (S15.19).** A `npm run test:fluidita` si aggiungono 5 s di mira prima di "Tira", al posto di 1, e una prova nuova:
+- stesse condizioni di S12.7, 10 s di mira senza toccare lo schermo;
+- `Performance.getMetrics` del protocollo di Chromium: aumento di `TaskDuration` diviso per la durata. È il tempo occupato del **processo della pagina, filo principale**, dove senza scheda grafica sta anche il disegno del canvas;
+- non si somma il tempo di tutti i processi: il rallentamento simulato da solo ne occupa circa l'80%, anche a gioco fermo.
+
+| [E32] | Rigori | Punizioni | Soglia |
+|---|---|---|---|
+| Fluidità, 1.0.1 → prototipo, mediana di 3 giri | 99,8 → 98,4% | 97,7 → 98,1% | ≥ 95% |
+| Solo i 2 s dopo il gol, prototipo | 92,9% | 92,9% | nessuna |
+| Processore in mira, rallentato 4 volte | 9,9% | 7,2% | ≤ 25% |
+| Lo stesso, senza rallentamento | 7,2% | 7,1% | - |
+| Processore in mira, 1.0.1 e 1.0.7 | 0% | 0% | - |
+
+I 5 s di mira alzano la percentuale totale. Con 1 s, come nelle prove della #60 e della #62, i rigori starebbero a circa il 96,6% (calcolato). Il costo sta nell'esultanza insieme al rigonfiamento della rete. Restano manuali scatti e calore sull'iPhone. La soglia del 25% si può confermare.
+
+**Test esistenti.** Nel prototipo, sistemati i tipi in `canvas-finto.ts` e `s13-terreno.test.ts`, passano tutti i 798 unit test, difficoltà esclusa. Senza adattamenti falliscono 112 E2E su 354 in Chromium. Con `senzaPubblico` e i due supporti corretti ne restano 29 per motore, gli stessi, tutti previsti:
+
+| Test | Perché | Come si adatta |
+|---|---|---|
+| Confronti di scena ferma: `s2-*`, `s3-tiro`, `s6`, `s7-*`, `s9-ruota-telefono`, `s13`, `s14` | Il pubblico si muove | `senzaPubblico` prima di aprire: resta l'uguaglianza esatta di tutta l'immagine. Non si allargano tolleranze né si ritagliano zone; S15.11 si prova a parte sulla scena vera |
+| `disegni.ts`, `porta.ts` (`osservaPali`) | Il ridisegno della sola fascia sembra un fotogramma, con pali tagliati | Si riconosce dal ritaglio (`clip` senza regola su `#scena`) che precede la sfumatura del cielo e non si registra |
+| `fotogrammiRadi` | Annulla con `clearTimeout` un fotogramma chiesto prima della sostituzione | Tiene l'elenco dei propri e passa gli altri alla funzione vera |
+| `s3-tiro-limiti` (8), `s7-esito` "tre tiri" (4) | Contano ogni disegno, anche in mira o a scena ferma | Contano i disegni interi, con gli stessi limiti. In più: in 1 s di mira nessun disegno intero e al massimo 12 della fascia |
+| `s7-serie`, "non resta acceso nulla" (1) | Dopo "Rigioca" ora c'è un ciclo | A fine serie ancora zero. Dopo "Rigioca" al massimo 12 timer e 12 fotogrammi al secondo, senza crescere |
+| `d15` (2), `s9-scena-disegnata` (14) | Cercano il colore piatto `#22384D` della tribuna | L'orizzonte è il primo pixel verde del prato nella colonna di bordo; stesse posizioni e tolleranze. Il colore della tribuna lo provano S15.3 e S15.13 |
+| `porta.ts`, `sfondoDaLetti` | Sopra l'orizzonte suppone un colore per riga | Legge lo strato di `osservaPubblico`: S14.4 si misura sul pubblico vero |
+
+**Tempi in CI [S].** Gli stessi test, in locale: somma delle durate da 356 a 371 s in Chromium e da 329 a 336 in WebKit, cioè 2-4% in più. `s15-pubblico.spec.ts`: 16 test di scena, uno per scena, con un gol e letture ogni 200 ms fatte **dentro** la pagina (nel prototipo 16 scene durano 8-9 s in locale per motore), più circa 8 test di comportamento. Sono circa 25 test in più per motore, meno pesanti di `s14-porta`. Dopo la prima corsa si ricalcolano i pesi; se un job passa i 5 minuti si aggiunge una parte.
 
 ## 9. Contratto npm e pubblicazione
 
@@ -893,8 +1066,8 @@ A differenza dello script di partenza, se non può aumentare il numero ferma il 
 Il workflow è `.github/workflows/deploy.yml`: otto job di prova in parallelo, `unit` e sette E2E, poi `deploy`. Prima della #33 un job unico durava circa 13 minuti.
 
 1. Job `unit`: `npm ci`, `npm test`, `npm run build` e, su `main`, caricamento di `dist` per Pages.
-2. Sette job `e2e`: Chromium in 2 parti, WebKit in 5. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno installa solo il proprio browser ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
-3. `timeout-minutes: 8` su tutti i job (#47): il doppio della durata normale del più lento. Il 2026-12-30 un'installazione bloccata ha tenuto fermo un job per 14 minuti. Il margine non è ampio: lo stesso giorno, su `main`, un job WebKit è durato 431 s, 256 dei quali per scaricare i pacchetti di sistema. Un job fermato così si rilancia; il limite si alza solo se succede spesso.
+2. Sette job `e2e`: Chromium in 2 parti, WebKit in 5. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno installa solo il proprio browser (dalla #58 lo trova già nell'immagine) ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
+3. `timeout-minutes: 8` su tutti i job (#47): il doppio della durata normale del più lento. Un'installazione lenta lo supera: vedi "Installazione dei browser".
 4. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
 5. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file. Se l'elenco cambia, cambia anche in `.githooks/pre-commit`.
 6. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
@@ -904,23 +1077,48 @@ Il workflow è `.github/workflows/deploy.yml`: otto job di prova in parallelo, `
 Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`): parti uguali durerebbero tempi molto diversi. Prima della #37, con 3 parti uguali, il job più lento era arrivato a 376 s. I pesi stanno in un solo punto, nel passo che lancia i test:
 ```yaml
 env:
-  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '82:84:43:51:67' || '1:1' }}
+  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '102:51:68:54:79' || '1:1' }}
 ```
-**[V]** Durata dei job in secondi, installazione compresa, 2026-12-30. Le prime tre corse sono della PR #50: la prima con i pesi della #37, `46:80:28:41:55`, le altre due dello stesso commit con `65:81:34:45:59`. L'ultima è della #60 (PR #64), con i pesi attuali.
+**[V]** Durata dei job in secondi, installazione compresa, 2026-12-30. Le prime tre corse sono della PR #50: la prima con i pesi della #37, `46:80:28:41:55`, le altre due dello stesso commit con `65:81:34:45:59`. La quarta è della #60 (PR #64), con `82:84:43:51:67`. L'ultima è della #62 (PR #65), con i pesi attuali **[CI31]**; le durate WebKit sono in ordine crescente, non per parte.
 
 | Corsa | unit | Chromium 1/2 | 2/2 | WebKit 1/5 | 2/5 | 3/5 | 4/5 | 5/5 | Più lento |
 |---|---|---|---|---|---|---|---|---|---|
 | Pesi vecchi | 175 | 111 | 96 | 149 | 223 | 172 | 190 | 198 | 223 |
 | Pesi della #50, 1 | 162 | 90 | 159 | 211 | 166 | 158 | 207 | 117 | 211 |
 | Pesi della #50, 2 | 170 | 118 | 134 | 143 | 214 | 188 | 222 | 130 | 222 |
-| Pesi attuali (#60) | 119 | 87 | 128 | 203 | 283 | 153 | 137 | 185 | 283 |
+| Pesi della #60 | 119 | 87 | 128 | 203 | 283 | 153 | 137 | 185 | 283 |
+| Pesi attuali (#62) | 142 | 127 | 147 | 141 | 171 | 174 | 191 | 204 | 204 |
 
-- **Pesi della #60.** Con quelli precedenti i test dell'erba avevano portato un job a 313 s, oltre l'obiettivo. Nella corsa con i pesi attuali il più lento è a 283 s, ma 96 sono di installazione del browser: con i circa 30 normali sarebbero circa 217, sotto la soglia di ricalcolo, quindi i pesi restano questi.
-- Con un'installazione normale restano circa 80 s di margine sull'obiettivo; con una lenta come quella, 17. La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
-- **[V]** Con Playwright 1.66.1 le cinque parti contengono tutti i test, 327 dalla #60, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- I pesi si sono ricalcolati nella #60, dove i test dell'erba avevano portato un job a 313 s, e nella #62. Ora il job più lento è a 204 s: 96 di margine sull'obiettivo.
+- La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
+- **[V]** Con Playwright 1.66.1 le cinque parti contengono tutti i test, 354 dalla #62, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
 - `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
 - **Quando ricalcolare i pesi:** se un job supera 4 min 30 s con un'installazione normale, circa 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte. I pochi test delle rifiniture e della #17 non lo richiedono da soli.
 - I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
+
+**Installazione dei browser: da cambiare nella #58.** `npx playwright install --with-deps webkit` dura di solito 20-40 s, ma spesso si blocca. Il 2026-12-30 tre job hanno superato gli 8 minuti: uno nella PR #65 (run 52818309597), due su `main` (run 52820929420), dove hanno annullato la pubblicazione della 1.0.7.
+
+**[V]** Dai log, è lenta solo la parte dei **pacchetti di sistema**: 140 MB da `azure.archive.ubuntu.com`, a 0,1-0,4 MB/s.
+
+| Job | Pacchetti di sistema | Browser |
+|---|---|---|
+| WebKit 5/5, `main` | 140 MB in 6 min, 389 kB/s | 2 s |
+| WebKit 1/5, `main` | fermato dopo 7 min | mai cominciato |
+| WebKit 3/5, PR #65 | già l'elenco dei pacchetti, 7 MB, in 1 min 43 s; fermato dopo altri 6 min | mai cominciato |
+
+**Rimedio: l'immagine ufficiale di Playwright**, che contiene browser e pacchetti di sistema e non usa quel server. È il modo descritto nella documentazione della 1.66 ("Via Containers"). Nel job `e2e`:
+```yaml
+container:
+  image: mcr.microsoft.com/playwright:v1.66.1-resolute
+  options: --user 1001 --ipc=host
+```
+e si toglie il passo `playwright install`. `unit` e `deploy` non cambiano.
+- `resolute` è Ubuntu 26.04, lo stesso sistema delle macchine attuali: i browser sono gli stessi. **[V]** L'immagine esiste ed è di 1,08 GB compressi, uguale per i due motori.
+- `--user 1001` è l'utente dei job, come nella documentazione; `--ipc=host` serve a Chromium per non esaurire la memoria.
+- La versione dell'immagine dev'essere quella di `@playwright/test`, altrimenti i browser non si trovano. Aggiornando Playwright si cambiano insieme: un commento nel workflow lo ricorda. Se si dimentica, i test falliscono subito, non passano per sbaglio.
+- **[S]** Non provato in CI. Nella prima corsa si controllano: durata di "Initialize containers", attesa sotto 1 minuto; 354 test per motore più quelli della #58; testi e misure con i caratteri dell'immagine, che possono essere diversi (S9.4). Il limite di 8 minuti resta.
+
+Scartati: conservare in cache il browser, perché è la parte che dura 2 s e la documentazione lo sconsiglia: i pacchetti di sistema non si possono conservare così; un limite sul passo con nuovo tentativo, perché il server resta lento per molti minuti e il secondo tentativo userebbe lo stesso. Se l'immagine desse problemi, il ripiego è il limite di 3 minuti sul passo con un nuovo tentativo.
 
 ### Durata degli E2E lunghi
 **[V]** Misure in CI su WebKit, 2026-12-29:
