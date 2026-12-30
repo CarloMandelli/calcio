@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55), numero di versione (S11), erba (#60, S12-S13) e porta (#62, S14). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
+Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55), numero di versione (S11), erba (#60, S12-S13), porta (#62, S14) e pubblico (#58, S15). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
 
 ## 1. Principi
 
@@ -149,7 +149,7 @@ Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
 | Elemento | Aspetto |
 |---|---|
 | Cielo | Sfumatura verticale da `#0F2436` a `#1D4060` |
-| Tribuna | Fascia `#22384D` dall'orizzonte del prato a 5 m di altezza, 12 m dietro la porta, senza scritte né marchi |
+| Tribuna | Piena di spettatori, dall'orizzonte del prato a 5 m di altezza, 12 m dietro la porta, da un bordo all'altro; in basso un parapetto. Senza scritte né marchi. Vedi "Pubblico" |
 | Prato | Strisce parallele alla porta, larghe 3 m, `#2E7D46` e `#2A7341`, con i bordi netti; sopra, fili d'erba nitidi vicino al pallone e sfumati verso la porta: vedi "Erba" |
 | Linee | Sopra i fili d'erba, con i bordi netti. Bianche, larghe 0,12 m: linea di porta, area piccola (18,32 × 5,5 m), area di rigore (40,32 × 16,5 m). Spessore minimo sullo schermo: 1,5 px la linea di porta, 1 px le linee frontali delle due aree |
 | Dischetto | Sopra i fili d'erba. Cerchio bianco a terra a 11 m, raggio 0,15 m: più largo del pallone, così ne resta visibile un anello attorno all'ombra |
@@ -251,6 +251,62 @@ I quattro valori diversi dal prototipo sono stati misurati nello sviluppo della 
 | Opacità, direzione, lunghezza e minimo dell'ombra | S14.2, S12.3, S12.4 e S13.1-S13.3, che leggono il terreno con le ombre |
 
 Non si torna alla direzione dell'ombra del prototipo: dalla zona di sinistra il palo la nasconderebbe. Se cambia un valore della rete si rimisurano S14.5 e S14.9-S14.12.
+
+### Pubblico
+Copre S15 e S12, con gli stessi valori per rigori e punizioni e in ogni formato, tranne l'altezza del parapetto. Tecnica, ciclo dei fotogrammi e ordine degli strati sono in architettura §2, "Pubblico (#58)". Tutti i valori sono quelli misurati sul prototipo; **solo il parapetto è nuovo**.
+
+**Aspetto**
+
+| Valore | Scelta |
+|---|---|
+| Abiti, 10 colori | `#2C3E5C`, `#5C2B33`, `#2E4B3E`, `#4A3A5C`, `#5E4530`, `#3A4854`, `#1E2A3A`, `#55524C`, `#264C58`, `#6A3B34` |
+| Pelli | `#A87858`, `#98694A`, `#7C5138`, `#5A3A28` |
+| Capelli | `#1C1714`, `#2E2018`, `#4A3322`, `#5A5650`, `#241C1A` |
+| Berretti | A circa il 15% degli spettatori, con i colori degli abiti |
+| Fondo, tra una persona e l'altra | `#1A2838` |
+| Buio verso l'alto | `#0A121C`, opacità da 0,14 in basso a 0,42 in alto, su persone e fondo |
+| Ombra sulle figure | `#080E16` sulla metà destra: 0,38 sul busto, 0,28 sul viso. Nessuna luce aggiunta |
+| Testa, capelli compresi | 0,25 m di larghezza, 0,30 di altezza |
+| Spalle | 0,42-0,48 m |
+| Distanza tra i posti | 0,56 m, con scarto a caso fino a 0,08 m di lato e 0,07 in altezza; file alterne sfalsate di mezzo posto |
+| Gradino tra le file | 0,50 m in altezza, 0,80 m in profondità |
+| Altezza della tribuna | 5 m |
+| **Parapetto** | `#22384D`, con il bordo superiore `#3A5068` da 1 px. Alto 0,44 m nei rigori e 0,26 m nelle punizioni sopra l'orizzonte del prato |
+
+**Movimento**
+
+| Valore | Scelta |
+|---|---|
+| Ondeggiare | 78% degli spettatori, 1,1-1,9 px in tutto, solo di lato, un ciclo ogni 2,4-4,2 s; ognuno con il proprio ritmo |
+| Inizio dell'esultanza | Dopo 0,02-0,22 s dalla comparsa dell'esito, diverso per ognuno |
+| Braccia alzate | 92% degli spettatori, su in 0,25 s |
+| Saltelli | Tutti, da 0 a 0,35 s dopo le braccia; alti 0,16-0,36 m, tra 3,5 e 9 px; uno ogni 0,46-0,64 s |
+| Ritmo del disegno | 12 al secondo mentre ondeggia, 20 nell'esultanza |
+
+- **Colori.** Si leggono persone diverse, ma il pubblico resta un fondo scuro: pallone, maglia e porta sono sempre più chiari. Non si schiariscono abiti o visi: la rete è a 2,17 su un minimo di 2.
+- **Proporzioni.** Testa e spalle bastano a riconoscere una persona. Non si disegnano occhi, bocche o altri dettagli, che a questa scala sarebbero rumore.
+- **Ondeggiamento.** Si avverte senza attirare l'occhio. Non si aumenta: la variazione di luminosità è all'8,9% su un massimo del 10%.
+- **Esultanza.** Si riconosce dalla forma, braccia in alto e profilo mosso contro il cielo, e non da luci o colori. Un 8% tiene le braccia abbassate ma saltella: la folla non sembra copiata.
+- **Orlo superiore: va bene così.** Il fondo finisce con una linea diritta e l'ultima fila di teste la interrompe appena. Il cielo, più chiaro e azzurro, la stacca (circa 1,5:1): è un confine tranquillo e non serve altro. Nell'esultanza braccia e teste lo superano, ed è il momento in cui il gol si nota di più. Niente tetto, ringhiera, luci o sfumatura.
+- **Passaggio al prato: si aggiunge il parapetto.** Nel prototipo le persone sembrano spuntare dall'erba: l'orizzonte taglia la fila più bassa al mento nei rigori e ne lascia solo la cima delle teste, 2-5 px, nelle punizioni. Un muretto semplice spiega il taglio e separa il pubblico dal verde.
+  - **Altezza.** Copre per intero la fila tagliata e finisce appena sotto i visi della successiva. Servono due valori perché l'orizzonte è a 1,8 m nei rigori e a 3,0 m nelle punizioni. Sullo schermo è alto circa 9-11 px nei rigori e 5-7 nelle punizioni.
+  - **Disegno.** Va da un bordo all'altro della scena, fino all'orizzonte, con il lato alto su un pixel intero. Si disegna nello strato del pubblico, dopo gli spettatori e dopo il buio: i suoi colori restano esatti. Sta quindi dietro a porta, rete e figure e non copre il prato.
+  - È fermo, liscio, senza scritte, cartelloni o pannelli. Durante l'esultanza le teste della fila coperta spuntano da dietro: è corretto.
+  - Non è una zona vuota della tribuna: S15.1 si controlla sopra il parapetto.
+- **Prato dietro la porta: va bene così.** Comincia di netto sotto il parapetto, senza sfumature, ombre della tribuna o pista.
+- **Punizioni laterali.** La tribuna resta parallela allo schermo e più bassa che nei rigori, perché la visuale è più alta. Si accetta: sopra il parapetto restano quattro file di teste, e alzarla toglierebbe cielo e aumenterebbe il costo.
+
+**Se cambia un valore** si rimisura nei quattro formati, in un rigore e in una punizione da ciascuna zona, in Chromium e WebKit:
+
+| Cambia | Si rimisura |
+|---|---|
+| Colori, ombre o buio | S15.3, S15.13-S15.15, S14.4 |
+| Proporzioni, posti o altezza | S15.1, S15.13-S15.15, S15.17, S15.19 |
+| Ondeggiamento | S15.5, S15.10, S15.15 |
+| Esultanza | S15.7, S15.10, S15.13-S15.15, S15.17 |
+| Parapetto, quindi anche ora | S15.13-S15.15, S14.4 |
+
+Il parapetto ha una luminanza di 0,037 (0,076 il bordo), sotto lo 0,118 del punto già misurato: i contrasti non dovrebbero peggiorare. La variazione di luminosità invece va misurata, perché cambia la parte mobile di ogni riquadro. Se superasse il 10%, si toglie il parapetto e si torna al prototipo, già misurato: non si ritoccano colori o movimento.
 
 ### Scia
 **Forma della scia.** È un nastro continuo, largo come il pallone vicino a esso e a punta all'altro capo, anche dopo un rimbalzo. Vale in entrambe le modalità. Sui punti proiettati sullo schermo, dal più vecchio al più recente:
@@ -371,8 +427,10 @@ y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a
   | "Parata" | Resta dov'è, anche piegato o a metà tuffo, con il bordo bianco: il pallone può essere fermo contro di lui |
   | Tuffo iniziato, altri esiti | Lo completa. Dopo un gol, un fuori o un palo dura al massimo 0,12 s (D30): un portiere in ritardo finisce di distendersi mentre il pallone è in rete, e si capisce che è arrivato tardi. Dopo "Barriera" può durare fino a 0,68 s: si era già lanciato |
   | Tuffo non iniziato (solo "Barriera") | Finisce di piegarsi e resta piegato. Non si tuffa, perché il pallone non arriva più, e non si rialza: sarebbe un movimento in più accanto al riquadro, senza significato per il giocatore |
-- La scia segue il pallone finché è disegnato e si spegne da sola. Dopo 1,9 s la scena è ferma.
-- Nessun tocco interrompe il movimento. Il nuovo tiro o la fine serie arrivano dopo l'attesa di S7.6, a scena ormai ferma; se arrivassero prima, il movimento si interrompe senza lasciare residui.
+- La scia segue il pallone finché è disegnato e si spegne da sola.
+- **Pubblico.** Al gol esulta dalla comparsa dell'esito fino al nuovo tiro o alla fine serie; con gli altri esiti continua a ondeggiare come prima, senza reagire (D46). Al nuovo tiro torna a ondeggiare dentro la dissolvenza di 200 ms.
+- Dopo 1,9 s resta fermo tutto tranne il pubblico. Con il movimento ridotto è fermo anche quello.
+- Nessun tocco interrompe il movimento. Il nuovo tiro o la fine serie arrivano dopo l'attesa di S7.6, quando si muove ormai solo il pubblico; se arrivassero prima, il movimento si interrompe senza lasciare residui.
 
 ### Uscita di lato nei rigori
 L'inquadratura non cambia: sulla linea di porta la scena mostra 4,71 m per lato e il pallone passa al massimo a 4,46 m dal centro (S5.8). Un colpo al bordo valido a metà altezza passa a 4,13-4,34 m. Valori calcolati, in px, quando il pallone supera la linea:
@@ -479,7 +537,7 @@ A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo
 
 | Esito | Titolo | Frase | Icona | Fondo icona | Segnale nella scena |
 |---|---|---|---|---|---|
-| Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete si gonfia dove il pallone la tocca e torna a riposo in 0,8 s al massimo; se il pallone non ci arriva, resta ferma |
+| Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete si gonfia dove il pallone la tocca e torna a riposo in 0,8 s al massimo; se il pallone non ci arriva, resta ferma. Il pubblico alza le braccia e saltella fino al nuovo tiro o alla fine serie |
 | Parata | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
 | Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa dorati: luce `#FFC53D`, passaggio `#D99A1E`, ombra `#A87212`. La rete resta ferma |
 | Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px dietro a tutti i giocatori, all'esterno di quello chiaro. Segue la sagoma di ciascuno: si vede anche tra le teste e tra le gambe, ed è voluto |
@@ -498,6 +556,7 @@ Il lato è quello visto da chi calcia e arriva dal dato `uscita` della simulazio
 - Si leggono di seguito al titolo: "Fuori. A sinistra della porta." Sono brevi perché a 320 px la frase ha solo 196 px di larghezza: anche con un carattere largo e testo al 130% occupano al massimo due righe e restano nel riquadro.
 - L'icona segue la frase: una freccia a sinistra accanto a "A destra" la contraddirebbe.
 
+- Il pubblico reagisce solo al gol, e mai prima del riquadro: così l'esultanza è un segnale chiaro e non anticipa l'esito. È un rinforzo: il gol si capisce anche senza, da pallone, titolo, frase e icona.
 - Il riquadro compare insieme a `data-esito`, con una dissolvenza di 150 ms.
 - Pallone, giocatori della barriera e portiere completano il movimento come in "Fine del tiro" (sezione 4).
 - Il riquadro resta per tutta l'attesa di S7.6 e sparisce quando si prepara il tiro successivo. Dopo il quinto tiro, allo stesso momento compare la fine serie.
@@ -581,7 +640,7 @@ Minimo 4,5:1 per i testi e 3:1 per segni e bordi che servono a capire. Valori ca
 | Icone di esito `#0E1B2A` sul fondo meno contrastato (`#FF9F5A`) | 8,6 |
 | `#7F95AB` su `#0E1B2A` / su `#1B2E42` | 5,6 / 4,5 |
 | Segno `#D6002A` sul pallone / sui pannelli grigi | 5,0 / 3,5 |
-| Testa del portiere `#FFD9B8` sulla striscia chiara senza fili / sulla tribuna | 3,8 / 9,1 |
+| Testa del portiere `#FFD9B8` sulla striscia chiara senza fili / sul riquadro più chiaro del pubblico | 3,8 / 4,7 |
 | Pantaloncini `#14202E` su maglia e calzettoni | 10,4 |
 
 Sul prato con i fili il contrasto cambia da punto a punto. Conta il riquadro di 8 × 8 px peggiore (S12.3), misurato sul prototipo nelle 32 scene:
@@ -604,10 +663,21 @@ L'ombra del pallone ha un contrasto con il prato attorno pari in media al 106% d
 
 Con "Palo" non si contano i singoli pixel. L'oro supera 3:1 di poco, quindi un pixel di bordo, coperto solo in parte, non ci arriva mai. Dove il palo è largo circa 3 px il conto scende al 45%, nelle punizioni laterali tra 320 e 390 px di larghezza: dice come cadono i pixel, non quanto si vede la fascia, che resta larga uguale. Il bianco ha margine e il problema non si pone. L'oro ha un margine piccolo, quindi `#FFC53D` non si scurisce. Il segnale non è affidato al solo colore, perché ci sono anche titolo, frase e icona. Le ombre dei pali hanno con il prato un contrasto di circa 1,8 (calcolato): sono un dettaglio, non un'informazione, e passano sotto le linee, che restano bianche. La rete è volutamente tenue: l'esito lo dicono anche il pallone e il riquadro.
 
+**Pubblico.** Contrasto con il colore medio del riquadro di 8 × 8 px peggiore, in mira e nell'esultanza, misurato sul prototipo, quindi **senza parapetto**, in 16 scene, Chromium e WebKit:
+
+| Elemento | Misurato, caso peggiore | Minimo |
+|---|---|---|
+| Pallone in aria e bordo della barriera `#F4F6F8` | 5,84 | 4,5 il pallone, 3 il bordo |
+| Maglia del portiere `#FFC53D`; i guanti bianchi hanno di più | 4,04 | 3 |
+| Linee della rete, con la loro opacità | 2,17; 2,16 su 4 minuti di mira | 2 |
+| Pallone contro il punto più chiaro del pubblico, visi e mani compresi | 4,45 | 3 |
+
+Mentre il pubblico ondeggia, la luminosità media di un riquadro di 40 × 40 px varia al massimo dell'8,9%, su un limite del 10%. Nell'esultanza la luminanza cambia al massimo di 0,012, contro una soglia dei lampeggi di 0,1. I margini stretti sono la rete e la variazione. Sul parapetto i contrasti calcolati sono 11,1 per il pallone, 7,6 per la maglia e 3,4 per la rete.
+
 La testa ha quasi la stessa luminosità della maglia: a separarle è il bordo scuro. Pantaloncini e maglia della barriera, scuri, sul prato scuro scendono a 2,8: li rendono leggibili le parti gialle vicine e il bordo chiaro, che quindi non si possono togliere.
 
 ### Movimento ridotto
-Con `prefers-reduced-motion: reduce` si tolgono scia, rigonfiamento della rete e tutte le dissolvenze: i cambi sono immediati. Sul gol la rete resta a riposo e il pallone si ferma contro di essa, poi cade; pali, ombre e forma della rete sono identici. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. L'erba è ferma per tutti, quindi resta identica. Nessun elemento lampeggia.
+Con `prefers-reduced-motion: reduce` si tolgono scia, rigonfiamento della rete e tutte le dissolvenze: i cambi sono immediati. Sul gol la rete resta a riposo e il pallone si ferma contro di essa, poi cade; pali, ombre e forma della rete sono identici. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. L'erba è ferma per tutti, quindi resta identica. Il pubblico è lo stesso ma sempre fermo, anche al gol (D47): stesse persone, stessi posti, braccia abbassate. È decorativo e non si perde alcuna informazione. Nessun elemento lampeggia, nemmeno senza movimento ridotto.
 
 ### Etichette
 Identificativi e nomi accessibili, utili anche ai test:
@@ -625,6 +695,7 @@ Identificativi e nomi accessibili, utili anche ai test:
 | Numero di versione | `versione` | testo |
 | Fine serie | `rigioca`, `cambia-modalita` | `button`, nome uguale al testo |
 
+- Il pubblico è decorativo: il nome del canvas non lo cita e l'esultanza non produce annunci. L'esito lo dice già il riquadro.
 - Pagina con `lang="it"` e titolo "Punizioni e rigori". Ogni schermata ha un solo `h1`; in quella di tiro è nascosto alla vista: "Rigori" o "Punizioni".
 - Limite noto: scegliere il punto e dosare la potenza richiede vista e tocco. Il gioco con lettore di schermo non è garantito e la spec non lo chiede.
 
@@ -658,8 +729,8 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 - Cifre della potenza con `font-variant-numeric: tabular-nums`, per non far ballare il testo.
 - Icone e disegni: SVG scritti nel codice, tratto pieno, senza sfumature. Nessuna immagine, font o risorsa esterna (D14).
 - Nessun logo, marchio, stemma, nome di squadra o di giocatore.
-- Scena: illustrazione curata, di sera (D37). La trama serve a riconoscere i materiali e resta più tenue di ciò che si deve seguire: pallone, linee, portiere e barriera.
-- Colori come variabili CSS in `stile.css`; i valori della scena in un solo punto di `rendering`, quelli di strisce e fili in `rendering/prato.ts`, quelli di pali e ombre in `rendering/porta.ts`, forma e rigonfiamento della rete in `rendering/rete.ts`.
+- Scena: illustrazione curata, di sera (D37). La trama serve a riconoscere i materiali e resta più tenue di ciò che si deve seguire: pallone, linee, portiere e barriera. Il pubblico è la parte più scura e meno accesa.
+- Colori come variabili CSS in `stile.css`; i valori della scena in un solo punto di `rendering`, quelli di strisce e fili in `rendering/prato.ts`, quelli di pali e ombre in `rendering/porta.ts`, forma e rigonfiamento della rete in `rendering/rete.ts`, colori del pubblico e parapetto in `rendering/figura-pubblico.ts`, posti e movimento in `rendering/pubblico.ts`.
 
 ## 11. Controlli per il tester
 
@@ -690,9 +761,17 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Oltre la linea senza gol: dopo l'esito il pallone non è mai disegnato dentro il rettangolo della porta | S7.2 |
 | Situazione C, a più di 1 m di profondità dalla visuale: un pallone ancora in aria 1,5 s dopo l'esito è disegnato con la sua ombra fino a quell'istante, poi spariscono entrambi; se è a terra restano visibili | S7.2 |
 | Situazione D: dopo l'esito il pallone non si muove; se è in aria con `z > 2` scende in verticale fino a terra, con x e z invariati | S7.2 |
-| Tra 1,95 s dopo l'esito e il cambio di schermata o di tiro, due immagini della scena sono identiche | S7.3 |
+| Prima del tiro, e tra 1,95 s dopo l'esito e il cambio di schermata o di tiro, due immagini della scena sono identiche fuori dalla zona del pubblico; con il movimento ridotto lo sono per intero | S7.3, S15.11, S15.16 |
+| Pubblico, nei quattro formati, in un rigore e da ciascuna zona: sopra il parapetto è pieno da un bordo all'altro, anche dietro la rete; almeno 5 colori di abiti; stesse persone dopo "Rigioca" e dopo la rotazione | S15.1, S15.3, S15.4 |
+| Parapetto, nelle stesse scene: `#22384D` con bordo superiore `#3A5068` da 1 px, da un bordo all'altro e fino al prato; alto 0,44 m nei rigori e 0,26 m nelle punizioni alla scala della tribuna (tolleranza 1 px); fermo in mira e nell'esultanza. In mira, subito sopra, nessuna testa è ridotta alla sola cima | sezione 4, S15.11, S15.12 |
+| Contrasti del pubblico con il parapetto, in mira e nell'esultanza: almeno 4,5 per il pallone, 3 per maglia, guanti e bordo della barriera, 2 per la rete; ogni punto almeno 3 con il pallone; pali e traversa come in S14.4 | S15.13, S15.14, S14.4 |
+| Luminosità media di ogni riquadro di 40 × 40 px, parapetto compreso, in 10 s di mira: varia al massimo del 10%. Nell'esultanza cambia di meno di 0,1 di luminanza | S15.15 |
+| Ondeggiamento: almeno metà degli spettatori si muove, di 1-3 px in tutto, con un ciclo di almeno 2 s e non tutti insieme; fino all'esito non dipende dal tiro | S15.5, S15.6 |
+| Gol: niente prima dell'esito; esultanza iniziata entro 0,3 s, tre quarti con le braccia alzate entro 0,6 s, saltelli di 3-10 px non simultanei; dura fino al nuovo tiro o alla fine serie, senza allungare l'attesa. Con gli altri esiti il pubblico continua a ondeggiare | S15.7, S15.8, S15.9 |
+| Pubblico sempre dietro a porta, rete, pallone, scia, portiere e barriera, e mai sopra il prato, anche nell'esultanza | S15.12 |
+| Con la pagina nascosta, il velo di rotazione, la scelta e la fine serie il pubblico non si anima; al ritorno riprende da dov'era | S15.18 |
 | In `esito` "Tira" è visibile, disattivato e nello stesso rettangolo; toccarlo, o toccare il pallone, non cambia nulla e non abbrevia l'attesa | S3.4, S7.6 |
-| Nuovo tiro e "Rigioca": punto al centro, potenza vuota, riquadro vuoto; a parità di scenario la scena è identica a quella di un tiro mai giocato | S7.6, S7.7 |
+| Nuovo tiro e "Rigioca": punto al centro, potenza vuota, riquadro vuoto; a parità di scenario la scena, escluso il pubblico, è identica a quella di un tiro mai giocato | S7.6, S7.7 |
 | Dito appoggiato prima del cambio, o doppio tocco a cavallo del cambio: nessun effetto sulla schermata nuova. Anche "Cambia modalità" sopra "Rigori", e scelta sopra pallone e "Tira" | S7.6, S7.7, S1.2 |
 | Tre e cinque tocchi su "Cambia modalità", a 120 ms l'uno dall'altro: resta la scelta; dopo 300 ms di pausa un tocco su "Rigori" apre il tiro | S7.7, S1.2 |
 | Scia, sui vertici disegnati: con cambi di direzione fino a 60° due tratti consecutivi hanno gli stessi due vertici in comune; oltre, il cuneo esterno è chiuso; nessun tratto è più corto di 1 px. Con un rimbalzo a terra, sul palo e sulla barriera | sezione 4 |
@@ -734,6 +813,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Su un telefono reale: segno leggibile sotto il pollice, comandi raggiungibili con una mano, barriera e portiere distinguibili da 25 m e 12 m di lato; salto della barriera e passaggio sotto i piedi riconoscibili | manuale |
 | Sull'iPhone dell'utente, una serie per modalità: vicino al pallone si distinguono i singoli fili? Sembra erba curata, e non pelliccia o rumore? Verso la porta sfuma in modo naturale? Pallone, dischetto, linee, portiere, barriera e ombra si riconoscono senza sforzo? Si vedono scatti, soprattutto tra una punizione e l'altra? Lo stile va bene anche per porta, pubblico, giocatori e pallone? | manuale, S12.7, S12.9, S13.1, S13.7 |
 | Sull'iPhone dell'utente, una serie per modalità, con almeno un gol forte e uno lento: i pali sembrano tondi? Si notano le loro ombre sull'erba, senza scambiarle per linee? La rete sembra morbida? Sul gol si vede che si gonfia dove arriva il pallone, anche nelle punizioni? Pallone e portiere restano leggibili davanti alla rete? Si vedono scatti mentre si gonfia? | manuale, S12.7, S12.9, S14.1, S14.2, S14.6 |
+| Sull'iPhone dell'utente, una serie per modalità, con almeno un gol, poi 5 minuti di gioco: si riconoscono persone, e non macchie? La tribuna sembra piena? Il muretto in basso è naturale? Mentre si mira il pubblico disturba? Il pallone in aria si segue bene? Al gol si nota l'esultanza, anche nelle punizioni? Si vedono scatti? Il telefono scalda in modo evidente? | manuale, S12.7, S12.9, S15.1-S15.3, S15.7, S15.10, S15.15, S15.17, S15.19 |
 | Su un telefono reale, con VoiceOver o TalkBack: l'esito dei tiri 1-4 si sente per intero | manuale |
 | Su un telefono reale: un rigore calciato troppo di lato si riconosce come fuori anche senza leggere la frase | manuale |
 | Su un telefono reale, l'utente gioca almeno una serie di rigori e una di punizioni, con tiri lenti e forti, e risponde: il portiere sembra ancora sapere dove va il pallone o aspettarlo in posizione? Si nota che si piega, anche da lontano? Da come si piega si indovina il lato (non si deve)? Nelle punizioni lente (potenza 20-30%), mentre aspetta piegato, sembra pronto o bloccato? Il passaggio al tuffo è naturale? Dopo "Barriera" sta bene che resti piegato? | manuale, S5.10, S5.11 |
