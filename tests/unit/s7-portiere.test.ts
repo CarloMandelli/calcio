@@ -60,7 +60,7 @@ function controlla(tiro: Tiro, caso: string): { fine: Istantanea; contatti: Cont
 /** Portiere già fermo in tuffo: il corpo va dal centro verso la direzione data. */
 function inTuffo(x: number, y: number, inclinazione: number): PianoPortiere {
   const centro = { x, y, z: 0 }
-  return { zona: inclinazione < 0 ? 'sinistra' : 'destra', ritardo: -10, da: centro, a: centro, inclinazione }
+  return { zona: inclinazione < 0 ? 'sinistra' : 'destra', ritardo: -10, inizioTuffo: -10, da: centro, a: centro, inclinazione }
 }
 
 const FERMO: Vec3 = { x: 0, y: 0, z: 0 }
@@ -119,8 +119,9 @@ describe('Contatti ravvicinati tra portiere e palo', () => {
       const inclinazione = lato * tra(1.1, 1.75)
       const mani = tra(3.2, 3.75)
       const fine = { x: lato * (mani - 1.4 * Math.abs(Math.sin(inclinazione))), y: tra(0.3, 1.8), z: 0 }
+      const inizio = inMoto ? -tra(0.05, 0.45) : 0
       const piano: PianoPortiere = inMoto
-        ? { ...inTuffo(0, 0.95, inclinazione), a: fine, ritardo: -tra(0.05, 0.45) }
+        ? { ...inTuffo(0, 0.95, inclinazione), a: fine, ritardo: inizio, inizioTuffo: inizio }
         : inTuffo(fine.x, fine.y, inclinazione)
       const altezzaMani = Math.max(0.15, fine.y + 1.4 * Math.cos(inclinazione))
       const bersaglio = { x: lato * tra(3.0, 3.8), y: Math.max(0.12, altezzaMani + tra(-0.4, 0.4)), z: tra(-0.1, 0.2) }

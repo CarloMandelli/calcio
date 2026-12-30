@@ -54,6 +54,7 @@ it('tra un passo e l\'altro pallone e portiere sono sul segmento che unisce le d
   }
   const volo = creaVolo(creaTiro(scenario, comando))
   const secondi = 0.0071
+  const preparazioni = new Set<number>()
   // Il disegno segue la simulazione con un passo di ritardo
   for (let i = 1; i <= 30; i++) {
     const { pallone, portiere } = volo.avanza(secondi)
@@ -72,5 +73,9 @@ it('tra un passo e l\'altro pallone e portiere sono sul segmento che unisce le d
     }
     const [posaPrima, posaDopo] = [a.portiere!.posa, b.portiere!.posa]
     expect(portiere!.posa, `fotogramma ${i}, posa`).toBeCloseTo(posaPrima + (posaDopo - posaPrima) * t, 9)
+    const [piegaPrima, piegaDopo] = [a.portiere!.preparazione, b.portiere!.preparazione]
+    expect(portiere!.preparazione, `fotogramma ${i}, preparazione`).toBeCloseTo(piegaPrima + (piegaDopo - piegaPrima) * t, 9)
+    preparazioni.add(portiere!.preparazione)
   }
+  expect(preparazioni.size).toBeGreaterThan(5)
 })

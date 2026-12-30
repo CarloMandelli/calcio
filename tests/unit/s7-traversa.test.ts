@@ -1,15 +1,55 @@
 import { describe, expect, it } from 'vitest'
 import type { Comando, Vec3 } from '../../src/comune/tipi'
 import { puntoValido } from '../../src/fisica/lancio'
+import type { Pallone } from '../../src/fisica/pallone'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, creaTiroDaPallone, type Tiro } from '../../src/simulazione/tiro'
 
 type Caso = Comando & { seed: number }
 
-/** Senza la regola di appoggio il pallone restava immobile sulla traversa fino a 5 s. */
-const CASO_NOTO: Caso = { seed: 64, u: 0.11938560817940023, v: -0.6195986403421782, potenza: 0.3239363290480973 }
-const BLOCCATI: Caso[] = [
-  CASO_NOTO,
+const NULLO: Vec3 = { x: 0, y: 0, z: 0 }
+
+/**
+ * Rigori deviati dal portiere sulla traversa: senza la regola di appoggio il pallone vi restava immobile fino a 5 s. Con il
+ * tuffo a tempo lo stesso seed dà un'altra deviazione, quindi si riparte dal pallone di allora un passo prima del tocco,
+ * `da` secondi dopo il tiro: da lì il portiere non lo toccava più.
+ */
+const BLOCCATI: { seed: number; da: number; fine: number; pallone: Pallone }[] = [
+  {
+    seed: 64,
+    da: 247 / 240,
+    fine: 4.15,
+    pallone: {
+      posizione: { x: 0.08079492380287788, y: 2.6618581142868316, z: 0.058361084280553276 },
+      velocita: { x: 2.335898865977099, y: -0.5692783764341088, z: -0.6374555810562542 },
+      effetto: NULLO,
+    },
+  },
+  {
+    seed: 68,
+    da: 183 / 240,
+    fine: 3.9,
+    pallone: {
+      posizione: { x: -0.18136241857600605, y: 2.655465861987256, z: 0.06988434966960781 },
+      velocita: { x: -4.007180337818152, y: -0.23586615066204236, z: -0.6520345774361179 },
+      effetto: NULLO,
+    },
+  },
+  {
+    seed: 98,
+    da: 223 / 240,
+    fine: 4.04,
+    pallone: {
+      posizione: { x: -0.758042031718759, y: 2.6565366141590716, z: 0.06757182822256694 },
+      velocita: { x: -2.663444334852544, y: -0.4072526495111409, z: -0.7001536215273528 },
+      effetto: NULLO,
+    },
+  },
+]
+
+/** I comandi da cui venivano: arrivano ancora sulla traversa. */
+const COMANDI_BLOCCATI: Caso[] = [
+  { seed: 64, u: 0.11938560817940023, v: -0.6195986403421782, potenza: 0.3239363290480973 },
   { seed: 68, u: -0.2355516789180933, v: -0.3924534723593171, potenza: 0.6788156618731169 },
   { seed: 98, u: 0.037227035284613796, v: -0.5431101117949514, potenza: 0.4027716173803302 },
 ]
@@ -75,10 +115,11 @@ function osserva(tiro: Tiro) {
 }
 
 describe('Appoggio su pali e traversa', () => {
-  it('S7.3 caso noto: scivola giù dalla traversa e finisce "Palo" prima di 5 s', () => {
-    const { immobile, fine } = osserva(lancia(CASO_NOTO))
+  it.each(BLOCCATI)('S7.3 caso noto, seed $seed: scivola giù dalla traversa e finisce "Palo" prima di 5 s', ({ da, fine: attesa, pallone }) => {
+    const { immobile, fine } = osserva(creaTiroDaPallone(pallone))
     expect(fine).toMatchObject({ esito: 'Palo', ultimoContatto: 'palo' })
-    expect(fine.tempo).toBeCloseTo(4.15, 1)
+    expect(da + fine.tempo).toBeCloseTo(attesa, 1)
+    expect(da + fine.tempo).toBeLessThan(5)
     expect(immobile).toBeLessThanOrEqual(5)
   })
 
@@ -100,7 +141,7 @@ describe('Appoggio su pali e traversa', () => {
   })
 
   it('S7.3 e S4.7 tiri mirati alla traversa: nessun pallone immobile in aria, nessuna energia in più', () => {
-    for (const c of [...BLOCCATI, ...mirati()]) {
+    for (const c of [...COMANDI_BLOCCATI, ...mirati()]) {
       const { immobile, aumento, contatti, minima } = osserva(lancia(c))
       const caso = JSON.stringify(c)
       expect(contatti, caso).toBeGreaterThan(0)
