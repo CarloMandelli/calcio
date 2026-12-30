@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; nel codice dalla PR #65, versione 1.0.7, con le differenze indicate. **[E32]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.7 con il pubblico della #58; da confermare nel codice con quella card. **[CI31]**: letto nei log della CI, PR #65.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; nel codice dalla PR #65, versione 1.0.7, con le differenze indicate. **[E32]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.7 con il pubblico della #58; nel codice dalla PR #68, versione 1.0.12, con le differenze indicate. **[E33]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.12 con il tuffo della #66; da confermare nel codice con quella card. **[CI31]**: letto nei log della CI, PR #65. **[CI32]**: lo stesso, PR #68.
 
 ## 1. Stack
 
@@ -38,7 +38,8 @@ src/
                              figura-portiere.ts, figura-barriera.ts, linea-campo.ts, fine-tiro.ts, onda-rete.ts,
                              scia.ts, nastro-scia.ts (dalla #51), prato.ts, terreno.ts (dalla #60);
                              con la #62 porta.ts e rete.ts, strato.ts al posto di terreno.ts, via onda-rete.ts;
-                             con la #58 pubblico.ts e figura-pubblico.ts
+                             con la #58 pubblico.ts e figura-pubblico.ts;
+                             con la #66 movimento-portiere.ts (e simulazione/svolgimento.ts)
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
@@ -429,7 +430,9 @@ Copre S15 e S12. Cambiano `rendering` e il ciclo dei fotogrammi in `main.ts`; fi
 **Figure preparate una volta.** Un canvas nascosto contiene 48 spettatori in 6 posizioni delle braccia, da abbassate ad alzate. Ogni posto della tribuna copia una di queste figure, spostata di pixel interi: niente sfocature né forme ridisegnate. Nella scena ci sono 390-420 posti, di cui circa 330 copiati nei rigori.
 - **Tribuna.** Resta alta 5 m e 12 m dietro la porta, parallela allo schermo. File ogni 0,50 m in altezza e 0,80 m in profondità, posti ogni 0,56 m, sfalsati di mezzo posto tra una fila e l'altra e spostati a caso fino a 0,08 m di lato e 0,07 in altezza: senza, le teste formano una griglia. Si disegna dalla fila più lontana.
 - Una sola misura per tutte le file: la differenza è di circa un decimo e non si nota. Rifare le figure per ogni fila moltiplicherebbe la memoria.
+- Il busto scende fino a 0,62 m sotto il collo, più di un gradino: tra una fila e l'altra non resta fondo scoperto.
 - A figura ferma si copia solo la parte occupata, meno di metà della cella.
+- **Parapetto (D48, design §4).** Una fascia liscia ai piedi della tribuna, alta 0,44 m nei rigori e 0,26 m nelle punizioni sopra l'orizzonte, con il bordo superiore da 1 px su un pixel intero. Si disegna nello strato del pubblico, dopo persone e buio, quindi sta dietro a porta, rete e figure e i suoi colori restano esatti. È il motivo per cui il disegno riceve la modalità.
 - Le file alte sono più scure: una sola passata di fasce sottili con `source-atop`, che tocca solo ciò che è già disegnato. Una passata per fila costava quanto le figure.
 - **Casualità.** `creaCasuale` con semi costanti scritti nel codice, un generatore per fila e uno per figura, come per l'erba: nessuna estrazione della simulazione. I posti si numerano dal centro verso i lati, quindi formato, modalità e rotazione non cambiano chi siede dove.
 
@@ -452,6 +455,13 @@ spettatori(file: number, perFila: number): Spettatore[]
 posa(s: Spettatore, t: TempoPubblico, scala: number): { dx: number; dy: number; braccia: number }  // px CSS; 0-1
 tacca(t: TempoPubblico): string                 // cambia solo quando c'è qualcosa di nuovo da disegnare
 fermaTempo(t: TempoPubblico): TempoPubblico     // l'istante della tacca: stessa tacca, stessa immagine
+finoAllaTacca(tempo: number): number            // s fino alla prossima tacca di chi ondeggia: attesa del ciclo in mira
+// figura-pubblico.ts
+type Pubblico = {
+  cima(p: Proiezione): number   // riga più alta, in px CSS, che uno spettatore può raggiungere: da qui comincia lo strato
+  disegna(ctx, p: Proiezione, modalita: Modalita, larghezza: number, tempo: TempoPubblico): void
+}
+creaPubblico(creaCanvas: () => HTMLCanvasElement): Pubblico
 // scena.ts
 type Vista = { …; pubblico: TempoPubblico }
 type Strati = { terreno: Strato; rete: Strato; tribuna: Strato; pubblico: Pubblico }
@@ -518,6 +528,160 @@ Lo strato del pubblico usa la chiave del terreno più la tacca. **Nessun indizio
 | Braccia alzate | 92% degli spettatori, in 0,25 s | Almeno 75% entro 0,6 s dall'esito |
 | Saltelli | 0,16-0,36 m, tra 3,5 e 9 px; uno ogni 0,46-0,64 s | Il limite in px serve: nelle punizioni a 320 px alcuni sarebbero sotto 3 px |
 | Ritmo | 12 e 20 al secondo | Oltre 20 nell'esultanza si perde fluidità; in mira 20 costa circa due terzi in più |
+
+### Tuffo, presa e rialzata (#66) [E33]
+Copre S16. **In attesa di due decisioni**, che cambiano valori ma non struttura: limiti della presa (product owner) e istante della scritta (utente). Vedi "Decisioni aperte". Cambia solo il disegno: `fisica` e `avversari` non si toccano, `simulazione/tiro.ts` aggiunge soltanto letture.
+
+**Il tiro si conosce in anticipo.** Al rilascio di "Tira", `svolgi` simula per intero una **seconda copia** del tiro, con lo stesso scenario e lo stesso comando, e ne conserva percorso e tocchi. Da lì `creaMovimentoPortiere` ricava una volta sola stacco, presa o respinta e movimento. Il tiro mostrato resta quello di `creaVolo`, invariato. Costo: 0,13 ms in media, 2,6 al massimo su Mac M1 Max.
+- Nessun indizio per chi gioca: fino allo stacco si disegna la simulazione. Prima dell'esito si vede solo ciò che il portiere ha già fatto, cioè tenere il pallone o cadere. `data-esito`, riquadro, punteggio e bordo bianco dipendono ancora solo da `volo`.
+- Nessuna estrazione casuale: a parità di tiro il movimento è lo stesso.
+
+**Moduli.**
+
+| File | Che cosa fa |
+|---|---|
+| `simulazione/tiro.ts` | Registra i tocchi mentre avvengono; espone `contatti()`, `pallone()` e `piano`. La simulazione non li rilegge. `Volo` aggiunge `tempo()`, l'istante mostrato. `portiereMostrato` e `fermoDa` non servono più al gioco e si tolgono con i loro test, sostituiti da quelli di S16 |
+| `simulazione/svolgimento.ts`, nuovo | `svolgi` |
+| `rendering/movimento-portiere.ts`, nuovo | Classificazione e moto del corpo, delle mani e del pallone tenuto. Funzioni pure, senza canvas |
+| `rendering/figura-portiere.ts` | Aggiunge gambe piegate, gomiti e mani libere. Con i valori a zero dà la figura di oggi, punto per punto |
+| `rendering/fine-tiro.ts` | Situazione D: un pallone in aria e non tenuto cade anche vicino alla porta |
+| `rendering/scena.ts` | Pallone tenuto, ombra del portiere |
+| `rendering/esito.ts`, `interfaccia.ts` | Frase della presa |
+| `main.ts` | Crea il movimento al rilascio, lo legge con `tempoMostrato()`, lo ferma sotto il velo |
+
+```ts
+// svolgimento.ts
+type Svolgimento = {
+  finale: Istantanea
+  contatti: readonly { tipo: Contatto; tempo: number; prima: Pallone; dopo: Pallone }[]
+  piano: PianoPortiere | null
+  percorso: readonly Vec3[]          // centro del pallone a ogni passo
+}
+svolgi(s: Scenario, c: Comando, opzioni?: OpzioniTiro): Svolgimento
+// movimento-portiere.ts; ogni tempo è in secondi dalla partenza del tiro
+type PortiereMostrato = Portiere & {
+  raccolta: number                   // gambe piegate, 0-1
+  mani: readonly [PuntoFigura, PuntoFigura] | null   // null: lungo il corpo, secondo posa
+  gomiti: number                     // 0-1
+}
+type MovimentoPortiere = {
+  stacco: number
+  presa: { tempo: number; raccoglie: boolean; fermato: boolean } | null
+  aTerra: number | null              // null se non cade
+  inizioRialzata: number | null
+  fine: number                       // da qui è fermo
+  portiere(t: number): PortiereMostrato
+  pallone(t: number): Vec3 | null    // null se segue la simulazione
+}
+creaMovimentoPortiere(sv: Svolgimento, opzioni: { ridotto: boolean }, palloneDopo: (t: number) => Vec3): MovimentoPortiere | null
+```
+**Per la #59.** Moto e aspetto si toccano solo in `PortiereMostrato`: centro, asse, `posa`, `preparazione`, `raccolta`, mani e gomiti. La #59 può ridisegnare la figura da questi dati senza cambiare `movimento-portiere.ts`; il movimento sul posto in mira è un'altra funzione che dà lo stesso tipo.
+
+**Stacco.** È il tocco; con più tocchi l'ultimo entro 0,20 s dalla fine del tuffo; senza tocchi la fine del tuffo; se l'esito arriva prima del tuffo, l'esito. In una presa è il tocco che la decide.
+- Se cadendo il corpo finirebbe sul pallone, si provano nell'ordine attese in aria di 0,05-0,20 s, mai oltre 0,20 s dalla fine del tuffo, e poi una caduta quasi in verticale. Vale la prima che non lo tocca. È un calcolo sul percorso già noto, quindi deterministico.
+
+**Presa o respinta.** Si guarda il primo tocco: velocità appena prima, distanza orizzontale dal centro del corpo, angolo tra velocità e normale alla capsula, quota lungo il corpo confrontata con le parti di design §4. I limiti di S16.6 stanno in una sola costante, `LIMITI`. Il prototipo aggiunge due casi, da approvare:
+- **raccolta**: chi è rimasto al centro prende anche il pallone che gli arriva sulle gambe. Si china, lo prende da terra e si rialza;
+- **pallone fermato**: con "Parata", se dopo l'ultimo tocco utile il pallone si ferma entro 0,6 m da quel punto e 0,45 m dal piano della porta, è trattenuto. Oggi resta fermo addosso al portiere, o sotto di lui; se non fosse presa il corpo gli cadrebbe sopra.
+
+**Moto del corpo.** Formule chiuse nel tempo dallo stacco `t`, quindi indipendenti dal ritmo dei fotogrammi. Posizione, inclinazione e pose partono con il valore e la velocità dell'ultimo passo simulato, misurata sul passo precedente.
+
+| Fase | Legge |
+|---|---|
+| Salita residua | Rallentamento costante, al massimo fino a 0,08 m sopra il punto finale del tuffo |
+| Caduta | `y = cima − v·t − g·t²/2`, con `g = 11 m/s²`: con 9,81 S16.1 non regge dopo "Barriera" |
+| Di lato | Velocità che cala a zero in 0,45 s; a terra scivola al massimo di 0,45 m. Le mani non superano il palo più che allo stacco: se ci arrivano, le braccia si piegano |
+| Inclinazione e pose | Cubica con velocità iniziale data e finale zero. Se la cubica supererebbe l'arrivo ci arriva prima; se la velocità va dalla parte opposta si smaltisce in 0,1 s |
+| A terra | Disteso, centro a 0,20 m. Un rimbalzo solo, `(0,12 · v)² / 2g`: misurato 0,03 m al massimo |
+| Pausa | 0,15 s |
+| Rialzata | 0,70 s: raccoglie le gambe, appoggia una mano a terra (non nella presa), si raddrizza spostandosi di 0,35 m verso i piedi. Se non finirebbe entro 1,8 s dall'esito si accorciano prima la pausa e poi lei, mai sotto 0,42 s |
+| Chi non è in volo | In piedi in 0,4 s; se raccoglie 0,75 s. Non cade |
+
+**Pallone.**
+- **Presa.** Il pallone si sposta nel sistema del corpo: lungo l'asse fino al petto (0,62 dell'altezza), girando attorno all'asse e restando a contatto. Se le braccia si accorciano esce verso chi guarda, mai dentro il corpo. Le mani lo raggiungono in 0,3 s e gli restano ai lati; il pallone si disegna davanti a loro, quindi è scoperto per intero. Da qui ombra e scia leggono questa posizione, prima e dopo l'esito.
+- **Respinta e altri esiti.** Simulazione fino all'esito, poi `creaFineTiro`. Nella situazione D cade a terra ovunque. Se è fermo sulla traversa scende **davanti**: prima si porta a `z = 0,17` m, altrimenti la attraverserebbe. Quest'ultima parte non è nel prototipo; sono 3 tiri su 33.880.
+
+**Confini.** Il corpo resta nel piano `z = 0`: non passa dietro la linea, non tocca la rete e l'ordine di disegno non cambia. Barriera, rete e pubblico non cambiano.
+
+**Ombra del portiere, nuova.** Oggi non c'è. Un'ellisse a terra lunga quanto il corpo visto dall'alto, profonda 0,44 m, con opacità 0,35: S16.5 la chiede dopo lo stacco, ma comparirebbe di colpo, quindi c'è anche in mira.
+
+**Movimento ridotto.** Stesso stacco, stessa caduta e stessa presa; niente rimbalzo, scivolata e rialzata. Chi è rimasto in piedi torna con le braccia abbassate o con il pallone al petto.
+
+**Sospensione.** Prima dell'esito il movimento segue il tiro, che prosegue anche sotto il velo. Dall'esito in poi `tempoTiro` avanza solo in verticale, come `esitoVisto`: si fermano e riprendono insieme portiere, pallone, rete e barriera. Con la pagina nascosta mancano i fotogrammi, come oggi. Il quinto tiro non ha casi particolari: è in piedi al massimo a 1,8 s, la fine serie arriva a 2.
+
+**Misure.** Griglia di S8: rigori 15.400 tiri su 40 seed, punizioni 18.480 su 16 seed e tre zone, corpo campionato a 60 al secondo.
+
+| Criterio | Soglia | Rigori | Punizioni |
+|---|---|---|---|
+| S16.1 stacco → terra | 0,8 s | 0,77 | 0,76 |
+| S16.1 esito → terra | 1,2 s | 0,73 | 1,198, dopo "Barriera" |
+| S16.1 fermo in aria, stacco dopo la fine del tuffo | 0,20 s | 0,196 | 0,187 |
+| S16.2 centro, in 1/60 s | 0,15 m | 0,105 | 0,105 |
+| S16.2 piedi e testa | 0,15 m | **0,187** | 0,150 |
+| S16.2 mani | 0,15 m | **0,231** | **0,230** |
+| S16.3 sopra il punto più alto | 0,1 m | 0,08 | 0,08 |
+| S16.4 rimbalzo; scivolata | 0,1; 0,5 m | 0,03; 0,45 | 0,03; 0,45 |
+| S16.5 sotto terra; oltre il palo | 0,02; 0 m | 0; 0 | 0; 0 |
+| S16.9 pallone nel corpo, nella presa | 0,02 m | 0,01 | 0,01 |
+| S16.9 eccezioni prima dell'esito | 1 su 1.000 | 0,58 | 0,16 |
+| S16.9 eccezioni dopo l'esito | nessuna | **2 tiri** | **5 tiri** |
+| S16.15 rialzata più breve | 0,4 s | 0,70 | 0,47 |
+| S16.17 esito → in piedi | 1,9 s | 1,72 | 1,80 |
+
+- S16.1 dopo "Barriera" non ha margine: `g` non si abbassa.
+- Testa e piedi superano 0,15 m solo nei primi centesimi: è la velocità che il tuffo simulato ha già. Fermarli violerebbe la continuità, chiesta dallo stesso criterio. Le mani vanno più veloci mentre raggiungono il pallone.
+- Il palo si misura sulla capsula. In poche prese accanto al palo mani e pallone, che stanno 0,30 m più avanti, gli passano davanti.
+- La scivolata è stata limitata a 0,45 m dopo le altre misure, ricontrollate su un campione più piccolo (circa 4.000 tiri).
+- Le 7 eccezioni dopo l'esito sono gol in cui il pallone, già oltre la linea, sfiora per un istante il corpo che cade: al massimo 9,4 cm.
+
+**Tocchi**, 30.800 rigori e 46.200 punizioni. Primo tocco oltre 0,20 s dalla fine del tuffo: 0 e 1 tiro. Secondi tocchi, a 0,10 s o più dal primo: 45 e 23 tiri (1,5 e 0,5 su 1.000). Staccandosi al primo, nei rigori la soglia di S16.9 non reggerebbe: per questo vale l'ultimo entro 0,20 s.
+
+**Quota di prese (S16.13).** Due gruppi di seed per modalità, 46.200 tiri ciascuno; punizioni da 22 m. Con partenze dal seed i valori sono simili. I tiri lenti o centrali sono il 68-73% delle parate.
+
+| Regola | Rigori, su lenti o centrali | Punizioni | Rigori, su tutte le parate | Punizioni |
+|---|---|---|---|---|
+| S16.6 com'è | **31-33%** | **20-22%** | 23-24% | 14-16% |
+| Angolo fino a 60° | 39-41% | 24-27% | 28-29% | 17-19% |
+| Con la raccolta | 69-70% | 71-73% | 51% | 49-53% |
+| Con la raccolta e il pallone fermato | 85-88% | 90% | 67-69% | 71-73% |
+
+Il limite è uno solo: metà dei tiri lenti o centrali arriva **rasoterra sulle gambe** di chi è rimasto al centro (42% nei rigori, 54% nelle punizioni), dove S16.6 vieta la presa. Allargare velocità, distanza o angolo non basta.
+
+**Ritardo della scritta**, dal pallone bloccato all'esito, in secondi:
+
+| Regola | Mediana | 90° percentile | Massimo | Oltre 1 s |
+|---|---|---|---|---|
+| S16.6 com'è | 0,67-0,78 | 1,6-1,8 | 3,7 | 26-36% |
+| Con raccolta e pallone fermato | 0,44-0,48 | 1,2-1,5 | 4,4 | 14-20% |
+
+Si nota: il portiere è a terra dopo 0,3-0,5 s e dopo circa 1,5 s può essere già in piedi con il pallone, senza che sia comparso nulla. La simulazione finisce solo quando il pallone, che lì rimbalza, torna a 2 m dalla porta o si ferma.
+
+**Decisioni aperte.**
+
+| Chi decide | Che cosa | Proposta |
+|---|---|---|
+| Utente | Scritta dopo una presa | A. compare quando il pallone è bloccato, 0,35 s dopo il tocco: ritardo sempre uguale, nuovo tiro prima di altrettanto; cambia S16.12, non simulazione né esito. B. come oggi, con il portiere che resta a terra sul pallone fino alla scritta: nel 14-20% delle prese oltre 1 s, fino a 4. C. si blocca solo se la scritta arriva entro 1 s: le prese scendono dal 67-73 al 56-61% delle parate, il ritardo resta fino a 1 s. Consigliata A |
+| Product owner | S16.6, S16.13 | Aggiungere raccolta e pallone fermato. Il minimo del 50% regge |
+| Product owner | S16.2 | 0,15 m dopo i primi 0,1 s; prima, testa e piedi fino a 0,20 m; mani sempre fino a 0,25 m |
+| Product owner | S16.9 | Dopo l'esito, solo nei gol: al massimo 1 tiro su 1.000 e 0,10 m |
+| Product owner | Definizione di stacco | Con più tocchi l'ultimo entro 0,20 s; attesa in aria fino a 0,20 s per non cadere sul pallone |
+
+Con A `main.ts` conclude il tiro quando `tempoMostrato()` arriva a `presa.tempo + 0,35`, o all'esito simulato se viene prima. L'esito è quello di `svolgi`, sempre "Parata". I tempi di S16.17 si contano da lì e reggono: la rialzata si accorcia da sola.
+
+**Valori per il designer.**
+
+| Valore | Prototipo | Limiti tecnici |
+|---|---|---|
+| Gravità della caduta | 11 m/s² | 11-13: sotto, S16.1 non regge |
+| Frenata di lato; scivolata | 0,45 s; 0,45 m | Scivolata al massimo 0,5 m |
+| Rimbalzo | 0,03 m | Al massimo 0,1 m, uno solo |
+| Pausa a terra; rialzata | 0,15 s; 0,70 s | Somma al massimo circa 1 s; rialzata almeno 0,4 s |
+| Appoggio | Una mano a terra, gambe raccolte di 0,40 m | Nella presa le mani restano sul pallone |
+| Pallone al petto | 0,62 dell'altezza, mani a 0,12 m dal centro | Almeno metà scoperto. I guanti hanno il colore del pallone: lo separa solo il bordo scuro da 1,5 px, 10,4:1 con la maglia |
+| Raccolta da terra | Giù in 0,25 s, su in 0,5 | Mani sul pallone prima che salga |
+| Ombra del portiere | `#0B2A16`, opacità 0,35, profonda 0,44 m | Non più scura di quella del pallone (0,50); non copre la linea di porta oltre S12.3, da misurare |
+| Contorno di gambe e gomiti | Segmenti spessi | Fino allo stacco nessuna parte oltre 0,10 m dalla capsula |
+| Frase della presa | S16.12 | A 320 px sta su due righe |
 
 ## 3. Coordinate e unità
 
@@ -637,7 +801,7 @@ Costanti in `parametri.ts`: `ERRORE_MIRA { verticale, centrale, angolato }`, `DI
 
 La figura attuale resta corretta senza modifiche: con la piega `L` e `H` passano da 2,10 a 1,86 m. Braccia e gambe della preparazione sono del designer, entro 0,10 m dalla capsula.
 
-**Dopo l'esito.** Il disegno completa il tuffo con la stessa legge, come il salto della barriera. `portiereMostrato(tempo)` sta sul tiro, non sullo scenario, perché il piano dipende dal comando; `Volo` lo espone insieme a `fermoDa()`, `main.ts` lo chiama con `tempoMostrato()` e `scenaFerma` aspetta anche `fermoDa()`.
+**Dopo l'esito, fino alla #66.** Con quella card valgono §2, "Tuffo, presa e rialzata", e D49 al posto di D30. Oggi il disegno completa il tuffo con la stessa legge, come il salto della barriera. `portiereMostrato(tempo)` sta sul tiro, non sullo scenario, perché il piano dipende dal comando; `Volo` lo espone insieme a `fermoDa()`, `main.ts` lo chiama con `tempoMostrato()` e `scenaFerma` aspetta anche `fermoDa()`.
 
 | Alla fine del tiro | Il portiere nel disegno |
 |---|---|
@@ -966,6 +1130,12 @@ Il costo è tutto nei 0,8 s del rigonfiamento.
 | Lo stesso, senza rallentamento | 7,2% | 7,1% | - |
 | Processore in mira, 1.0.1 e 1.0.7 | 0% | 0% | - |
 
+| Codice della #58, tester, mediana | Rigori | Punizioni |
+|---|---|---|
+| Fluidità, 1.0.1 → nuova | 100 → 98,4% | 97,9 → 98,1% |
+| Solo i 2 s dopo il gol, nuova | 93,8% | 93,8% |
+| Processore in mira, rallentato 4 volte | 8,8% | 7,6% |
+
 I 5 s di mira alzano la percentuale totale. Con 1 s, come nelle prove della #60 e della #62, i rigori starebbero a circa il 96,6% (calcolato). Il costo sta nell'esultanza insieme al rigonfiamento della rete. Restano manuali scatti e calore sull'iPhone. La soglia del 25% si può confermare.
 
 **Test esistenti.** Nel prototipo, sistemati i tipi in `canvas-finto.ts` e `s13-terreno.test.ts`, passano tutti i 798 unit test, difficoltà esclusa. Senza adattamenti falliscono 112 E2E su 354 in Chromium. Con `senzaPubblico` e i due supporti corretti ne restano 29 per motore, gli stessi, tutti previsti:
@@ -980,7 +1150,60 @@ I 5 s di mira alzano la percentuale totale. Con 1 s, come nelle prove della #60 
 | `d15` (2), `s9-scena-disegnata` (14) | Cercano il colore piatto `#22384D` della tribuna | L'orizzonte è il primo pixel verde del prato nella colonna di bordo; stesse posizioni e tolleranze. Il colore della tribuna lo provano S15.3 e S15.13 |
 | `porta.ts`, `sfondoDaLetti` | Sopra l'orizzonte suppone un colore per riga | Legge lo strato di `osservaPubblico`: S14.4 si misura sul pubblico vero |
 
-**Tempi in CI [S].** Gli stessi test, in locale: somma delle durate da 356 a 371 s in Chromium e da 329 a 336 in WebKit, cioè 2-4% in più. `s15-pubblico.spec.ts`: 16 test di scena, uno per scena, con un gol e letture ogni 200 ms fatte **dentro** la pagina (nel prototipo 16 scene durano 8-9 s in locale per motore), più circa 8 test di comportamento. Sono circa 25 test in più per motore, meno pesanti di `s14-porta`. Dopo la prima corsa si ricalcolano i pesi; se un job passa i 5 minuti si aggiunge una parte.
+**Nel codice, oltre alla tabella.**
+- `s14-porta` controlla anche la rete **davanti al pubblico**: `cercaRete`, in `tests/supporto/porta.ts`, cerca i fili a riposo dove devono passare e confronta ogni pixel con ciò che ha dietro, lo strato del pubblico sopra l'orizzonte e il terreno sotto. In basso, in alto e, nei rigori, davanti agli spettatori deve riconoscerne più del 95%. Nelle punizioni la visuale è più alta della porta e dietro la rete c'è solo il prato: quei punti devono essere zero.
+- Il limite dei ridisegni della fascia è `ridisegniMassimi(ms)`, in `tests/supporto/pubblico.ts`: 12 al secondo **più uno**, perché il primo può cadere subito dopo l'inizio del conteggio. Lo usano `s15-pubblico`, `s7-esito`, `s7-fine-tiro` e `s7-serie`.
+- Il parapetto si controlla in `s15-pubblico.spec.ts`; S15.1 si misura sopra di esso.
+
+**Tempi in CI.** 377 test per motore, da 354. I pesi sono stati ricalcolati e WebKit ha una parte in più: vedi §9.
+
+### Tuffo, presa e rialzata (#66) [E33]
+I tiri di prova sono un campione della griglia di S8, a seed fissi, in entrambe le modalità. La griglia intera si misura a richiesta.
+
+| Criterio | Dove | Come |
+|---|---|---|
+| S16.1, S16.17 | `s16-caduta.test.ts` (U), `s16-tuffo.spec.ts` | U: `stacco`, `aTerra` e `fine` contro l'esito, "Barriera" compresa. E: figura letta dai tracciati, in piedi e ferma a 1,9 s |
+| S16.2-S16.5 | `s16-caduta.test.ts` (U) | Contorni di `figuraPortiere` ogni 1/60 s: spostamenti, quote, accelerazione (differenze seconde del centro), palo, `z = 0`. Allo stacco posizione e velocità uguali a quelle simulate |
+| S16.5 ombra e rete | `s16-tuffo.spec.ts` | L'ombra sta sotto il corpo; nessuna rete ridisegnata |
+| S16.6, S16.11 | `s16-presa.test.ts` (U) | Tocchi costruiti con `creaTiroDaPallone` appena sotto e appena sopra ogni limite. Su tutto il campione, presa solo con "Parata" |
+| S16.7, S16.9 | `s16-presa.test.ts` (U) | Distanza tra pallone e capsula disegnata, a ogni istante, fino al nuovo tiro; continuità al tocco |
+| S16.8, S16.10 | `s7-fine-tiro.test.ts` (U) e `.spec.ts` | Situazioni di oggi, più D in aria vicino alla porta e sulla traversa |
+| S16.12 | `s16-tuffo.spec.ts` | Istante di `data-esito`; prima, nessun bordo bianco; le due frasi |
+| S16.13, S16.9 sulla griglia | `tests/a-richiesta/prese.test.ts` | Quote e ritardi della scritta. Circa un minuto. Si rifà se cambiano `LIMITI`, moto, portiere o lancio |
+| S16.14 | `s16-tuffo.spec.ts` | Pixel del pallone scoperti e contrasto del bordo con la maglia, nei quattro formati |
+| S16.15, S16.16, S16.19 | `s16-caduta.test.ts` (U) | Durata e appoggio della rialzata; chi è al centro resta in piedi; barriera uguale a `piediBarriera` |
+| S16.18 | `s14-rete.test.ts` (U), `s7-fine-tiro.spec.ts` | Restano validi; in più corpo e pallone in rete non si toccano |
+| S16.20 | tutti, con `ridotto` | A terra e fermo fino al nuovo tiro |
+| S16.21, S12.2 | `s12-confronto.test.ts` (U) | Invariato. In più: `svolgi` dà gli stessi risultati di `simulaTiro` e leggere i tocchi non cambia il tiro |
+| S16.22 | `s16-tuffo.spec.ts` | Scena ferma da 1,95 s; velo e pagina nascosta durante caduta e rialzata: al ritorno riprende da dov'era insieme all'attesa |
+| S16.23 | `tests/a-richiesta/fluidita.spec.ts` | Una parata con caduta per modalità, oltre al gol: rigori seed 0, punizioni seed 5, punto (0,3; 0,1), pressione 540 ms. Restano prese anche con 10 punti di potenza in più o in meno |
+
+**Fluidità [E33]**, metodo di S12.7 con 1,5 s di mira, mediana di 3 giri. Tra parentesi i soli 2 s dopo l'esito.
+
+| | 1.0.1 | 1.0.12 | Prototipo |
+|---|---|---|---|
+| Rigori, presa | 100 (100) | 100 (100) | 99,4 (98,3) |
+| Rigori, respinta | 100 (100) | 99,7 (99,2) | 99,1 (97,4) |
+| Rigori, gol | 100 (100) | 97,1 (93,8) | 97,1 (92,9) |
+| Punizioni, presa | 97,4 (99,2) | 98,7 (100) | **95,7** (92,8) |
+| Punizioni, gol | 96,9 (98,3) | 97,2 (93,8) | 96,9 (93,8) |
+
+La soglia del 95% è rispettata. Il margine minore è nella presa su punizione: da rimisurare sul codice.
+
+**Test esistenti.** Con il prototipo, in Chromium:
+- unit test, difficoltà esclusa: 855 su 857 passano. Cadono i due della situazione D che resta ferma in aria, sostituiti da S16.8. S4-S8 e `s12-confronto` passano senza modifiche;
+- E2E: 321 passano e 56 no, in 8 file.
+
+| Test | Perché | Come si adatta |
+|---|---|---|
+| `s7-fine-tiro` (23), `s3-tiro-limiti` (12), `s3-tiro` (5), `s10-percorso-completo` (2), `s7-esito` (2) | Aspettano portiere e pallone simulati fino alla fine; c'è un'ombra in più | L'atteso viene da `creaMovimentoPortiere`: simulazione fino allo stacco, poi il movimento. Stesse tolleranze. `disegni.ts` distingue l'ombra del portiere |
+| `s5-figura-portiere` (6) | Leggono i guanti a tuffo completato, dopo l'esito | Si legge prima dello stacco |
+| `s7-portiere-dopo-esito` (5) | Provano D30, sostituita da D49 | Diventano i casi di S16.1 e S16.17, con gli stessi tiri |
+| `s9-ruota-telefono` (1) | Sotto il velo il movimento dopo l'esito ora si ferma | Il confronto si fa a parità di tempo visibile |
+
+WebKit è provato a vista nei quattro formati, su una presa per modalità, senza errori in console; la suite no.
+
+**Tempi in CI [S].** Circa 20 test in più per motore e un minuto di calcolo al massimo in `unit`. WebKit 6/6 è già a 262 s: dopo la prima corsa si ricalcolano i pesi e, se un job supera i 5 minuti, si aggiunge una parte.
 
 ## 9. Contratto npm e pubblicazione
 
@@ -1063,11 +1286,11 @@ A differenza dello script di partenza, se non può aumentare il numero ferma il 
 - S11.7 e la seconda parte di S11.3 sono manuali.
 
 ### CI
-Il workflow è `.github/workflows/deploy.yml`: otto job di prova in parallelo, `unit` e sette E2E, poi `deploy`. Prima della #33 un job unico durava circa 13 minuti.
+Il workflow è `.github/workflows/deploy.yml`: nove job di prova in parallelo, `unit` e otto E2E, poi `deploy`. Prima della #33 un job unico durava circa 13 minuti.
 
 1. Job `unit`: `npm ci`, `npm test`, `npm run build` e, su `main`, caricamento di `dist` per Pages.
-2. Sette job `e2e`: Chromium in 2 parti, WebKit in 5. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno installa solo il proprio browser (dalla #58 lo trova già nell'immagine) ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
-3. `timeout-minutes: 8` su tutti i job (#47): il doppio della durata normale del più lento. Un'installazione lenta lo supera: vedi "Installazione dei browser".
+2. Otto job `e2e`: Chromium in 2 parti, WebKit in 6. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno gira nell'immagine ufficiale di Playwright, che contiene già i browser, ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
+3. `timeout-minutes: 8` su tutti i job (#47): il doppio della durata normale del più lento. Prima dell'immagine di Playwright un'installazione lenta lo superava: vedi "Browser già pronti".
 4. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
 5. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file. Se l'elenco cambia, cambia anche in `.githooks/pre-commit`.
 6. `concurrency` per ramo, con `cancel-in-progress` solo sulle PR.
@@ -1077,9 +1300,17 @@ Il workflow è `.github/workflows/deploy.yml`: otto job di prova in parallelo, `
 Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`): parti uguali durerebbero tempi molto diversi. Prima della #37, con 3 parti uguali, il job più lento era arrivato a 376 s. I pesi stanno in un solo punto, nel passo che lancia i test:
 ```yaml
 env:
-  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '102:51:68:54:79' || '1:1' }}
+  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '80:50:72:49:57:69' || '1:1' }}
 ```
-**[V]** Durata dei job in secondi, installazione compresa, 2026-12-30. Le prime tre corse sono della PR #50: la prima con i pesi della #37, `46:80:28:41:55`, le altre due dello stesso commit con `65:81:34:45:59`. La quarta è della #60 (PR #64), con `82:84:43:51:67`. L'ultima è della #62 (PR #65), con i pesi attuali **[CI31]**; le durate WebKit sono in ordine crescente, non per parte.
+**[CI32]** Ultima corsa della #58, sei parti WebKit, in secondi, avvio del contenitore compreso (20-33 s):
+
+| unit | Chromium 1/2 | 2/2 | WebKit 1/6 | 2/6 | 3/6 | 4/6 | 5/6 | 6/6 | Più lento |
+|---|---|---|---|---|---|---|---|---|---|
+| 139 | 158 | 226 | 151 | 214 | 222 | 206 | 218 | 262 | 262 |
+
+Il più lento è a 262 s: 38 di margine sull'obiettivo di 300.
+
+**[V]** Corse precedenti, con cinque parti e i browser installati a ogni corsa, 2026-12-30. Le prime tre corse sono della PR #50: la prima con i pesi della #37, `46:80:28:41:55`, le altre due dello stesso commit con `65:81:34:45:59`. La quarta è della #60 (PR #64), con `82:84:43:51:67`. L'ultima è della #62 (PR #65), con `102:51:68:54:79` **[CI31]**; le durate WebKit sono in ordine crescente, non per parte.
 
 | Corsa | unit | Chromium 1/2 | 2/2 | WebKit 1/5 | 2/5 | 3/5 | 4/5 | 5/5 | Più lento |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1087,16 +1318,16 @@ env:
 | Pesi della #50, 1 | 162 | 90 | 159 | 211 | 166 | 158 | 207 | 117 | 211 |
 | Pesi della #50, 2 | 170 | 118 | 134 | 143 | 214 | 188 | 222 | 130 | 222 |
 | Pesi della #60 | 119 | 87 | 128 | 203 | 283 | 153 | 137 | 185 | 283 |
-| Pesi attuali (#62) | 142 | 127 | 147 | 141 | 171 | 174 | 191 | 204 | 204 |
+| Pesi della #62 | 142 | 127 | 147 | 141 | 171 | 174 | 191 | 204 | 204 |
 
-- I pesi si sono ricalcolati nella #60, dove i test dell'erba avevano portato un job a 313 s, e nella #62. Ora il job più lento è a 204 s: 96 di margine sull'obiettivo.
+- I pesi si sono ricalcolati nella #60, dove i test dell'erba avevano portato un job a 313 s, nella #62 e nella #58, dove si è aggiunta la sesta parte.
 - La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
-- **[V]** Con Playwright 1.66.1 le cinque parti contengono tutti i test, 354 dalla #62, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- **[V]** Con Playwright 1.66.1 le sei parti contengono tutti i test, 377 dalla #58, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
 - `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
-- **Quando ricalcolare i pesi:** se un job supera 4 min 30 s con un'installazione normale, circa 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte. I pochi test delle rifiniture e della #17 non lo richiedono da soli.
+- **Quando ricalcolare i pesi:** se un job supera 4 min 30 s con un avvio normale, circa 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte. I pochi test delle rifiniture e della #17 non lo richiedono da soli.
 - I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
 
-**Installazione dei browser: da cambiare nella #58.** `npx playwright install --with-deps webkit` dura di solito 20-40 s, ma spesso si blocca. Il 2026-12-30 tre job hanno superato gli 8 minuti: uno nella PR #65 (run 52818309597), due su `main` (run 52820929420), dove hanno annullato la pubblicazione della 1.0.7.
+**Browser già pronti (dalla #58).** Prima ogni job eseguiva `npx playwright install --with-deps webkit`: di solito 20-40 s, ma spesso si bloccava. Il 2026-12-30 tre job hanno superato gli 8 minuti: uno nella PR #65 (run 52818309597), due su `main` (run 52820929420), dove hanno annullato la pubblicazione della 1.0.7.
 
 **[V]** Dai log, è lenta solo la parte dei **pacchetti di sistema**: 140 MB da `azure.archive.ubuntu.com`, a 0,1-0,4 MB/s.
 
@@ -1112,11 +1343,11 @@ container:
   image: mcr.microsoft.com/playwright:v1.66.1-resolute
   options: --user 1001 --ipc=host
 ```
-e si toglie il passo `playwright install`. `unit` e `deploy` non cambiano.
-- `resolute` è Ubuntu 26.04, lo stesso sistema delle macchine attuali: i browser sono gli stessi. **[V]** L'immagine esiste ed è di 1,08 GB compressi, uguale per i due motori.
+e non c'è il passo `playwright install`. `unit` e `deploy` non cambiano.
+- `resolute` è Ubuntu 26.04, lo stesso sistema delle macchine precedenti: i browser sono gli stessi. **[V]** L'immagine esiste ed è di 1,08 GB compressi, uguale per i due motori.
 - `--user 1001` è l'utente dei job, come nella documentazione; `--ipc=host` serve a Chromium per non esaurire la memoria.
 - La versione dell'immagine dev'essere quella di `@playwright/test`, altrimenti i browser non si trovano. Aggiornando Playwright si cambiano insieme: un commento nel workflow lo ricorda. Se si dimentica, i test falliscono subito, non passano per sbaglio.
-- **[S]** Non provato in CI. Nella prima corsa si controllano: durata di "Initialize containers", attesa sotto 1 minuto; 354 test per motore più quelli della #58; testi e misure con i caratteri dell'immagine, che possono essere diversi (S9.4). Il limite di 8 minuti resta.
+- **[CI32]** Provato: avvio del contenitore in 20-33 s, tutti i test verdi con i caratteri dell'immagine. Il limite di 8 minuti resta.
 
 Scartati: conservare in cache il browser, perché è la parte che dura 2 s e la documentazione lo sconsiglia: i pacchetti di sistema non si possono conservare così; un limite sul passo con nuovo tentativo, perché il server resta lento per molti minuti e il secondo tentativo userebbe lo stesso. Se l'immagine desse problemi, il ripiego è il limite di 3 minuti sul passo con un nuovo tentativo.
 
