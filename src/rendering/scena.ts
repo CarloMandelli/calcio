@@ -238,6 +238,8 @@ function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misur
   ctx.globalAlpha = 0.6
   ctx.strokeStyle = COLORI.rete
   ctx.lineWidth = 1
+  // Vista di lato la rete piega ad angolo acuto: senza limite gli spigoli diventano punte
+  ctx.miterLimit = 2
   ctx.stroke()
   ctx.restore()
 }

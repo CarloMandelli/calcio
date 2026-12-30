@@ -1,0 +1,214 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mescola } from '../../src/comune/casuale'
+import type { Modalita } from '../../src/comune/tipi'
+import { potenzaDopo } from '../../src/gioco/potenza'
+import { creaScenario } from '../../src/simulazione/scenario'
+import { simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
+import { dito } from '../supporto/gesti'
+import { calcia, dopoLEsito, DOPPIO_TOCCO, finoAllEsito, finoAllUltimoEsito } from '../supporto/serie'
+
+const SEED = 42
+const FORMATI = [
+  { width: 320, height: 568, punizioni: 304, rigori: 432 },
+  { width: 360, height: 640, punizioni: 376, rigori: 504 },
+  { width: 390, height: 844, punizioni: 580, rigori: 708 },
+]
+const VUOTI = { modalita: '', tiro: '', gol: '', esito: '', uscita: '', potenza: '', u: '', v: '' }
+
+const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
+const scelta = (page: Page, nome: 'Punizioni' | 'Rigori') => page.getByRole('button', { name: nome, exact: true })
+const titolo = (page: Page) => page.getByRole('heading', { level: 1 })
+const conFocus = (page: Page) => page.evaluate(() => document.activeElement?.tagName)
+
+/** Pagina appena aperta, con l'orologio fermo. */
+async function apri(page: Page) {
+  await page.clock.install({ time: 0 })
+  await page.goto(`./?seed=${SEED}`)
+  await page.clock.pauseAt(60_000)
+  await controllaScelta(page)
+}
+
+async function controllaScelta(page: Page) {
+  expect(await dati(page)).toEqual({ ...VUOTI, fase: 'scelta', seed: String(SEED) })
+  await expect(titolo(page)).toHaveText(['Punizioni e rigori'])
+  await expect(page.getByRole('button')).toHaveText([/^Punizioni/, /^Rigori/])
+}
+
+for (const { width, height, ...cime } of FORMATI) {
+  test.describe(`${width} × ${height}`, () => {
+    test.use({ viewport: { width, height }, screen: { width, height } })
+
+    test('S1.1 S9.4 design §8 la scelta è tutta visibile, senza scorrere, e non si può tirare', async ({ page }) => {
+      await apri(page)
+      expect(await conFocus(page), 'al caricamento il focus non si sposta').toBe('BODY')
+      const domanda = page.getByText('Cosa vuoi calciare?', { exact: true })
+      for (const elemento of [titolo(page), page.locator('#disegno-scelta'), domanda, scelta(page, 'Punizioni'), scelta(page, 'Rigori')]) {
+        await expect(elemento).toBeInViewport({ ratio: 1 })
+      }
+      expect((await titolo(page).boundingBox())!.y).toBeCloseTo(32, 0)
+      expect((await page.locator('#disegno-scelta').boundingBox())!.height).toBeLessThanOrEqual(200)
+      expect(await scelta(page, 'Punizioni').boundingBox()).toEqual({ x: 16, y: cime.punizioni, width: width - 32, height: 112 })
+      expect(await scelta(page, 'Rigori').boundingBox()).toEqual({ x: 16, y: cime.rigori, width: width - 32, height: 112 })
+      await expect(scelta(page, 'Punizioni')).toHaveAccessibleDescription('Da 18 a 25 metri, con barriera e portiere')
+      await expect(scelta(page, 'Rigori')).toHaveAccessibleDescription('Dal dischetto, contro il portiere')
+      expect(
+        await page.evaluate(() => {
+          const d = document.documentElement
+          return [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight]
+        }),
+      ).toEqual([0, 0])
+
+      for (const comando of ['#tira', '#pallone', '#scena', '#barra', '#rigioca', '#cambia-modalita']) {
+        await expect(page.locator(comando)).toBeHidden()
+      }
+      // Toccare altrove non sceglie nulla
+      await page.touchscreen.tap(width / 2, 100)
+      await page.clock.runFor(5000)
+      await controllaScelta(page)
+    })
+  })
+}
+
+for (const [nome, modalita] of [['Punizioni', 'punizioni'], ['Rigori', 'rigori']] as const) {
+  test(`S1.2 design §9 un tocco su "${nome}" apre il primo tiro e porta il focus al suo titolo`, async ({ page }) => {
+    await apri(page)
+    await scelta(page, nome).tap()
+    expect(await dati(page)).toMatchObject({ fase: 'mira', modalita, seed: String(SEED), tiro: '1', gol: '0', u: '0', v: '0' })
+    await expect(titolo(page)).toHaveText([nome])
+    await expect(titolo(page)).toBeFocused()
+    await expect(titolo(page)).toHaveCSS('outline-style', 'none')
+    await expect(page.locator('#scelta')).toBeHidden()
+    await expect(page.getByRole('img', { name: modalita === 'punizioni' ? 'Porta con portiere e barriera' : 'Porta con portiere', exact: true })).toBeVisible()
+    // Il primo tiro è quello del seed
+    await page.clock.runFor(DOPPIO_TOCCO)
+    await calcia(page, 360)
+    await finoAllEsito(page)
+    expect((await dati(page)).esito).toBe(previsto(modalita, 0, 360))
+  })
+}
+
+function previsto(modalita: Modalita, indice: number, ms: number) {
+  return simulaTiro(creaScenario(modalita, mescola(SEED, indice)), { u: 0, v: 0, potenza: potenzaDopo(ms) }).esito
+}
+
+test('S1.3 ricaricando durante una serie si torna alla scelta e la serie è persa', async ({ page }) => {
+  await page.clock.install({ time: 0 })
+  await apriTiro(page, { seed: SEED, modalita: 'punizioni' })
+  await page.clock.pauseAt(60_000)
+  await calcia(page, 360)
+  await finoAllEsito(page)
+  await dopoLEsito(page)
+  expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2' })
+  await page.reload()
+  await controllaScelta(page)
+  expect(await conFocus(page)).toBe('BODY')
+  await scelta(page, 'Rigori').tap()
+  expect(await dati(page)).toMatchObject({ fase: 'mira', modalita: 'rigori', tiro: '1', gol: '0' })
+})
+
+test('S7.7 S1.2 "Cambia modalità" torna alla scelta; dito già appoggiato e doppio tocco non agiscono, il focus resta sul titolo', async ({ page }) => {
+  await page.clock.install({ time: 0 })
+  await apriTiro(page, { seed: SEED })
+  await page.clock.pauseAt(60_000)
+  await finoAllUltimoEsito(page)
+
+  // Il dito era su "Tira" quando la serie è finita: alzandolo, il tocco cade su "Cambia modalità"
+  const tira = (await page.locator('#tira').boundingBox())!
+  const p = { x: tira.x + tira.width / 2, y: tira.y + tira.height - 30 }
+  await dito(page, undefined, '#tira').appoggia(p)
+  await dopoLEsito(page)
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, p)).toBe('cambia-modalita')
+  await dito(page, undefined, '#cambia-modalita').alza(p)
+  await page.locator('#cambia-modalita').dispatchEvent('click')
+  expect((await dati(page)).fase).toBe('fine')
+  await page.clock.runFor(DOPPIO_TOCCO)
+
+  await page.touchscreen.tap(p.x, p.y)
+  await controllaScelta(page)
+  await expect(titolo(page)).toBeFocused()
+  await expect(titolo(page)).toHaveCSS('outline-style', 'none')
+  // Secondo tocco, sopra "Rigori"
+  await page.clock.runFor(120)
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.id, p)).toBe('rigori')
+  await page.touchscreen.tap(p.x, p.y)
+  await controllaScelta(page)
+  await expect(titolo(page)).toBeFocused()
+
+  // Dopo la pausa lo stesso tocco vale, e la serie nuova non ripete i tiri della precedente
+  await page.clock.runFor(DOPPIO_TOCCO)
+  await scelta(page, 'Punizioni').tap()
+  expect(await dati(page)).toMatchObject({ fase: 'mira', modalita: 'punizioni', tiro: '1', gol: '0' })
+  await expect(titolo(page)).toHaveText(['Punizioni'])
+  await expect(titolo(page)).toBeFocused()
+  await page.clock.runFor(DOPPIO_TOCCO)
+  await calcia(page, 600)
+  await finoAllEsito(page)
+  expect((await dati(page)).esito).toBe(previsto('punizioni', 5, 600))
+})
+
+for (const [nome, comando, y] of [
+  ['Rigori', '#pallone', 530],
+  ['Rigori', '#tira', 530],
+  ['Punizioni', '#pallone', 470],
+] as const) {
+  test(`S1.2 doppio tocco su "${nome}" sopra ${comando}: si apre il tiro e il secondo tocco non fa nulla`, async ({ page }) => {
+    await apri(page)
+    const p = { x: comando === '#tira' ? 270 : 60, y }
+    const sotto = () => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button, #pallone')?.id, p)
+    expect(await sotto()).toBe(nome.toLowerCase())
+    await page.touchscreen.tap(p.x, p.y)
+    await page.clock.runFor(120)
+    expect(await sotto()).toBe(comando.slice(1))
+    const pronto = await dati(page)
+    expect(pronto).toMatchObject({ fase: 'mira', tiro: '1', u: '0', v: '0', potenza: '0' })
+    // Il secondo tocco dura abbastanza da tirare
+    const d = dito(page, undefined, comando)
+    await d.appoggia(p)
+    await page.clock.runFor(250)
+    expect(await dati(page)).toEqual(pronto)
+    await d.alza(p)
+    expect(await dati(page)).toEqual(pronto)
+    await expect(page.locator('#effetto')).toHaveText('Tocca il pallone')
+    await expect(page.locator('#tira')).toHaveText('TiraTieni premuto')
+    // Un gesto dopo la pausa vale
+    await page.clock.runFor(DOPPIO_TOCCO)
+    await calcia(page, 360, { u: -0.4, v: 0.3 })
+    expect(Number((await dati(page)).u)).toBeCloseTo(-0.4, 1)
+  })
+}
+
+test('S9.3 design §9 ruotando durante la scelta, sotto il velo le scelte non rispondono; al ritorno il focus è sul titolo', async ({ page }) => {
+  await apri(page)
+  await page.setViewportSize({ width: 640, height: 360 })
+  const velo = page.locator('#ruota-telefono')
+  await expect(velo.locator('h1')).toBeFocused()
+  for (const id of ['#punizioni', '#rigori']) {
+    const r = (await page.locator(id).boundingBox())!
+    await page.touchscreen.tap(r.x + r.width / 2, Math.min(Math.max(r.y + r.height / 2, 1), 359))
+    // Anche un'attivazione senza tocco, come da una tecnologia assistiva
+    await page.locator(id).dispatchEvent('click')
+  }
+  for (const tasto of ['Tab', 'Enter', 'Space']) await page.keyboard.press(tasto)
+  await page.clock.runFor(1000)
+  expect(await dati(page)).toEqual({ ...VUOTI, fase: 'scelta', seed: String(SEED) })
+  await expect(velo.locator('h1')).toBeVisible()
+
+  await page.setViewportSize({ width: 360, height: 640 })
+  await expect(velo).toBeHidden()
+  await controllaScelta(page)
+  await expect(titolo(page)).toBeFocused()
+  await scelta(page, 'Punizioni').tap()
+  expect((await dati(page)).fase).toBe('mira')
+})
+
+test('design §9 da tastiera le scelte hanno il contorno e si attivano', async ({ page }) => {
+  await apri(page)
+  await page.keyboard.press('Tab')
+  // Su Mac, WebKit con Tab salta i pulsanti
+  await scelta(page, 'Punizioni').focus()
+  await expect(scelta(page, 'Punizioni')).toHaveCSS('outline', /3px/)
+  await page.keyboard.press('Enter')
+  expect(await dati(page)).toMatchObject({ fase: 'mira', modalita: 'punizioni' })
+  await expect(titolo(page)).toBeFocused()
+})

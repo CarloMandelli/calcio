@@ -15,7 +15,7 @@ const TESTI: Record<Modalita, { titolo: string; descrizione: string; scena: stri
 
 /** Porta con la rete e pallone, solo decorativi. */
 const DISEGNO_SCELTA = `<svg id="disegno-scelta" viewBox="0 0 320 200" aria-hidden="true">
-  <path class="rete" d="M40 60H280M40 88H280M40 116H280M40 144H280M68 32V172M96 32V172M124 32V172M152 32V172M180 32V172M208 32V172M236 32V172M264 32V172" />
+  <path class="rete" d="M40 60H280M40 88H280M40 116H280M40 144H280M70 32V172M100 32V172M130 32V172M160 32V172M190 32V172M220 32V172M250 32V172" />
   <path class="terra" d="M4 172H316" />
   <path class="porta" d="M40 174V32H280V174" />
   <svg x="132" y="136" width="56" height="56" viewBox="-104 -104 208 208">
