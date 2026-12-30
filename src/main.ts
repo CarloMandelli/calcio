@@ -19,7 +19,7 @@ import { percentuale, siAnnulla } from './gioco/potenza'
 import { riduci, statoIniziale, TIRI_PER_SERIE, type EventoGioco, type StatoGioco } from './gioco/stato'
 import { collegaMira } from './input/mira'
 import { collegaTira } from './input/pulsante-tira'
-import { collegaPulsante, osservaScambio } from './input/pulsanti'
+import { collegaPulsante, conservaFocus, osservaScambio } from './input/pulsanti'
 import {
   eSmartphone,
   inVerticale,
@@ -213,6 +213,8 @@ function avviaGioco(radice: HTMLElement): void {
   }
 
   const ignora = osservaScambio(gioco, schermataAperta)
+  // Sul contenitore, che comprende il velo
+  conservaFocus(radice)
 
   // Le misure cambiano poco prima dell'avviso di rotazione: un gesto che arriva in mezzo si leggerebbe sbagliato,
   // quindi i comandi guardano l'orientamento da sé.

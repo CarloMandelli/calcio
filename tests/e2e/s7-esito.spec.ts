@@ -298,7 +298,13 @@ test('doppio tocco su "Rigioca": il secondo tocco, anche tenuto, non carica né 
   expect(await dati(page)).toMatchObject({ fase: 'mira', potenza: '0' })
   await expect(page.locator('#tira')).toHaveText('TiraTieni premuto')
 
-  // Il tocco ignorato non ne fa ignorare altri
+  // Subito dopo un tocco ignorato è ancora la stessa raffica (design §2)
+  await d.appoggia(p)
+  await page.clock.runFor(600)
+  await d.alza(p)
+  expect(await dati(page)).toMatchObject({ fase: 'mira', potenza: '0' })
+  // Dopo la pausa vale
+  await page.clock.runFor(DOPPIO_TOCCO)
   await d.appoggia(p)
   await page.clock.runFor(600)
   await d.alza(p)
@@ -328,9 +334,9 @@ test('un tocco iniziato a esito mostrato non salta la fine serie', async ({ page
   await sotto.alza(p)
   await clic()
   expect((await dati(page)).fase).toBe('fine')
-  // Il tocco che segue subito è ancora parte dello stesso gesto, quello dopo no
-  for (const fase of ['fine', 'mira']) {
-    await page.clock.runFor(100)
+  // I tocchi che seguono subito sono ancora la stessa raffica (design §2), quello dopo una pausa no
+  for (const [pausa, fase] of [[100, 'fine'], [100, 'fine'], [DOPPIO_TOCCO, 'mira']] as const) {
+    await page.clock.runFor(pausa)
     await sotto.appoggia(p)
     await sotto.alza(p)
     await clic()
@@ -349,8 +355,12 @@ test('il secondo tocco di un doppio tocco, con il primo a esito mostrato, non sa
   await page.clock.runFor(150)
   expect((await dati(page)).fase).toBe('fine')
   const q = await traRigiocaE(page, '#tira')
-  await page.touchscreen.tap(q.x, q.y)
-  expect((await dati(page)).fase).toBe('fine')
+  // Il terzo segue subito il secondo: è ancora la stessa raffica (design §2)
+  for (let i = 0; i < 2; i++) {
+    await page.touchscreen.tap(q.x, q.y)
+    expect((await dati(page)).fase).toBe('fine')
+  }
+  await page.clock.runFor(DOPPIO_TOCCO)
   await page.touchscreen.tap(q.x, q.y)
   expect((await dati(page)).fase).toBe('mira')
 })

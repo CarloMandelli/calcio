@@ -14,6 +14,7 @@ import {
   type MisureCampo,
 } from './fine-tiro'
 import { lineaFrontale } from './linea-campo'
+import { nastro, type TrattoNastro } from './nastro-scia'
 import { ondeggia } from './onda-rete'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
 import { DURATA_SCIA, type PuntoScia } from './scia'
@@ -140,17 +141,24 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   if (contornoPallone) {
     elementi.push({ posizione, disegna: () => disco(ctx, contornoPallone.centro, contornoPallone.raggio, COLORI.pallone) })
   }
-  // Un tratto alla volta: la scia può cominciare davanti al portiere e finire dietro.
   const siVede = ({ posizione }: PuntoScia) => !fine || siDisegna(fine.movimento.situazione, posizione, p, misure)
-  vista.scia.slice(1).forEach((b, i) => {
-    const a = vista.scia[i]!
-    // Dove il pallone non è stato disegnato non lascia scia
-    if (!siVede(a) || !siVede(b)) return
-    elementi.push({
-      posizione: a.posizione,
-      disegna: () => disegnaTrattoScia(ctx, p, a, b, misure.raggioPallone, contornoPallone, larghezza, altezza),
-    })
-  })
+  const forza = (q: PuntoScia) => 1 - q.eta / DURATA_SCIA
+  for (const gruppo of gruppiContigui(vista.scia, siVede)) {
+    // Largo come il pallone all'inizio della scia e a punta alla fine
+    const punti = gruppo.map((q) => ({
+      ...p.proietta(q.posizione),
+      meta: forza(q) * misure.raggioPallone * p.scala(q.posizione),
+    }))
+    // Un tratto alla volta: la scia può cominciare davanti al portiere e finire dietro.
+    for (const tratto of nastro(punti)) {
+      const da = gruppo[tratto.da]!
+      const opacita = (OPACITA_SCIA * (forza(da) + forza(gruppo[tratto.a]!))) / 2
+      elementi.push({
+        posizione: da.posizione,
+        disegna: () => disegnaTrattoScia(ctx, tratto, opacita, contornoPallone, larghezza, altezza),
+      })
+    }
+  }
   // Lungo ogni raggio della visuale z cala, quindi ordina come la profondità. Conta però anche per la porta vista di
   // lato: pali e portiere stanno a z = 0, ma i due pali non sono alla stessa distanza da chi guarda.
   elementi.sort((a, b) => a.posizione.z - b.posizione.z)
@@ -419,25 +427,25 @@ function cerchioPallone(p: Proiezione, posizione: Vec3, raggio: number): Cerchio
   return { centro: p.proietta(posizione), raggio: Math.max(4, raggio * p.scala(posizione)) }
 }
 
-/** Largo come il pallone all'inizio della scia e a punta alla fine; non copre il pallone. */
+/** Dove il pallone non è stato disegnato la scia si interrompe: i punti prima e dopo formano gruppi separati. */
+function gruppiContigui(scia: readonly PuntoScia[], siVede: (q: PuntoScia) => boolean): PuntoScia[][] {
+  const gruppi: PuntoScia[][] = [[]]
+  for (const q of scia) {
+    if (siVede(q)) gruppi.at(-1)!.push(q)
+    else gruppi.push([])
+  }
+  return gruppi
+}
+
+/** Non copre il pallone. */
 function disegnaTrattoScia(
   ctx: CanvasRenderingContext2D,
-  p: Proiezione,
-  a: PuntoScia,
-  b: PuntoScia,
-  raggioPallone: number,
+  { contorni }: TrattoNastro,
+  opacita: number,
   pallone: Cerchio | null,
   larghezza: number,
   altezza: number,
 ): void {
-  const pa = p.proietta(a.posizione)
-  const pb = p.proietta(b.posizione)
-  const lunghezza = Math.hypot(pb.x - pa.x, pb.y - pa.y)
-  if (lunghezza === 0) return
-  const lato = { x: -(pb.y - pa.y) / lunghezza, y: (pb.x - pa.x) / lunghezza }
-  const forza = (q: PuntoScia) => 1 - q.eta / DURATA_SCIA
-  const meta = (q: PuntoScia) => forza(q) * raggioPallone * p.scala(q.posizione)
-
   ctx.save()
   ctx.beginPath()
   ctx.rect(0, 0, larghezza, altezza)
@@ -446,11 +454,13 @@ function disegnaTrattoScia(
     ctx.arc(pallone.centro.x, pallone.centro.y, pallone.raggio, 0, 2 * Math.PI)
   }
   ctx.clip('evenodd')
-  ctx.globalAlpha = (OPACITA_SCIA * (forza(a) + forza(b))) / 2
+  ctx.globalAlpha = opacita
   ctx.fillStyle = COLORI.scia
+  // Un solo riempimento: tra tratto e cuneo non resta una fessura
   ctx.beginPath()
-  for (const [punto, scarto] of [[pa, meta(a)], [pb, meta(b)], [pb, -meta(b)], [pa, -meta(a)]] as const) {
-    ctx.lineTo(punto.x + lato.x * scarto, punto.y + lato.y * scarto)
+  for (const [primo, ...altri] of contorni) {
+    ctx.moveTo(primo!.x, primo!.y)
+    for (const { x, y } of altri) ctx.lineTo(x, y)
   }
   ctx.fill()
   ctx.restore()

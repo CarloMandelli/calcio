@@ -76,5 +76,12 @@ test.describe('S9.1 con puntatore fine', () => {
   test.describe('desktop', () => {
     test.use(schermo(1280, 800))
     test('1280 × 800: invito', async ({ page }) => verificaInvito(page))
+
+    test('design §9 il testo dell\'invito resta selezionabile', async ({ page }) => {
+      await verificaInvito(page)
+      const testo = page.getByText('Questo gioco funziona solo su smartphone.', { exact: true })
+      await testo.dblclick({ position: { x: 20, y: 10 } })
+      expect((await page.evaluate(() => getSelection()!.toString())).trim()).toBe('Questo')
+    })
   })
 })
