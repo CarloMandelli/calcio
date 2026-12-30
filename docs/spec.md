@@ -187,7 +187,7 @@ Come giocatore voglio una porta che sembri vera e una rete che reagisca al gol, 
 
 **Rete sul gol**
 9. Quando, dopo un gol, il pallone tocca la rete, questa si gonfia verso l'esterno; il punto di massimo spostamento è a non più di 0,3 m da quello toccato. Vale per fondo, fianchi e tetto. (U)
-10. Il rigonfiamento sostituisce l'ondeggiamento attuale, comincia entro 50 ms dal tocco e si vede: al massimo sposta la rete di almeno 4 px CSS per un gol al 50% di potenza che arriva al fondo, in ogni formato e in entrambe le modalità. (U, E)
+10. Il rigonfiamento sostituisce l'ondeggiamento attuale, comincia entro 50 ms dal tocco, per ogni gol in cui il pallone tocca la rete, e si vede: al massimo sposta la rete di almeno 4 px CSS per un gol al 50% di potenza che arriva al fondo senza aver toccato prima palo, traversa, portiere o barriera, in ogni formato e in entrambe le modalità. Dopo una deviazione lo spostamento può essere minore, perché il pallone può arrivare quasi fermo (D43). (U, E)
 11. Il pallone non attraversa la rete: durante e dopo il rigonfiamento resta dal lato interno, poi cade a terra dentro la porta. (U)
 12. La rete torna a riposo, o resta appena appoggiata al pallone, ed è ferma entro 1,9 s dalla comparsa dell'esito: il tiro successivo (S7.6) comincia con la rete a riposo. (U, E)
 13. Se è gol ma il pallone non raggiunge la rete, la rete resta a riposo. (U)
