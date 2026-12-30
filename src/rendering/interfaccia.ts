@@ -1,12 +1,29 @@
-import type { ModalitaGiocabile } from '../comune/tipi'
-import type { StatoGioco } from '../gioco/stato'
+import type { Modalita, Schermata } from '../comune/tipi'
+import type { StatoGioco, StatoPartita } from '../gioco/stato'
 import { descriviEffetto } from './effetto'
 import { contenutoEsito } from './esito'
-import { disegnoPallone } from './pallone'
+import { disegnoPallone, PANNELLI_E_CUCITURE } from './pallone'
 
-const TESTI: Record<ModalitaGiocabile, { titolo: string; scena: string }> = {
-  rigori: { titolo: 'Rigori', scena: 'Porta con portiere' },
+const TESTI: Record<Modalita, { titolo: string; descrizione: string; scena: string }> = {
+  punizioni: {
+    titolo: 'Punizioni',
+    descrizione: 'Da 18 a 25 metri, con barriera e portiere',
+    scena: 'Porta con portiere e barriera',
+  },
+  rigori: { titolo: 'Rigori', descrizione: 'Dal dischetto, contro il portiere', scena: 'Porta con portiere' },
 }
+
+/** Porta con la rete e pallone, solo decorativi. */
+const DISEGNO_SCELTA = `<svg id="disegno-scelta" viewBox="0 0 320 200" aria-hidden="true">
+  <path class="rete" d="M40 60H280M40 88H280M40 116H280M40 144H280M70 32V172M100 32V172M130 32V172M160 32V172M190 32V172M220 32V172M250 32V172" />
+  <path class="terra" d="M4 172H316" />
+  <path class="porta" d="M40 174V32H280V174" />
+  <svg x="132" y="136" width="56" height="56" viewBox="-104 -104 208 208">
+    <circle class="pallone-fondo" r="100" />
+    ${PANNELLI_E_CUCITURE}
+    <circle class="contorno" r="100" />
+  </svg>
+</svg>`
 
 /** Tra un tiro e il successivo, in ms. */
 const DURATA_DISSOLVENZA = 200
@@ -20,7 +37,9 @@ export type Limiti = {
 
 export type SchermataGioco = {
   gioco: HTMLElement
-  titolo: HTMLElement
+  /** Il titolo di ogni schermata: riceve il focus quando compare. */
+  titoli: Record<Schermata, HTMLElement>
+  scelte: Record<Modalita, HTMLButtonElement>
   tiriPerSerie: number
   numeroTiro: HTMLElement
   gol: HTMLElement
@@ -38,10 +57,10 @@ export type SchermataGioco = {
   tira: HTMLButtonElement
   scrittaTira: HTMLElement
   aiutoTira: HTMLElement
-  /** "Serie finita": in fase `fine` prende il posto di tutto il resto. */
-  titoloFine: HTMLElement
   risultato: HTMLElement
+  modalitaGiocata: HTMLElement
   rigioca: HTMLButtonElement
+  cambiaModalita: HTMLButtonElement
 }
 
 /** Stato dei gesti, che non fa parte della partita. */
@@ -63,17 +82,12 @@ export type PotenzaMostrata = {
   annulla: boolean
 }
 
-export function mostraSchermataGioco(
-  radice: HTMLElement,
-  modalita: ModalitaGiocabile,
-  { impattoMassimo, tiriPerSerie }: Limiti,
-): SchermataGioco {
-  const testi = TESTI[modalita]
-
+export function mostraSchermataGioco(radice: HTMLElement, { impattoMassimo, tiriPerSerie }: Limiti): SchermataGioco {
   const gioco = document.createElement('main')
   gioco.id = 'gioco'
 
-  const titolo = crea('h1', testi.titolo)
+  // Titolo e nome della scena dipendono dalla modalità: li scrive `aggiornaSchermataGioco`
+  const titolo = crea('h1', '')
   titolo.className = 'solo-lettori'
   titolo.tabIndex = -1
 
@@ -86,7 +100,6 @@ export function mostraSchermataGioco(
   const scena = document.createElement('canvas')
   scena.id = 'scena'
   scena.setAttribute('role', 'img')
-  scena.setAttribute('aria-label', testi.scena)
 
   const scenaPrecedente = document.createElement('canvas')
   scenaPrecedente.id = 'scena-precedente'
@@ -160,23 +173,25 @@ export function mostraSchermataGioco(
 
   const riepilogo = document.createElement('div')
   riepilogo.id = 'riepilogo'
-  riepilogo.append(titoloFine, risultato, crea('p', testi.titolo))
+  const modalitaGiocata = crea('p', '')
+  riepilogo.append(titoloFine, risultato, modalitaGiocata)
 
-  const rigioca = document.createElement('button')
-  rigioca.id = 'rigioca'
-  rigioca.type = 'button'
-  rigioca.textContent = 'Rigioca'
+  const rigioca = creaPulsante('rigioca', 'Rigioca')
+  const cambiaModalita = creaPulsante('cambia-modalita', 'Cambia modalità')
 
   const fine = document.createElement('section')
   fine.id = 'fine'
-  fine.append(riepilogo, rigioca)
+  fine.append(riepilogo, rigioca, cambiaModalita)
 
-  gioco.append(titolo, barra, scena, scenaPrecedente, esito, pannello, copia, fine)
+  const { scelta, titoloScelta, scelte } = creaScelta()
+
+  gioco.append(titolo, barra, scena, scenaPrecedente, esito, pannello, copia, scelta, fine)
   const velo = creaVeloRotazione()
   radice.replaceChildren(gioco, velo)
   return {
     gioco,
-    titolo,
+    titoli: { scelta: titoloScelta, tiro: titolo, fine: titoloFine },
+    scelte,
     tiriPerSerie,
     numeroTiro,
     gol,
@@ -192,10 +207,38 @@ export function mostraSchermataGioco(
     tira,
     scrittaTira,
     aiutoTira,
-    titoloFine,
     risultato,
+    modalitaGiocata,
     rigioca,
+    cambiaModalita,
   }
+}
+
+function creaScelta(): { scelta: HTMLElement; titoloScelta: HTMLElement; scelte: SchermataGioco['scelte'] } {
+  const titoloScelta = crea('h1', 'Punizioni e rigori')
+  titoloScelta.tabIndex = -1
+  const domanda = crea('p', 'Cosa vuoi calciare?')
+  domanda.id = 'domanda'
+  const scelte = { punizioni: creaPulsanteScelta('punizioni'), rigori: creaPulsanteScelta('rigori') }
+
+  const scelta = document.createElement('section')
+  scelta.id = 'scelta'
+  scelta.innerHTML = DISEGNO_SCELTA
+  scelta.prepend(titoloScelta)
+  scelta.append(domanda, scelte.punizioni, scelte.rigori)
+  return { scelta, titoloScelta, scelte }
+}
+
+/** Il nome del pulsante è il titolo; la descrizione è a parte. */
+function creaPulsanteScelta(modalita: Modalita): HTMLButtonElement {
+  const { titolo, descrizione } = TESTI[modalita]
+  const pulsante = creaPulsante(modalita, '')
+  pulsante.setAttribute('aria-label', titolo)
+  pulsante.setAttribute('aria-describedby', `descrizione-${modalita}`)
+  pulsante.innerHTML = `<span class="titolo">${titolo}</span><span id="descrizione-${modalita}">${descrizione}</span>`
+  // Safari su iPhone applica `:active` solo a chi ascolta i tocchi
+  pulsante.addEventListener('touchstart', () => {}, { passive: true })
+  return pulsante
 }
 
 function creaVeloRotazione(): HTMLElement {
@@ -221,10 +264,9 @@ export function mostraVelo({ gioco, velo }: SchermataGioco, visibile: boolean): 
   velo.hidden = !visibile
 }
 
-/** Al cambio di schermata il focus va al titolo di quella visibile (design §9). */
-export function portaFocusAlTitolo({ gioco, titolo, titoloFine, velo }: SchermataGioco): void {
-  const sotto = gioco.dataset.fase === 'fine' ? titoloFine : titolo
-  const visibile = velo.hidden ? sotto : velo.querySelector('h1')
+/** Al cambio di schermata il focus va al titolo di quella aperta o, se c'è, del velo che la copre (design §9). */
+export function portaFocusAlTitolo({ titoli, velo }: SchermataGioco, aperta: Schermata): void {
+  const visibile = velo.hidden ? titoli[aperta] : velo.querySelector('h1')
   visibile?.focus({ preventScroll: true })
 }
 
@@ -234,8 +276,19 @@ export function aggiornaSchermataGioco(
   gesti: Gesti,
   potenza: PotenzaMostrata,
 ): void {
-  const { gioco, tiriPerSerie, numeroTiro, gol, risultato, effetto, pallone, copia, esito } = schermata
+  const { gioco, titoli, tiriPerSerie, numeroTiro, gol, scena, risultato, modalitaGiocata, effetto, pallone, copia, esito } =
+    schermata
+  if (stato.fase === 'scelta') {
+    esponiStato(gioco, stato, 0)
+    return
+  }
   const { u, v } = stato.comando
+  if (gioco.dataset.modalita !== stato.modalita) {
+    const testi = TESTI[stato.modalita]
+    titoli.tiro.textContent = testi.titolo
+    modalitaGiocata.textContent = testi.titolo
+    scena.setAttribute('aria-label', testi.scena)
+  }
   // Solo quando cambia: riscriverlo ripeterebbe annuncio e dissolvenza
   if (gioco.dataset.esito !== (stato.esito ?? '')) esito.innerHTML = contenutoEsito(stato.esito, stato.uscita)
   esponiStato(gioco, stato, potenza.percentuale)
@@ -257,7 +310,7 @@ export function aggiornaSchermataGioco(
   aggiornaTira(schermata, stato, gesti)
 }
 
-function aggiornaPotenza(schermata: SchermataGioco, stato: StatoGioco, { percentuale, annulla }: PotenzaMostrata): void {
+function aggiornaPotenza(schermata: SchermataGioco, stato: StatoPartita, { percentuale, annulla }: PotenzaMostrata): void {
   const { rigaPotenza, potenza } = schermata
   rigaPotenza.textContent =
     stato.fase === 'mira' ? 'Potenza' : annulla ? `${percentuale}%: annulla` : `Potenza ${percentuale}%`
@@ -266,7 +319,7 @@ function aggiornaPotenza(schermata: SchermataGioco, stato: StatoGioco, { percent
   potenza.style.setProperty('--potenza', String(stato.comando.potenza))
 }
 
-function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataGioco, { fase }: StatoGioco, gesti: Gesti): void {
+function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataGioco, { fase }: StatoPartita, gesti: Gesti): void {
   const inCarica = fase === 'carica'
   const fuori = inCarica && gesti.ditoFuori
   // Non `disabled`: toglierebbe il focus e il lettore di schermo ripartirebbe dall'inizio della pagina (design §9)
@@ -289,18 +342,22 @@ export function dissolviScena({ scena, scenaPrecedente }: SchermataGioco): void 
   scenaPrecedente.animate([{ opacity: 1 }, { opacity: 0 }], DURATA_DISSOLVENZA)
 }
 
-/** Attributi di sola lettura usati dai test (architettura §7). */
+/** Attributi di sola lettura usati dai test (architettura §7): nella scelta quelli del tiro sono vuoti. */
 function esponiStato(gioco: HTMLElement, stato: StatoGioco, percentuale: number): void {
-  gioco.dataset.fase = stato.fase
-  gioco.dataset.modalita = stato.modalita
-  gioco.dataset.seed = String(stato.seedSerie)
-  gioco.dataset.tiro = String(stato.tiro)
-  gioco.dataset.gol = String(stato.gol)
-  gioco.dataset.esito = stato.esito ?? ''
-  gioco.dataset.uscita = stato.uscita ?? ''
-  gioco.dataset.potenza = String(percentuale)
-  gioco.dataset.u = String(stato.comando.u)
-  gioco.dataset.v = String(stato.comando.v)
+  const tiro = stato.fase === 'scelta' ? null : stato
+  const valori = {
+    fase: stato.fase,
+    modalita: tiro?.modalita,
+    seed: stato.seedSerie,
+    tiro: tiro?.tiro,
+    gol: tiro?.gol,
+    esito: tiro?.esito,
+    uscita: tiro?.uscita,
+    potenza: tiro ? percentuale : null,
+    u: tiro?.comando.u,
+    v: tiro?.comando.v,
+  }
+  for (const [nome, valore] of Object.entries(valori)) gioco.dataset[nome] = String(valore ?? '')
 }
 
 export function mostraInvitoTelefono(radice: HTMLElement): void {
@@ -317,4 +374,12 @@ function crea(etichetta: 'h1' | 'p', testo: string): HTMLElement {
   const elemento = document.createElement(etichetta)
   elemento.textContent = testo
   return elemento
+}
+
+function creaPulsante(id: string, testo: string): HTMLButtonElement {
+  const pulsante = document.createElement('button')
+  pulsante.id = id
+  pulsante.type = 'button'
+  pulsante.textContent = testo
+  return pulsante
 }

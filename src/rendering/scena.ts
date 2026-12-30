@@ -1,6 +1,7 @@
-import type { ModalitaGiocabile, Vec3 } from '../comune/tipi'
+import type { Modalita, Vec3 } from '../comune/tipi'
 import { interpola, modulo, sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
+import { figuraBarriera, type ParteGiocatore } from './figura-barriera'
 import { figuraPortiere, type Parte } from './figura-portiere'
 import {
   assiPorta,
@@ -29,6 +30,9 @@ export const COLORI = {
   maglia: '#FFC53D',
   testa: '#FFD9B8',
   guanti: '#FFFFFF',
+  magliaBarriera: '#14202E',
+  pantalonciniBarriera: '#566B80',
+  bordoBarriera: '#F4F6F8',
   pallone: '#F4F6F8',
   bordo: '#14202E',
   ombra: '#0B2A16',
@@ -41,7 +45,7 @@ export const COLORI = {
 type Portiere = NonNullable<Istantanea['portiere']>
 
 export type Vista = {
-  modalita: ModalitaGiocabile
+  modalita: Modalita
   partenza: Vec3
   istantanea: Istantanea
   scia: readonly PuntoScia[]
@@ -53,6 +57,9 @@ export type Vista = {
 
 const DENSITA_MASSIMA = 2
 const BORDO = 1.5
+const BORDO_BARRIERA = 2
+/** Braccia e divisione delle gambe dei giocatori. */
+const LINEA_BARRIERA = 1
 /** Contorno del portiere dopo una parata. */
 const BORDO_PARATA = 3
 const OPACITA_SCIA = 0.6
@@ -71,6 +78,7 @@ const META_CAMPO_DISEGNATO = 200
 const LARGHEZZA_LINEA = 0.12
 /** Poco più largo del pallone: altrimenti l'ombra lo coprirebbe del tutto. */
 const RAGGIO_DISCHETTO = 0.15
+const RAGGIO_OMBRA_GIOCATORE = 0.25
 const AREE = [
   { larghezza: 18.32, profondita: 5.5 },
   { larghezza: 40.32, profondita: 16.5 },
@@ -92,7 +100,7 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   ctx.setTransform(canvas.width / larghezza, 0, 0, canvas.height / altezza, 0, 0)
 
   const p = creaProiezione(vista.modalita, vista.partenza, larghezza, altezza)
-  const { portiere, esito } = vista.istantanea
+  const { portiere, barriera, esito } = vista.istantanea
   const { fine } = vista
   const posizione = fine ? fine.movimento.posizione(fine.tempo) : vista.istantanea.pallone.posizione
   const visibile = fine ? visibili(fine.movimento, fine.tempo, p, misure) : { pallone: true, ombra: true }
@@ -101,6 +109,8 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   disegnaCampo(ctx, p, misure)
   const tocco = vista.ondaRete && fine ? fine.movimento.toccoRete : null
   disegnaRete(ctx, p, misure, tocco && fine ? { punto: tocco.punto, tempo: fine.tempo - tocco.tempo } : null)
+  // A terra anche durante il salto: mostra il distacco
+  for (const piedi of barriera ?? []) disegnaOmbra(ctx, p, piedi, RAGGIO_OMBRA_GIOCATORE)
   if (visibile.ombra) disegnaOmbra(ctx, p, posizione, misure.raggioPallone)
 
   const contornoPallone = visibile.pallone ? cerchioPallone(p, posizione, misure.raggioPallone) : null
@@ -108,6 +118,11 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   if (portiere) {
     // Alla stessa profondità dei pali: resta davanti perché l'ordinamento è stabile.
     elementi.push({ posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere, esito === 'Parata') })
+  }
+  if (barriera) {
+    figuraBarriera(barriera).forEach((parti, i) => {
+      elementi.push({ posizione: barriera[i]!, disegna: () => disegnaGiocatore(ctx, p, parti) })
+    })
   }
   if (contornoPallone) {
     elementi.push({ posizione, disegna: () => disco(ctx, contornoPallone.centro, contornoPallone.raggio, COLORI.pallone) })
@@ -123,7 +138,9 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
       disegna: () => disegnaTrattoScia(ctx, p, a, b, misure.raggioPallone, contornoPallone, larghezza, altezza),
     })
   })
-  elementi.sort((a, b) => p.profondita(b.posizione) - p.profondita(a.posizione))
+  // Lungo ogni raggio della visuale z cala, quindi ordina come la profondità. Conta però anche per la porta vista di
+  // lato: pali e portiere stanno a z = 0, ma i due pali non sono alla stessa distanza da chi guarda.
+  elementi.sort((a, b) => a.posizione.z - b.posizione.z)
   for (const { disegna } of elementi) disegna()
   if (esito === null && contornoPallone) disegnaIndicatore(ctx, contornoPallone, larghezza, altezza)
 }
@@ -221,6 +238,8 @@ function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misur
   ctx.globalAlpha = 0.6
   ctx.strokeStyle = COLORI.rete
   ctx.lineWidth = 1
+  // Vista di lato la rete piega ad angolo acuto: senza limite gli spigoli diventano punte
+  ctx.miterLimit = 2
   ctx.stroke()
   ctx.restore()
 }
@@ -302,6 +321,36 @@ function disegnaPortiere(ctx: CanvasRenderingContext2D, p: Proiezione, portiere:
   ctx.restore()
 }
 
+const COLORI_GIOCATORE: Record<Exclude<ParteGiocatore['nome'], 'linea'>, string> = {
+  gambe: COLORI.magliaBarriera,
+  pantaloncini: COLORI.pantalonciniBarriera,
+  busto: COLORI.magliaBarriera,
+  testa: COLORI.testa,
+  mani: COLORI.testa,
+}
+
+function disegnaGiocatore(ctx: CanvasRenderingContext2D, p: Proiezione, parti: readonly ParteGiocatore[]): void {
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = COLORI.bordoBarriera
+  for (const { nome, contorno } of parti) {
+    ctx.beginPath()
+    for (const vertice of contorno) {
+      const punto = p.proietta(vertice)
+      ctx.lineTo(punto.x, punto.y)
+    }
+    if (nome !== 'linea') {
+      ctx.closePath()
+      ctx.fillStyle = COLORI_GIOCATORE[nome]
+      ctx.fill()
+    }
+    if (nome === 'mani') continue
+    ctx.lineWidth = nome === 'linea' ? LINEA_BARRIERA : BORDO_BARRIERA
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 function disco(ctx: CanvasRenderingContext2D, { x, y }: Punto, raggio: number, colore: string): void {
   ctx.beginPath()
   ctx.arc(x, y, raggio, 0, 2 * Math.PI)
@@ -312,8 +361,8 @@ function disco(ctx: CanvasRenderingContext2D, { x, y }: Punto, raggio: number, c
   ctx.stroke()
 }
 
-function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, pallone: Vec3, raggio: number): void {
-  const punti = p.proiettaPoligono(cerchioATerra(pallone, raggio))
+function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, corpo: Vec3, raggio: number): void {
+  const punti = p.proiettaPoligono(cerchioATerra(corpo, raggio))
   ctx.save()
   ctx.globalAlpha = 0.45
   ctx.fillStyle = COLORI.ombra

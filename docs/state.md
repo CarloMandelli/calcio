@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #16 (sviluppo, ramo card/16)
+Card corrente: #16 (PR #49, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #16 (punizioni giocabili), prova dell'utente in parallelo alla #47 (rifinitura delle punizioni), #17

@@ -105,6 +105,38 @@ describe('Movimento', () => {
     for (const t of ISTANTI) expect(posizione(t)).toEqual(v(1, 1.4, 0.3))
     expect({ durata, toccoRete }).toEqual({ durata: 0, toccoRete: null })
   })
+
+  it.each([
+    ['fermo', v(0, 0, 0)],
+    ['che scende', v(0.1, -0.2, -0.1)],
+    // La spinta verso l'alto non conta: non deve risalire
+    ['che sale', v(0.1, 0.2, 0.1)],
+  ])('D: un pallone %s in aria con z > 2 cade in verticale fino a terra', (_, w) => {
+    const p = v(3, 2.2, 12)
+    const { situazione, posizione, durata, toccoRete } = fine('Barriera', p, { ...w, z: Math.min(0, w.z) })
+    expect({ situazione, toccoRete }).toEqual({ situazione: 'D', toccoRete: null })
+    vicini(posizione(0), p)
+    let prima = p.y
+    for (const t of ISTANTI) {
+      const { x, y, z } = posizione(t)
+      expect([x, z]).toEqual([3, 12])
+      expect(y).toBeCloseTo(Math.max(0.11, 2.2 + Math.min(0, w.y) * t - (9.81 * t * t) / 2), 9)
+      expect(y).toBeLessThanOrEqual(prima)
+      prima = y
+    }
+    expect(posizione(durata).y).toBeCloseTo(0.11, 9)
+    expect(posizione(durata - 0.02).y).toBeGreaterThan(0.12)
+    expect(durata).toBeLessThan(0.7)
+  })
+
+  it.each([
+    ['vicino alla porta', v(1, 1.4, 2)],
+    ['a terra', v(1, 0.11, 12)],
+  ])('D: %s non si muove', (_, p) => {
+    const { situazione, posizione, durata } = fine('Barriera', p, v(0, -0.1, 0))
+    expect({ situazione, durata }).toEqual({ situazione: 'D', durata: 0 })
+    for (const t of ISTANTI) expect(posizione(t)).toEqual(p)
+  })
 })
 
 describe('S7.1 A: gol', () => {

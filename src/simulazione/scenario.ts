@@ -15,6 +15,7 @@ export type Scenario = ScenarioRigore | ScenarioPunizione
 /** Con `partenza` il pallone è fermo lì per ogni seed (S8.2); le altre estrazioni non cambiano. */
 export function creaScenario(modalita: 'rigori', seed: number, partenza?: Readonly<Vec3>): ScenarioRigore
 export function creaScenario(modalita: 'punizioni', seed: number, partenza?: Readonly<Vec3>): ScenarioPunizione
+export function creaScenario(modalita: Modalita, seed: number, partenza?: Readonly<Vec3>): Scenario
 export function creaScenario(modalita: Modalita, seed: number, partenza?: Readonly<Vec3>): Scenario {
   const casuale = creaCasuale(seed)
   if (modalita === 'rigori') {

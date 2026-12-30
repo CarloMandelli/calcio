@@ -54,10 +54,23 @@ export function situazioneFinale({ esito, pallone }: Istantanea, misure: MisureC
 export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo): FineTiro {
   const situazione = situazioneFinale(istantanea, misure)
   const { posizione: p, velocita: v } = istantanea.pallone
-  if (situazione === 'D') return { situazione, posizione: () => ({ ...p }), toccoRete: null, durata: 0 }
-
   const g = misure.gravita
   const suolo = misure.raggioPallone
+  if (situazione === 'D') {
+    // Fermato in aria accanto alla barriera cade in verticale; vicino alla porta è il pallone trattenuto dal portiere
+    const cade = p.y > suolo && p.z > misure.distanzaRitorno
+    const vy = Math.min(0, v.y)
+    return {
+      situazione,
+      posizione(secondi) {
+        const t = Math.max(0, secondi)
+        return cade ? { ...p, y: Math.max(suolo, p.y + vy * t - (g * t * t) / 2) } : { ...p }
+      },
+      toccoRete: null,
+      durata: cade ? (vy + Math.sqrt(vy * vy + 2 * g * (p.y - suolo))) / g : 0,
+    }
+  }
+
   const entro = (t: number) => Math.min(Math.max(t, 0), DURATA_MOVIMENTO)
   /** Rallenta e si ferma alla fine del movimento. */
   const avanti = (t: number) => t - (t * t) / (2 * DURATA_MOVIMENTO)

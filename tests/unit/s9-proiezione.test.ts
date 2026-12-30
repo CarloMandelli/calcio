@@ -31,6 +31,42 @@ describe('Inquadratura del rigore: tabella di design §4', () => {
   })
 })
 
+describe('Inquadratura della punizione: tabella di design §4', () => {
+  // Barriera davanti al pallone a 9,15 m, alta 1,80
+  const barriera = (z: number) => z - 9.15
+  it.each([
+    { larghezza: 360, altezza: 368, orizzonte: 32, traversa: 49, linea: 123, pallone: 345, testa: 94, piedi: 187, porta: 222 },
+    { larghezza: 390, altezza: 540, orizzonte: 141, traversa: 159, linea: 240, pallone: 480, testa: 208, piedi: 309, porta: 240 },
+    { larghezza: 320, altezza: 320, orizzonte: 23, traversa: 38, linea: 104, pallone: 301, testa: 79, piedi: 162, porta: 197 },
+  ])('scena $larghezza × $altezza, da 22 m al centro', ({ larghezza, altezza, ...attese }) => {
+    const p = creaProiezione('punizioni', { x: 0, y: RAGGIO_PALLONE, z: 22 }, larghezza, altezza)
+    attesoEntro(p.yOrizzonte, attese.orizzonte, 2)
+    attesoEntro(p.proietta({ x: 0, y: ALTEZZA_PORTA, z: 0 }).y, attese.traversa, 2)
+    attesoEntro(p.proietta(suolo(0, 0)).y, attese.linea, 2)
+    attesoEntro(p.proietta(suolo(0, 22)).y, attese.pallone, 2)
+    attesoEntro(p.proietta({ x: 0, y: 1.8, z: barriera(22) }).y, attese.testa, 2)
+    attesoEntro(p.proietta(suolo(0, barriera(22))).y, attese.piedi, 2)
+    attesoEntro(p.proietta(suolo(LARGHEZZA_PORTA / 2, 0)).x - p.proietta(suolo(-LARGHEZZA_PORTA / 2, 0)).x, attese.porta, 2)
+  })
+
+  it.each([
+    { x: 0, z: 18, larga: 227, alta: 75 },
+    { x: 0, z: 22, larga: 197, alta: 66 },
+    { x: -12, z: 25, larga: 150, alta: 56 },
+    { x: 12, z: 25, larga: 150, alta: 56 },
+  ])('a 320 × 320, da ($x; $z), porta e pallone hanno le misure previste e stanno nella scena', ({ x, z, larga, alta }) => {
+    const partenza = { x, y: RAGGIO_PALLONE, z }
+    const p = creaProiezione('punizioni', partenza, 320, 320)
+    const sinistra = p.proietta(suolo(-LARGHEZZA_PORTA / 2, 0)).x
+    const destra = p.proietta(suolo(LARGHEZZA_PORTA / 2, 0)).x
+    attesoEntro(destra - sinistra, larga, 2)
+    attesoEntro(p.proietta(suolo(0, 0)).y - p.proietta({ x: 0, y: ALTEZZA_PORTA, z: 0 }).y, alta, 2)
+    attesoEntro(2 * RAGGIO_PALLONE * p.scala(partenza), 20, 0.5)
+    expect(sinistra).toBeGreaterThan(0)
+    expect(destra).toBeLessThan(320)
+  })
+})
+
 describe('Proiezione', () => {
   it('da una partenza laterale pallone e centro porta restano sulla verticale centrale', () => {
     const partenza = { x: 9, y: RAGGIO_PALLONE, z: 20 }

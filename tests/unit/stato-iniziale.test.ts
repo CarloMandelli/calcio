@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { pianificaPortiere, portiereAl } from '../../src/avversari/portiere'
 import { leggiSeed, mescola } from '../../src/comune/casuale'
+import type { Modalita } from '../../src/comune/tipi'
 import { lancia } from '../../src/fisica/lancio'
 import { statoIniziale } from '../../src/gioco/stato'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { istantaneaIniziale } from '../../src/simulazione/tiro'
+import { primoTiro } from '../supporto/stato'
 
 describe('Seed', () => {
   it.each([
@@ -38,11 +40,15 @@ describe('Seed', () => {
   })
 })
 
-describe('D15 stato iniziale', () => {
-  it('è un rigore pronto da tirare, con punto al centro', () => {
-    expect(statoIniziale(42)).toEqual({
+describe('Stato iniziale e primo tiro', () => {
+  it('S1.1 si parte dalla scelta, senza nessun tiro', () => {
+    expect(statoIniziale(42)).toEqual({ fase: 'scelta', seedSerie: 42, indice: 0 })
+  })
+
+  it.each<Modalita>(['rigori', 'punizioni'])('S1.2 scegliendo %s c\'è un tiro pronto, con punto al centro', (modalita) => {
+    expect(primoTiro(42, modalita)).toEqual({
       fase: 'mira',
-      modalita: 'rigori',
+      modalita,
       seedSerie: 42,
       indice: 0,
       tiro: 1,
@@ -50,17 +56,17 @@ describe('D15 stato iniziale', () => {
       esito: null,
       uscita: null,
       comando: { u: 0, v: 0, potenza: 0 },
-      scenario: creaScenario('rigori', mescola(42, 0)),
+      scenario: creaScenario(modalita, mescola(42, 0)),
     })
   })
 
   it('lo stesso seed prepara lo stesso tiro, seed diversi tiri diversi', () => {
-    expect(statoIniziale(42).scenario).toEqual(statoIniziale(42).scenario)
-    expect(statoIniziale(42).scenario.portiere).not.toEqual(statoIniziale(43).scenario.portiere)
+    expect(primoTiro(42).scenario).toEqual(primoTiro(42).scenario)
+    expect(primoTiro(42).scenario.portiere).not.toEqual(primoTiro(43).scenario.portiere)
   })
 
   it('prima del tiro il portiere è dove la simulazione lo fa partire', () => {
-    const { scenario } = statoIniziale(42)
+    const { scenario } = primoTiro(42)
     const pallone = lancia('rigori', scenario.partenza, { u: 0.4, v: -0.3, potenza: 0.7 })
     const { portiere, pallone: fermo } = istantaneaIniziale(scenario)
     expect(fermo.posizione).toEqual(scenario.partenza)

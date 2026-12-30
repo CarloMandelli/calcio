@@ -318,7 +318,7 @@ test.describe('"Rigioca" con tocchi reali', () => {
     await finoAllUltimoEsito(page)
     const cdp = await page.context().newCDPSession(page)
     const r = await rettangolo(page, '#tira')
-    const p = { x: r.x + r.width / 2, y: r.y + r.height - 30 }
+    const p = { x: r.x + r.width / 2, y: r.y + 30 }
     await tocca(cdp, 'touchStart', p)
     await aspetta(page, 500)
     await page.clock.runFor(2000)

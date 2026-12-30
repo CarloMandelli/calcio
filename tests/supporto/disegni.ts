@@ -1,13 +1,14 @@
 import { expect, type Page } from '@playwright/test'
+import type { Modalita } from '../../src/comune/tipi'
 import { apriTiro } from './apertura'
 
 export type Punto = { x: number; y: number }
 /** Ciò che il gioco ha disegnato in un fotogramma. */
-export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number }
+export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number; barriera: Punto[] }
 export type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number }
 
 /** Orologio fermo e registrazione dei disegni sul canvas, riconosciuti dal colore. */
-export async function apriRegistrando(page: Page, seed: number) {
+export async function apriRegistrando(page: Page, seed: number, modalita: Modalita = 'rigori') {
   await page.clock.install({ time: 0 })
   await page.addInitScript(() => {
     const finestra = window as Finestra
@@ -20,7 +21,7 @@ export async function apriRegistrando(page: Page, seed: number) {
     const ultimo = () => finestra.fotogrammi.at(-1)!
     c.createLinearGradient = function (...a) {
       const esito = document.querySelector<HTMLElement>('#gioco')?.dataset.esito ?? ''
-      finestra.fotogrammi.push({ t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0 })
+      finestra.fotogrammi.push({ t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0, barriera: [] })
       return createLinearGradient.apply(this, a)
     }
     c.beginPath = function () {
@@ -52,10 +53,12 @@ export async function apriRegistrando(page: Page, seed: number) {
     } as typeof c.fill
     c.stroke = function (this: CanvasRenderingContext2D) {
       if (this.strokeStyle === '#afc1d4') ultimo().rete = JSON.stringify(tracciato)
+      // Il contorno chiaro da 2 px è solo dei giocatori
+      if (this.strokeStyle === '#f4f6f8' && this.lineWidth === 2) ultimo().barriera.push(...tracciato)
       ;(stroke as (this: CanvasRenderingContext2D) => void).call(this)
     } as typeof c.stroke
   })
-  await apriTiro(page, { seed })
+  await apriTiro(page, { seed, modalita })
   await page.clock.pauseAt(60_000)
   await expect.poll(() => page.evaluate(() => (window as Finestra).fotogrammi.length)).toBeGreaterThan(0)
 }

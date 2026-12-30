@@ -1,10 +1,10 @@
+import type { Schermata } from '../comune/tipi'
+
 /** Un tocco che comincia entro questo tempo dalla fine del precedente è il secondo di un doppio tocco, in ms. */
 const DOPPIO_TOCCO = 300
 
-export type Schermata = 'tiro' | 'fine'
-
 /**
- * "Rigioca" e i comandi del tiro stanno negli stessi punti dello schermo: un gesto iniziato in una schermata, compreso
+ * I comandi di schermate diverse stanno negli stessi punti dello schermo: un gesto iniziato in una schermata, compreso
  * il secondo tocco di un doppio tocco, non deve valere per l'altra. Un tocco isolato vale invece da subito.
  * Dà la funzione che dice se il gesto in corso va ignorato dai comandi della schermata indicata.
  */
@@ -38,9 +38,14 @@ export function osservaScambio(contenitore: HTMLElement, visibile: () => Scherma
   return (schermata) => gesto !== null && appenaFinito() && !(gesto.valido && gesto.schermata === schermata)
 }
 
-export function collegaRigioca(pulsante: HTMLButtonElement, ignora: () => boolean, rigioca: () => void): void {
+/** Un pulsante che risponde a un tocco normale. */
+export function collegaPulsante(pulsante: HTMLButtonElement, ignora: () => boolean, azione: () => void): void {
   pulsante.addEventListener('click', () => {
-    if (!ignora()) rigioca()
+    if (!ignora()) azione()
+  })
+  // Come "Tira": un tocco senza effetto non toglie il focus al titolo della schermata appena comparsa
+  pulsante.addEventListener('mousedown', (e) => {
+    if (ignora()) e.preventDefault()
   })
   pulsante.addEventListener('contextmenu', (e) => e.preventDefault())
 }
