@@ -1,7 +1,7 @@
 # Stato
 Fase: scena più realistica e animata (D37-D41); online la versione 1.0.3 con l'erba nuova
-Card corrente: #62 (porta, S12 e S14); stile dell'erba confermato dall'utente il 2026-12-30; in corso l'architetto, poi designer e sviluppo
-Tentativi: 0
+Card corrente: #62 (porta, S12 e S14), PR #65 aperta, branch card/62; primo giro del tester: BUG su S14.11 (gol che tocca fianco e poi fondo: il centro del pallone esce dalla rete di pochi cm per 0,1 s), in correzione. Dopo l'unione l'architetto allinea §2, §8 e §9. Si chiude dopo la prova dell'utente sull'iPhone. Subito dopo la pubblicazione si definisce la #58, chiesto dall'utente
+Tentativi: 1
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #62 (porta), #58, #59, #61, #63 (icona del gioco); dalla #58 in poi restano in New finché non si definiscono
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55), #56 (PR #57), #60 (PR #64)

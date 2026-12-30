@@ -1,6 +1,6 @@
 import type { Comando } from '../../src/comune/tipi'
 import { DT } from '../../src/fisica/costanti'
-import { creaFineTiro, DURATA_MOVIMENTO, type FineTiro } from '../../src/rendering/fine-tiro'
+import { creaFineTiro, type FineTiro } from '../../src/rendering/fine-tiro'
 import { creaScia, type PuntoScia } from '../../src/rendering/scia'
 import type { Scenario } from '../../src/simulazione/scenario'
 import { creaTiro, creaVolo, type Istantanea } from '../../src/simulazione/tiro'
@@ -28,7 +28,7 @@ export function fotogrammiScia(scenario: Scenario, comando: Comando): Fotogramma
     const tempoFine = Math.max(0, tempo - DT - istantanea.tempo)
     scia.invecchia(FOTOGRAMMA)
     if (!movimento) scia.aggiungi(istantanea.pallone.posizione)
-    else if (tempoFine < Math.min(movimento.durata, DURATA_MOVIMENTO)) scia.aggiungi(movimento.posizione(tempoFine))
+    else if (tempoFine < movimento.durata) scia.aggiungi(movimento.posizione(tempoFine))
     fotogrammi.push({ istantanea, scia: [...scia.punti()], tempoFine: movimento ? tempoFine : 0 })
   } while (scia.punti().length > 0)
   return fotogrammi

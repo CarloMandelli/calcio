@@ -26,12 +26,22 @@ const vicino = (a: Colore, b: Colore) => a.every((c, i) => Math.abs(c - b[i]!) <
 const BIANCO: Colore = [255, 255, 255]
 const TRIBUNA: Colore = [34, 56, 77]
 const PALLONE: Colore = [244, 246, 248]
+/** Luce, passaggio e ombra di pali e traversa, dalla parte in luce. */
+const PALO: Colore[] = [BIANCO, [185, 198, 211], [127, 143, 161]]
+/** Un pixel dei pali: una delle tre tinte o, sul confine, una via di mezzo tra due vicine. */
+const delPalo = (c: Colore) =>
+  PALO.slice(1).some((b, i) => {
+    const a = PALO[i]!
+    const t = Math.min(1, Math.max(0, (a[0] - c[0]) / (a[0] - b[0])))
+    return vicino(c, a.map((v, n) => v + (b[n]! - v) * t) as Colore)
+  })
 
-/** Tratti consecutivi del colore, in px CSS: [inizio, fine). */
-function tratti({ colori, densita }: { colori: Colore[]; densita: number }, colore: Colore): [number, number][] {
+/** Tratti consecutivi del colore, o dei pixel scelti, in px CSS: [inizio, fine). */
+function tratti({ colori, densita }: { colori: Colore[]; densita: number }, colore: Colore | ((c: Colore) => boolean)): [number, number][] {
+  const vale = typeof colore === 'function' ? colore : (c: Colore) => vicino(c, colore)
   const trovati: [number, number][] = []
   colori.forEach((c, i) => {
-    if (!vicino(c, colore)) return
+    if (!vale(c)) return
     const ultimo = trovati.at(-1)
     if (ultimo && ultimo[1] === i) ultimo[1] = i + 1
     else trovati.push([i, i + 1])
@@ -63,15 +73,14 @@ async function misura(page: Page, larghezza: number) {
   const orizzonte = tratti(bordo, TRIBUNA).at(-1)![1]
 
   // A un quarto dello schermo: dentro la porta, lontano dal portiere.
-  const bianchi = tratti(await leggi(page, 'colonna', larghezza * 0.27), BIANCO)
-  const traversa = bianchi[0]![1]
+  const traversa = tratti(await leggi(page, 'colonna', larghezza * 0.27), delPalo)[0]![1]
   // Fuori dalla porta non c'è la rete. La linea è sottile e si mescola al prato: conta il rosso, che i fili cambiano poco.
   // Per 40 px sotto l'orizzonte c'è di sicuro solo prato, da lì si prende la soglia
   const inizioPrato = Math.ceil((orizzonte + 1) * bordo.densita)
   const rossoPrato = Math.max(...bordo.colori.slice(inizioPrato, inizioPrato + 40 * bordo.densita).map(([rosso]) => rosso))
   const linea = bordo.colori.findIndex(([rosso], i) => i > inizioPrato && rosso > rossoPrato + 19) / bordo.densita
 
-  const pali = tratti(await leggi(page, 'riga', (traversa + linea) / 2), BIANCO).filter(([a, b]) => b - a >= 3)
+  const pali = tratti(await leggi(page, 'riga', (traversa + linea) / 2), delPalo).filter(([a, b]) => b - a >= 3)
   const porta = pali.at(-1)![0] - pali[0]![1]
 
   const pallone = tratti(await leggi(page, 'colonna', larghezza / 2), PALLONE)

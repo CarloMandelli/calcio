@@ -1,46 +1,41 @@
 import type { Vec3 } from '../comune/tipi'
+import { prodottoScalare, sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
+import { assiPorta, PROFONDITA_RETE, type MisureCampo } from './porta'
 import type { Proiezione, Punto } from './proiezione'
-
-/** Misure della porta e del pallone, in m, e gravità: arrivano dalla fisica, che il disegno non importa. */
-export type MisureCampo = {
-  larghezzaPorta: number
-  altezzaPorta: number
-  raggioPalo: number
-  raggioPallone: number
-  distanzaRigore: number
-  /** Distanza dalla porta oltre la quale un pallone che torna indietro chiude il tiro. */
-  distanzaRitorno: number
-  gravita: number
-}
+import { creaRete, DURATA_MOVIMENTO, type Tocco } from './rete'
 
 /** Situazioni della tabella "Fine del tiro" (design §4). */
 export type Situazione = 'A' | 'B' | 'C' | 'D'
 
-export const PROFONDITA_RETE = 1.5
 /** 12 m dietro la porta: oltre, il pallone sparisce. */
 export const DISTANZA_TRIBUNA = 12
-/** Secondi in cui il pallone completa il movimento. */
-export const DURATA_MOVIMENTO = 1.5
-/** Secondi in cui la rete ondeggia da quando il pallone la tocca. */
-export const DURATA_ONDA = 0.4
 /** Più vicino di così alla visuale, in m, il pallone non si disegna. */
 const PROFONDITA_MINIMA = 1
+/** Passo, in s, con cui si cerca quando il pallone tocca la rete; poi l'istante si precisa per bisezione. */
+const PASSO_RICERCA = 1 / 480
+/**
+ * Di lato il pallone segue la rete per questa quota: nell'angolo con il fondo, che cede anch'esso, il suo centro
+ * altrimenti ne uscirebbe.
+ */
+const QUOTA_FIANCO = 0.9
+/** Quante volte si ripete il calcolo quando il pallone tocca due lati. */
+const GIRI_ANGOLO = 4
 
 export type FineTiro = {
   situazione: Situazione
   /** Centro del pallone, `t` secondi dopo la fine della simulazione. */
   posizione(t: number): Vec3
-  /** Quando e dove il pallone tocca la rete per la prima volta; null se non ci arriva. */
+  /** Quando il pallone tocca la rete per la prima volta e dove si trova; null se non ci arriva. */
   toccoRete: { tempo: number; punto: Vec3 } | null
+  /** Ciò che gonfia la rete; vuoto se resta a riposo. */
+  tocchi: readonly Tocco[]
   /** Secondi dopo i quali né il pallone né la rete si muovono più. */
   durata: number
 }
 
-/** Assi di pali e traversa: le misure della porta sono interne. */
-export function assiPorta({ larghezzaPorta, altezzaPorta, raggioPalo }: MisureCampo): { x: number; y: number } {
-  return { x: larghezzaPorta / 2 + raggioPalo, y: altezzaPorta + raggioPalo }
-}
+/** Rallenta e si ferma alla fine del movimento. */
+const avanti = (t: number) => t - (t * t) / (2 * DURATA_MOVIMENTO)
 
 export function situazioneFinale({ esito, pallone }: Istantanea, misure: MisureCampo): Situazione {
   const { posizione, velocita } = pallone
@@ -50,8 +45,11 @@ export function situazioneFinale({ esito, pallone }: Istantanea, misure: MisureC
   return 'D'
 }
 
-/** Movimento del pallone dopo l'esito: esiste solo nel disegno e parte dall'ultima istantanea. */
-export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo): FineTiro {
+/**
+ * Movimento del pallone dopo l'esito: esiste solo nel disegno e parte dall'ultima istantanea. Se la rete non si `gonfia`,
+ * per il movimento ridotto, il pallone si ferma a quella a riposo.
+ */
+export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo, gonfia = true): FineTiro {
   const situazione = situazioneFinale(istantanea, misure)
   const { posizione: p, velocita: v } = istantanea.pallone
   const g = misure.gravita
@@ -67,22 +65,21 @@ export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo): FineT
         return cade ? { ...p, y: Math.max(suolo, p.y + vy * t - (g * t * t) / 2) } : { ...p }
       },
       toccoRete: null,
+      tocchi: [],
       durata: cade ? (vy + Math.sqrt(vy * vy + 2 * g * (p.y - suolo))) / g : 0,
     }
   }
 
   const entro = (t: number) => Math.min(Math.max(t, 0), DURATA_MOVIMENTO)
-  /** Rallenta e si ferma alla fine del movimento. */
-  const avanti = (t: number) => t - (t * t) / (2 * DURATA_MOVIMENTO)
-  /** Secondi per percorrere `distanza` alla velocità iniziale data; infinito se il pallone si ferma prima. */
-  const quando = (distanza: number, velocita: number) => {
-    if (distanza <= 0) return 0
-    const resto = 1 - (2 * distanza) / (velocita * DURATA_MOVIMENTO)
-    return velocita > 0 && resto >= 0 ? DURATA_MOVIMENTO * (1 - Math.sqrt(resto)) : Infinity
-  }
-  const assi = assiPorta(misure)
 
   if (situazione !== 'A') {
+    const assi = assiPorta(misure)
+    /** Secondi per percorrere `distanza` alla velocità iniziale data; infinito se il pallone si ferma prima. */
+    const quando = (distanza: number, velocita: number) => {
+      if (distanza <= 0) return 0
+      const resto = 1 - (2 * distanza) / (velocita * DURATA_MOVIMENTO)
+      return velocita > 0 && resto >= 0 ? DURATA_MOVIMENTO * (1 - Math.sqrt(resto)) : Infinity
+    }
     const libera = (t: number, arresto = Infinity): Vec3 => {
       const s = avanti(Math.min(t, arresto))
       return { x: p.x + v.x * s, y: Math.max(suolo, p.y + v.y * t - (g * t * t) / 2), z: p.z + v.z * s }
@@ -102,37 +99,110 @@ export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo): FineT
       situazione,
       posizione: (secondi) => libera(entro(secondi), arresto),
       toccoRete: null,
+      tocchi: [],
       durata: DURATA_MOVIMENTO,
     }
   }
 
-  const rete = { x: assi.x - suolo, y: assi.y - suolo, z: -PROFONDITA_RETE + suolo }
-  // Chi parte già oltre un fianco o il tetto resta dov'è: riportarlo dentro sarebbe uno scatto.
-  const limite = { x: Math.max(rete.x, Math.abs(p.x)), y: Math.max(rete.y, p.y) }
-  const alFondo = quando(p.z - rete.z, -v.z)
-  const alFianco = quando(rete.x - Math.abs(p.x), v.x * Math.sign(p.x || v.x))
-  const altroFianco = quando(rete.x + Math.abs(p.x), -v.x * Math.sign(p.x || v.x))
-  // Prima radice di y(t) = limite.y, se la salita ci arriva
-  const spinta = v.y * v.y - 2 * g * (limite.y - p.y)
-  const alTetto = v.y >= 0 && spinta >= 0 ? (v.y - Math.sqrt(spinta)) / g : Infinity
-  const tetto = p.y >= rete.y ? 0 : alTetto
+  return { situazione, ...gol(p, v, misure, gonfia), durata: DURATA_MOVIMENTO }
+}
+
+type Lato = 'fondo' | 'fianco' | 'tetto'
+const LATI: readonly Lato[] = ['fondo', 'fianco', 'tetto']
+
+/** Il pallone entra nella rete, affonda con lei dove la tocca, torna indietro con lei e cade. */
+function gol(p: Vec3, v: Vec3, misure: MisureCampo, gonfia: boolean): Pick<FineTiro, 'posizione' | 'toccoRete' | 'tocchi'> {
+  const rete = creaRete(misure)
+  const { raggioPallone: raggio, gravita: g } = misure
+  /** Il pallone non cambia verso, quindi può toccare un solo fianco. */
+  const verso = Math.sign(v.x || p.x) || 1
+  const versi: Record<Lato, Vec3> = { fondo: { x: 0, y: 0, z: -1 }, fianco: { x: verso, y: 0, z: 0 }, tetto: { x: 0, y: 1, z: 0 } }
+  /** Il punto della rete a riposo davanti a `q` su un lato. */
+  const davanti: Record<Lato, (q: Vec3) => Vec3> = {
+    fondo: ({ x, y }) => ({ x, y, z: rete.fondo(x, y) }),
+    fianco: ({ y, z }) => ({ x: verso * rete.fianco(y, z), y, z }),
+    tetto: ({ x, z }) => ({ x, y: rete.tetto(x, z), z }),
+  }
+  /** Spazio tra il pallone e un lato della rete a riposo; negativo se è già oltre. */
+  const spazio = (lato: Lato, q: Vec3) => prodottoScalare(sommaScalata(davanti[lato](q), q, -1), versi[lato]) - raggio
+
+  const tocchi: Tocco[] = []
+  const istanti: Record<Lato, number> = { fondo: Infinity, fianco: Infinity, tetto: Infinity }
+  let quotaTetto = 0
+
+  /** Quanto la rete ha ceduto davanti al pallone, dove a riposo sarebbe in `b`. */
+  const cedimento = (lato: Lato, b: Vec3, t: number) => {
+    if (!gonfia) return 0
+    // Le maglie scorrono: si cerca il punto della rete a riposo che, spostato, arriva davanti al pallone
+    let m = b
+    for (let i = 0; i < 6; i++) {
+      const d = rete.spostamento(m, tocchi, t)
+      m = davanti[lato]({ x: b.x - d.x, y: Math.max(0, b.y - d.y), z: Math.max(-PROFONDITA_RETE, b.z - d.z) })
+    }
+    const mosso = sommaScalata(m, rete.spostamento(m, tocchi, t), 1)
+    return prodottoScalare(sommaScalata(mosso, b, -1), versi[lato])
+  }
 
   const posizione = (secondi: number): Vec3 => {
-    const t = entro(secondi)
-    const s = avanti(Math.min(t, alFondo))
-    const caduta = t - alTetto
-    const y = caduta > 0 ? limite.y - (g * caduta * caduta) / 2 : p.y + v.y * t - (g * t * t) / 2
-    return {
-      x: Math.min(Math.max(p.x + v.x * s, -limite.x), limite.x),
-      y: Math.max(suolo, y),
-      z: Math.max(rete.z, p.z + v.z * s),
+    const t = Math.min(Math.max(secondi, 0), DURATA_MOVIMENTO)
+    // Al fondo si ferma anche x; a un fianco z continua; al tetto si annulla la velocità verticale
+    const s = avanti(Math.min(t, istanti.fondo))
+    const caduta = t - istanti.tetto
+    const y = caduta > 0 ? quotaTetto - (g * caduta * caduta) / 2 : p.y + v.y * t - (g * t * t) / 2
+    const libera = { x: p.x + v.x * s, y: Math.max(raggio, y), z: p.z + v.z * s }
+    const q = { ...libera }
+    // Ogni lato frena il pallone dove gli altri lo hanno portato: nell'angolo tra due si ripete finché vanno d'accordo
+    const giri = LATI.filter((lato) => t > istanti[lato]).length > 1 ? GIRI_ANGOLO : 1
+    for (let i = 0; i < giri; i++) {
+      if (t > istanti.fianco) {
+        const b = davanti.fianco(q)
+        q.x = b.x + verso * (QUOTA_FIANCO * cedimento('fianco', b, t) - raggio)
+      }
+      if (t > istanti.fondo) {
+        const b = davanti.fondo(q)
+        q.z = b.z + raggio - cedimento('fondo', b, t)
+      }
+      if (caduta > 0) {
+        const b = davanti.tetto(q)
+        q.y = Math.max(raggio, Math.min(libera.y, b.y - raggio + cedimento('tetto', b, t)))
+      }
+    }
+    return q
+  }
+
+  /** Il pallone è arrivato contro un lato tra `t - PASSO_RICERCA` e `t`: da lì in poi ne è frenato. */
+  const tocca = (lato: Lato, t: number) => {
+    let [prima, tempo] = [Math.max(0, t - PASSO_RICERCA), t]
+    for (let i = 0; i < 20 && prima < tempo; i++) {
+      const meta = (prima + tempo) / 2
+      if (spazio(lato, posizione(meta)) > 0) prima = meta
+      else tempo = meta
+    }
+    const q = posizione(tempo)
+    const resto = spazio(lato, q)
+    const velocita = (resto - spazio(lato, posizione(tempo + 1e-4))) / 1e-4
+    // Vicino a pali e traversa può essere già oltre la rete ma allontanarsene
+    if (velocita <= 0) return
+    tocchi.push({ tempo, punto: davanti[lato](q), verso: versi[lato], velocita, gia: Math.max(0, -resto) })
+    istanti[lato] = tempo
+    if (lato === 'tetto') quotaTetto = q.y
+  }
+  for (let i = 0; i * PASSO_RICERCA <= DURATA_MOVIMENTO; i++) {
+    const t = i * PASSO_RICERCA
+    let q = posizione(t)
+    for (const lato of LATI) {
+      if (istanti[lato] < Infinity || spazio(lato, q) > 0) continue
+      tocca(lato, t)
+      q = posizione(t)
     }
   }
-  // Dopo il fondo x non cambia più: un fianco conta solo se viene prima.
-  const tempo = Math.min(alFondo, alFianco, altroFianco, tetto)
-  const toccoRete = tempo <= DURATA_MOVIMENTO ? { tempo, punto: posizione(tempo) } : null
-  const durata = Math.max(DURATA_MOVIMENTO, toccoRete ? tempo + DURATA_ONDA : 0)
-  return { situazione, posizione, toccoRete, durata }
+
+  const primo = tocchi[0]
+  return {
+    posizione,
+    toccoRete: primo ? { tempo: primo.tempo, punto: posizione(primo.tempo) } : null,
+    tocchi: gonfia ? tocchi : [],
+  }
 }
 
 /** Rettangolo della porta sullo schermo, bordi esterni di pali e traversa compresi. */
