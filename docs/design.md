@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47) e tuffo a tempo del portiere (D26). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che serve al prototipo.
+Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26) e invito con l'indirizzo (#55). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
 
 ## 1. Principi
 
@@ -205,7 +205,7 @@ p      = min(1, 2 · posa)                                salita delle braccia, 
 
 - Per `p` tra 0 e 1 la mano va in linea retta tra le due posizioni: scorre vicino al corpo. Le braccia non ruotano verso l'esterno, perché uscirebbero dalla capsula.
 - Ordine di disegno: braccia, gambe e busto, testa, guanti.
-- Le gambe sono sempre due contorni convessi, con l'angolo esterno del piede arrotondato come oggi. Con `q = 0` i bordi interni coincidono e formano la linea scura che le divide: non serve una linea a parte.
+- Le gambe sono sempre due contorni convessi, con l'angolo esterno del piede arrotondato (raggio 0,08). Con `q = 0` i bordi interni coincidono e formano la linea scura che le divide: non serve una linea a parte.
 - Tra la testa e i guanti si vedono le maniche. Lo spazio vuoto, anche tra i piedi (0,20 m), è sempre più piccolo del pallone.
 
 Misure che ne risultano:
@@ -353,8 +353,8 @@ Nelle punizioni il tiro migliore sopra la barriera richiede il 20-30% di potenza
 | "Fuori. Non è arrivato alla porta." | Più potenza |
 
 - La finestra è stretta ma praticabile: dal 20 al 30% passano 120 ms, sia in salita sia in discesa, e la zona di annullo finisce al 10%.
-- Non è indispensabile trovarlo: di fianco alla barriera si segna di più (55-56% contro 42-44%).
-- Resta un'ipotesi, perché chi calcia da lontano tende a usare molta potenza. Si chiede all'utente nella prova della #16; un eventuale suggerimento sarebbe un comportamento nuovo, da decidere con il product-owner.
+- Non è indispensabile trovarlo: prima del tuffo a tempo del portiere (D26) il tiro migliore passava di fianco alla barriera e segnava il 55-56%, contro il 42-44% del migliore sopra. Oggi la combinazione migliore segna il 55,0-55,6% secondo la zona; il tiro sopra la barriera **non è stato rimisurato**, quindi il confronto e il 20-30% di potenza sono valori di allora.
+- Che lo si scopra da soli resta un'ipotesi, perché chi calcia da lontano tende a usare molta potenza. È stato chiesto all'utente, che non ha ancora risposto; un eventuale suggerimento sarebbe un comportamento nuovo, da decidere con il product-owner.
 
 ## 6. "Tira" e potenza [P]
 
@@ -414,7 +414,7 @@ Il lato è quello visto da chi calcia e arriva dal dato `uscita` della simulazio
 - Il riquadro compare insieme a `data-esito`, con una dissolvenza di 150 ms.
 - Pallone, giocatori della barriera e portiere completano il movimento come in "Fine del tiro" (sezione 4).
 - Il riquadro resta per tutta l'attesa di S7.6 e sparisce quando si prepara il tiro successivo. Dopo il quinto tiro, allo stesso momento compare la fine serie.
-- `#FF9F5A` è il fondo definitivo di "Barriera" e va aggiunto agli altri in `stile.css`: senza, l'icona scura resta sul riquadro scuro e non si vede.
+- `#FF9F5A` è il fondo definitivo di "Barriera", in `stile.css` con gli altri: senza, l'icona scura resterebbe sul riquadro scuro e non si vede.
 - `data-esito` contiene il valore del tipo `Esito` ("Gol"); il punto esclamativo è solo nel titolo.
 
 ## 8. Altre schermate
@@ -450,13 +450,13 @@ Velo opaco `#0E1B2A` su tutto lo schermo; sotto, nessun comando risponde. Al cen
 
 Tornando in verticale il velo sparisce senza conferme. Se la rotazione avviene durante la carica, al ritorno il pulsante è "Inattivo".
 
-### Apri dal telefono [P, indirizzo escluso]
+### Apri dal telefono [P]
 Fondo `#0E1B2A`, colonna centrata larga al massimo 560, margini 24. Nessun canvas né pulsante.
 - "Apri il gioco dal telefono" (32, grassetto, bianco);
 - "Questo gioco funziona solo su smartphone. Scrivi questo indirizzo nel browser del telefono:" (18, `#C5D3E0`);
 - indirizzo in un riquadro `#1B2E42`, raggio 12, spazio interno 16, testo 24 bianco a spaziatura fissa, selezionabile, che va a capo invece di uscire dal riquadro.
 
-L'indirizzo è quello della pagina aperta, completo di `https://` e senza parametri: `location.origin + location.pathname`. Nel prototipo, se l'indirizzo non è ancora pronto, il secondo testo è solo "Questo gioco funziona solo su smartphone.".
+L'indirizzo è quello della pagina aperta, completo di `https://` e senza parametri: `location.origin + location.pathname`. Se non sta su una riga va a capo dopo una barra; una parola si spezza solo quando da sola è più larga del riquadro, come in una finestra larga 320 px.
 
 ## 9. Accessibilità
 

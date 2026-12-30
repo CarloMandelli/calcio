@@ -10,7 +10,7 @@ Note:
 - S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.
 - Titolo "Punizioni e rigori" confermato dall'utente; fine serie 2 s dopo il quinto esito.
 - La #17 si chiude solo dopo la suite E2E sul sito pubblicato; S9.6 su telefono reale spetta all'utente.
-- Da valutare con l'utente quando le punizioni saranno giocabili (#16): il tiro migliore è al 100% di potenza accanto alla barriera (55-56%); sopra la barriera serve il 20-30% di potenza e si segna al massimo il 42-44%, è facile scoprirlo?; leggibilità di porta e portiere da lontano.
+- Da valutare con l'utente: difficoltà delle punizioni (tiro migliore 55,0-55,6% per zona dopo la #53); il tiro sopra la barriera si scopre ed è utile? (42-44% al 20-30% di potenza prima della #53, non rimisurato); leggibilità di porta e portiere da lontano.
 - Non alzare la probabilità di lettura del portiere nei rigori: S5.3 ha un minimo di 10,3% (soglia 10%). Su 1000 blocchi di 300 seed il minimo è 9,0% (10 blocchi sotto il 10%): il test a seed fisso passa, ma non c'è margine.
 - Facoltativo per l'utente: con VoiceOver l'esito dei tiri 1-4 si sente per intero (#37, non blocca).
 - Prova dell'utente sul telefono (iPhone, Safari), 2026-12-27: gesti corretti, invito orizzontale leggibile, mira dal solo punto sul pallone confermata, difficoltà giusta, barra per ora bene così, secondo dito che non risponde accettato. Da cambiare: nei rigori si deve poter sbagliare anche di lato (oggi mai, su 120.000 tiri a caso).
