@@ -1,6 +1,6 @@
 # Stato
 Fase: definizione delle schede in New (scena più realistica e animata, D37-D41); online la versione 1.0.1
-Card corrente: #60 (erba, S12-S13), criteri S12-S14 e divisione erba/porta approvati dall'utente il 2026-12-30; in corso pianificatore e architetto, poi designer e sviluppo
+Card corrente: #60 (erba, S12-S13), criteri approvati dall'utente il 2026-12-30; architettura pronta, in corso il designer, poi sviluppo. Prototipo dell'architetto in scratchpad/erba
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #60 (erba), #62 (porta, solo dopo la conferma dello stile dell'erba da parte dell'utente), #58, #59, #61; #58, #59 e #61 restano in New finché non si definiscono
