@@ -92,10 +92,10 @@ export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo): FineT
       const versoPorta = -v.x * Math.sign(p.x)
       if (situazione !== 'B' || Math.abs(p.x) < misure.larghezzaPorta / 2 || versoPorta <= 0) return Infinity
       const t = quando(Math.abs(p.x) - (assi.x + suolo), versoPorta)
-      if (t === Infinity) return t
-      const { y, z } = libera(t)
+      // Conta anche chi arriva poco più in alto della rete e le ricadrebbe dentro: si ferma allo stesso punto
+      const inQuota = libera(t).y <= assi.y ? t : (v.y + Math.sqrt(v.y * v.y + 2 * g * (p.y - assi.y))) / g
       // Altrimenti passa sopra la rete o dietro
-      return z >= -PROFONDITA_RETE && y <= assi.y ? t : Infinity
+      return inQuota <= DURATA_MOVIMENTO && libera(inQuota).z >= -PROFONDITA_RETE ? t : Infinity
     }
     const arresto = alFiancoEsterno()
     return {

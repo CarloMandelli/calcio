@@ -327,6 +327,13 @@ describe('S6.9 B: rete esterna', () => {
     vicini({ ...lontano.posizione(1.5), y: 0 }, v((3.7 + 2 * 0.75) * lato, 0, -0.2 - 3 * 0.75))
   })
 
+  it.each([-1, 1])('se arriva appena sopra la rete e le ricadrebbe dentro si ferma e cade all\'esterno (lato %i)', (lato) => {
+    const { posizione } = fine('Fuori', v(4 * lato, 2.7, -0.15), v(-3 * lato, 0, -4))
+    // A 2,50 m ci arriva dopo 0,2 s, a z = -0,91 e 0,4 m più in dentro
+    for (const t of [0.1, 0.2, 0.5, 1.5]) expect(posizione(t).x).toBeCloseTo(3.83 * lato, 9)
+    expect(posizione(1.5).y).toBe(0.11)
+  })
+
   it.each([
     ['passa dietro la rete', v(4.5, 1, -0.15), v(-3, 0, -20)],
     ['passa sopra la rete', v(4.2, 3.5, -0.15), v(-10, 0, -20)],

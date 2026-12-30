@@ -129,7 +129,7 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   if (barriera) {
     const figure = figuraBarriera(barriera)
     if (esito === 'Barriera') {
-      // Dietro a tutti i giocatori: tra l'uno e l'altro non si vede
+      // Dietro a tutti i giocatori: non copre nessuno
       const lontano = barriera.reduce((a, b) => (b.z < a.z ? b : a))
       elementi.push({ posizione: lontano, disegna: () => disegnaContornoBarriera(ctx, p, figure) })
     }
