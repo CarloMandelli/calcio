@@ -93,7 +93,7 @@ for (const { width, height } of FORMATI) {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
     for (const { gol: totale, esiti } of SERIE) {
-      test(`S7.4 S7.5 S7.6 S7.7 S9.4 S10.1 S10.2 S10.3 una serie da ${totale} gol, dal primo tiro a "Rigioca"`, async ({ page, baseURL }) => {
+      test(`S7.4 S7.5 S7.6 S7.7 S9.4 S10.1 S10.2 S10.3 S13.5 una serie da ${totale} gol, dal primo tiro a "Rigioca"`, async ({ page, baseURL }) => {
         // La serie non si può dividere: fotogrammi radi e il doppio del limite predefinito
         test.setTimeout(60_000)
         const problemi = registraProblemi(page, new URL(baseURL!).host)
@@ -156,7 +156,7 @@ for (const { width, height } of FORMATI) {
         expect(await dati(page)).toMatchObject({ modalita: 'rigori', seed: String(SEED), esito: '', u: '0', v: '0' })
         await expect(page.locator('#fine')).toBeHidden()
         await expect(page.locator('#tira')).toBeEnabled()
-        expect((await immagine(page)) === scenaIniziale, 'scena senza residui').toBe(true)
+        expect((await immagine(page)) === scenaIniziale, 'scena senza residui, stesso prato').toBe(true)
         expect(problemi).toEqual([])
       })
     }

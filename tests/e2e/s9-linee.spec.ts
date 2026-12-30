@@ -35,20 +35,24 @@ for (const { nome, modalita, seed, linee } of VISTE) {
         const [a, b] = [-4, 4].map((x) => p.proietta({ x, y: 0, z: lontano })) as [{ x: number; y: number }, { x: number; y: number }]
         const pendenza = (b.y - a.y) / (b.x - a.x)
         const bordo = a.y + pendenza * (colonna - a.x)
-        const rossi = await page.locator('#scena').evaluate(
+        // 24 righe di pixel attorno al bordo e 16 colonne attorno al punto: la media delle colonne toglie le differenze tra i fili
+        const righe = await page.locator('#scena').evaluate(
           (e, { x, y }) => {
-            const { data } = (e as HTMLCanvasElement).getContext('2d')!.getImageData(Math.floor(x * 2), Math.round(y * 2) - 8, 1, 24)
-            return Array.from({ length: 24 }, (_, i) => data[i * 4]!)
+            const { data } = (e as HTMLCanvasElement).getContext('2d')!.getImageData(Math.floor(x * 2) - 8, Math.round(y * 2) - 8, 16, 24)
+            return Array.from({ length: 24 }, (_, j) => Array.from({ length: 16 }, (_, i) => data[(j * 16 + i) * 4]!))
           },
           { x: colonna, y: bordo },
         )
-        // Quota di bianco di ogni pixel: il prato ha il rosso tra 42 e 46
-        const bianco = rossi.map((r) => Math.max(0, (r - 46) / (255 - 46)))
-        const inVerticale = bianco.reduce((s, q) => s + q, 0) / 2
-        const dove = `${linea}, x ${colonna}: ${rossi}`
+        const media = (rossi: number[]) => rossi.reduce((s, r) => s + r, 0) / rossi.length
+        const dove = `${linea}, x ${colonna}: ${righe.map((r) => media(r).toFixed(0))}`
+        // Quota di bianco, dal rosso medio del prato appena sopra e appena sotto la linea: tra due strisce vale il più chiaro
+        const prato = Math.max(media(righe.slice(0, 4).flat()), media(righe.slice(-4).flat()))
+        const bianco = (rosso: number) => (rosso - prato) / (255 - prato)
+        // Sotto il 5% sono differenze del prato
+        const inVerticale = righe.map((r) => bianco(media(r))).filter((q) => q > 0.05).reduce((s, q) => s + q, 0) / 2
         expect(inVerticale * Math.cos(Math.atan(pendenza)), dove).toBeGreaterThanOrEqual(minimo - 0.05)
-        // Il primo pixel bianco è quello del bordo lontano, più o meno uno
-        const primo = (Math.round(bordo * 2) - 8 + bianco.findIndex((q) => q > 0.1)) / 2
+        // Nella colonna del punto il primo pixel in buona parte bianco è quello del bordo lontano, più o meno uno
+        const primo = (Math.round(bordo * 2) - 8 + righe.findIndex((r) => bianco(r[8]!) > 0.25)) / 2
         expect(Math.abs(primo - bordo), dove).toBeLessThanOrEqual(1)
       }
     }
