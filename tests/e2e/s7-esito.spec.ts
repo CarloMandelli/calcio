@@ -4,6 +4,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 import { ATTESA, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
@@ -24,7 +25,7 @@ const FORMATI = [
 /** Orologio fermo: il tempo del gioco passa solo con `runFor`. */
 async function apri(page: Page, seed: number) {
   await page.clock.install({ time: 0 })
-  await page.goto(`./?seed=${seed}`)
+  await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)
 }
 
@@ -181,7 +182,7 @@ for (const [gruppo, seed] of [42, 43].entries()) test(`S2.3 S7.6 S7.7 sei tiri d
       return createLinearGradient.apply(this, a)
     }
   })
-  await page.goto(`./?seed=${seed}`)
+  await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)
   const conti = () => page.evaluate(() => ({ ...(window as unknown as { conti: { ascoltatori: number; disegni: number } }).conti }))
   await scegliPunto(page, 0, 0)

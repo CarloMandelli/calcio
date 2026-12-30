@@ -37,6 +37,8 @@ h1 {
   margin: 0;
   font-size: 32px;
   font-weight: 700;
+  /* Riceve il focus dal codice: i browser possono mostrare il contorno come se fosse un pulsante. */
+  outline: none;
 }
 
 /* Nascosto alla vista, letto dalle tecnologie assistive. */
@@ -384,11 +386,6 @@ h1 {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Un pulsante disattivato può inghiottire i tocchi: così li riceve #azione, e il gioco riconosce i doppi tocchi. */
-#tira:disabled {
-  pointer-events: none;
-}
-
 #azione button:focus-visible {
   outline: none;
 }
@@ -434,7 +431,7 @@ h1 {
   color: var(--testo);
 }
 
-#tira:disabled .faccia {
+#tira[aria-disabled='true'] .faccia {
   border: 1px solid var(--bordo-tenue);
   background: var(--riquadro);
   color: var(--testo-secondario);
@@ -501,7 +498,6 @@ h1 {
 
 #riepilogo h1 {
   font-size: 24px;
-  outline: none;
 }
 
 #riepilogo p {
@@ -603,10 +599,7 @@ h1 {
 
 #ruota-telefono h1 {
   font-size: 28px;
-  /* Riceve il focus dal codice: i browser mostrerebbero il contorno anche dopo un tocco, come se fosse un pulsante. */
-  outline: none;
 }
-
 
 #ruota-telefono p {
   margin: 0;

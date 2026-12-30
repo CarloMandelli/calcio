@@ -37,9 +37,13 @@ export function collegaTira(
   }
 
   pulsante.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary || pulsante.disabled || ignora()) return
+    if (!e.isPrimary || ignora()) return
     pressione = { puntatore: e.pointerId, inizio: performance.now() }
     premi()
+  })
+  // Un tocco senza effetto non sposta nemmeno il focus: Safari lo toglierebbe al pulsante
+  pulsante.addEventListener('mousedown', (e) => {
+    if (ignora()) e.preventDefault()
   })
   window.addEventListener('pointermove', (e) => {
     if (e.pointerId === pressione?.puntatore) sposta(eDentro(e))

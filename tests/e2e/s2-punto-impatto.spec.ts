@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 
 const FORMATI = [
@@ -28,7 +29,9 @@ async function puntoScelto(page: Page) {
 for (const { width, height, pallone, pannello } of FORMATI) {
   test.describe(`${width} × ${height}`, () => {
     test.use({ viewport: { width, height }, screen: { width, height } })
-    test.beforeEach(({ page }) => page.goto('./?seed=42'))
+    test.beforeEach(async ({ page }) => {
+      await apriTiro(page, { seed: 42 })
+    })
 
     test('S9.4 il pallone da colpire è tutto visibile e ha le misure del design', async ({ page }) => {
       const r = (await page.locator('#pallone').boundingBox())!
@@ -134,7 +137,7 @@ for (const { width, height, pallone, pannello } of FORMATI) {
 }
 
 test('S2.3 il punto parte dal centro, resta dov\'è al rilascio e si può cambiare più volte', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const { punto } = await sulPallone(page)
   expect(distanza(await centro(page, '#segno'), punto(0, 0))).toBeLessThanOrEqual(1)
   expect(await puntoScelto(page)).toEqual({ u: 0, v: 0 })
@@ -156,7 +159,7 @@ test('S2.3 il punto parte dal centro, resta dov\'è al rilascio e si può cambia
 })
 
 test('un secondo dito non sposta il punto e non chiude il gesto', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const { punto } = await sulPallone(page)
   const primo = dito(page)
   const secondo = dito(page, { pointerId: 8, isPrimary: false })
@@ -171,7 +174,7 @@ test('un secondo dito non sposta il punto e non chiude il gesto', async ({ page 
 })
 
 test('la riga dell\'effetto segue il punto scelto', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const { punto } = await sulPallone(page)
   const riga = page.locator('#effetto')
   await expect(riga).toHaveText('Tocca il pallone')
@@ -197,7 +200,7 @@ test('la riga dell\'effetto segue il punto scelto', async ({ page }) => {
 })
 
 test('S2.4 la riga non distingue poco e molto laterale: a 0,4 e a 0,8 raggi è la stessa', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const { punto } = await sulPallone(page)
   const d = dito(page)
   const riga = page.locator('#effetto')
@@ -221,7 +224,7 @@ test('S2.4 la riga non distingue poco e molto laterale: a 0,4 e a 0,8 raggi è l
 test.describe('taglia compatta', () => {
   test.use({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } })
   test('pallone da 144 px e riga dell\'effetto più lunga dentro la colonna', async ({ page }) => {
-    await page.goto('./?seed=42')
+    await apriTiro(page, { seed: 42 })
     expect(await page.locator('#pallone').boundingBox()).toEqual({ x: 16, y: 408, width: 144, height: 144 })
     const { punto } = await sulPallone(page)
     const p = punto(0.5, -0.35)
@@ -232,7 +235,7 @@ test.describe('taglia compatta', () => {
 })
 
 test('D04 scegliere il punto non cambia la scena: niente traiettorie né bersagli', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(720)
   const pixel = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
   const prima = await pixel()
@@ -245,7 +248,7 @@ test('D04 scegliere il punto non cambia la scena: niente traiettorie né bersagl
 })
 
 test('S9.5 il pallone rifiuta gesti del browser, selezione e menu contestuale', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const pallone = page.locator('#pallone')
   await expect(pallone).toHaveCSS('touch-action', 'none')
   // È la proprietà che usa Safari; Chromium la tratta come sinonimo di user-select.
@@ -261,7 +264,7 @@ test('S9.5 trascinare, tenere premuto o pizzicare il pallone non scorre, ingrand
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'solo Chromium permette di simulare gesti a tocco reali')
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   // Una pagina che potrebbe scorrere: altrimenti il controllo non proverebbe nulla.
   await page.evaluate(() => {
     const coda = document.createElement('div')

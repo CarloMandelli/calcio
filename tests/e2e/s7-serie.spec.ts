@@ -4,6 +4,7 @@ import type { Esito } from '../../src/comune/tipi'
 import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
 import { ATTESA, calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, FOTOGRAMMA_RADO, fotogrammiRadi, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
@@ -25,7 +26,7 @@ const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HT
 
 async function apri(page: Page, seed = SEED) {
   await page.clock.install({ time: 0 })
-  await page.goto(`./?seed=${seed}`)
+  await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)
   await scenaLarga(page, page.viewportSize()!.width)
 }

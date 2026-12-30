@@ -3,6 +3,7 @@ import { mescola } from '../../src/comune/casuale'
 import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
 import { finoAllEsito, prossimoTiro } from '../supporto/serie'
 
@@ -64,7 +65,7 @@ for (const { width, height } of FORMATI) {
     }) => {
       const problemi = registraProblemi(page, new URL(baseURL!).host)
       await page.clock.install({ time: 0 })
-      const risposta = await page.goto(`./?seed=${SEED}`)
+      const risposta = await apriTiro(page, { seed: SEED })
       expect(risposta?.status()).toBe(200)
       // Il server locale non ha HTTPS: si controlla solo sul sito pubblicato
       if (process.env.E2E_BASE_URL) expect(new URL(page.url()).protocol).toBe('https:')

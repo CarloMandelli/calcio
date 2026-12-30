@@ -6,6 +6,7 @@ import { creaFineTiro } from '../../src/rendering/fine-tiro'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 import { dopoLEsito, finoAllEsito } from '../supporto/serie'
 import { MISURE } from '../supporto/misure'
@@ -18,7 +19,7 @@ const FORMATI = [
 /** Apre la pagina con l'orologio fermo: da qui il tempo passa solo con `runFor`. */
 async function apriFermo(page: Page, seed = 42) {
   await page.clock.install({ time: 0 })
-  await page.goto(`./?seed=${seed}`)
+  await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)
 }
 
@@ -256,7 +257,7 @@ test('S7.3 un pallone che si ferma sul portiere è subito una parata', async ({ 
 })
 
 test('gli angoli di "Tira" sentono il tocco', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const r = await rettangolo(page, '#tira')
   const colpiti = await page.evaluate(
     (punti) => punti.map(([x, y]) => document.elementFromPoint(x!, y!)?.id),
@@ -477,7 +478,7 @@ for (const { width, height, potenza, tira: misure } of FORMATI) {
 }
 
 test('con l\'orologio vero il tiro arriva all\'esito entro 6 s', async ({ page }) => {
-  await page.goto('./?seed=4')
+  await apriTiro(page, { seed: 4 })
   const { d, dentro } = await suTira(page)
   await d.appoggia(dentro)
   await page.waitForTimeout(500)
@@ -488,7 +489,7 @@ test('con l\'orologio vero il tiro arriva all\'esito entro 6 s', async ({ page }
 })
 
 test('S9.5 "Tira" rifiuta gesti del browser, selezione e menu contestuale', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const pulsante = page.locator('#tira')
   await expect(pulsante).toHaveCSS('touch-action', 'none')
   expect(await pulsante.evaluate((e) => getComputedStyle(e).webkitUserSelect)).toBe('none')
@@ -503,7 +504,7 @@ test('S9.5 S3.3 tocchi reali: pressione lunga, uscita, rientro e tiro senza scor
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'solo Chromium permette di simulare gesti a tocco reali')
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   // Una pagina che potrebbe scorrere: altrimenti il controllo non proverebbe nulla.
   await page.evaluate(() => {
     const coda = document.createElement('div')

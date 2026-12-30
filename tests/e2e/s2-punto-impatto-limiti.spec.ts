@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 
 const FORMATI = [
@@ -46,7 +47,7 @@ for (const { width, height } of FORMATI) {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
     test('S2.1 S2.2 il segno sta sotto il dito in tutta la zona valida, bordo compreso', async ({ page }) => {
-      await page.goto('./?seed=42')
+      await apriTiro(page, { seed: 42 })
       const inizio = await leggi(page)
       const punti: [number, number][] = []
       for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) punti.push([i / 4, j / 4])
@@ -72,7 +73,7 @@ test.describe('soglie esatte dei testi', () => {
   test.use({ viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 } })
 
   test('i testi cambiano un pixel oltre la soglia; dito a destra "sinistra", dito in basso più alto', async ({ page }) => {
-    await page.goto('./?seed=42')
+    await apriTiro(page, { seed: 42 })
     const inizio = await leggi(page)
     const d = dito(page)
     await d.appoggia(inizio.pallone)
@@ -97,7 +98,7 @@ test.describe('soglie esatte dei testi', () => {
 })
 
 test('ridimensionando la finestra durante e dopo il tocco il segno resta sul punto scelto', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const d = dito(page)
   await d.appoggia(suPallone(await leggi(page), 0.4, -0.4))
 
@@ -123,7 +124,7 @@ test('ridimensionando la finestra durante e dopo il tocco il segno resta sul pun
 })
 
 test('D04 al rilascio nella scena non resta nulla, qualunque sia il punto', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(720)
   const inizio = await leggi(page)
   // Schermata e non solo canvas: comprende eventuali elementi sovrapposti
@@ -144,7 +145,7 @@ test('D04 al rilascio nella scena non resta nulla, qualunque sia il punto', asyn
 
 test('tocchi reali: secondo dito, uscita dal pallone e gesto interrotto dal sistema', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'solo Chromium permette di simulare gesti a tocco reali')
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   const inizio = await leggi(page)
   const cdp = await page.context().newCDPSession(page)
   const tocca = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', dita: Record<number, PuntoSchermo> = {}) =>

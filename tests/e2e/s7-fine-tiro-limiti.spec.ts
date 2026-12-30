@@ -3,6 +3,7 @@ import { mescola } from '../../src/comune/casuale'
 import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { calcia, prossimoTiro } from '../supporto/serie'
 
 /** Dieci tiri, una serie per test. Quando si toccano i comandi dopo l'esito, in ms: da subito a movimento finito. */
@@ -23,7 +24,7 @@ const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HT
 for (const { seed, primo, attese } of SERIE) test(`S7.6 cinque tiri e "Rigioca", seed ${seed}, toccando i comandi durante il movimento: la scena torna sempre quella iniziale`, async ({ page }) => {
   test.setTimeout(60_000)
   await page.clock.install({ time: 0 })
-  await page.goto(`./?seed=${seed}`)
+  await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)
   // Finché la scena non è disegnata il canvas ha la misura predefinita, 300 px
   await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(720)

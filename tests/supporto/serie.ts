@@ -67,6 +67,32 @@ export async function fotogrammiRadi(page: Page) {
   return () => page.evaluate(() => (window as Finestra).ripristina())
 }
 
+/**
+ * Pagina in secondo piano, come la vede il gioco: avviso e nessun fotogramma, tranne quello già chiesto. La funzione
+ * restituita la riporta in primo piano.
+ */
+export async function nascondi(page: Page) {
+  type Finestra = typeof window & { mostra: () => void }
+  await page.evaluate(() => {
+    const { requestAnimationFrame, cancelAnimationFrame } = window
+    const inAttesa = new Map<number, FrameRequestCallback>()
+    let id = 0
+    const cambia = (value: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+    window.requestAnimationFrame = (f) => (inAttesa.set(--id, f), id)
+    window.cancelAnimationFrame = (n) => void (inAttesa.delete(n) || cancelAnimationFrame(n))
+    ;(window as Finestra).mostra = () => {
+      Object.assign(window, { requestAnimationFrame, cancelAnimationFrame })
+      cambia(false)
+      for (const f of inAttesa.values()) window.requestAnimationFrame(f)
+    }
+    cambia(true)
+  })
+  return () => page.evaluate(() => (window as Finestra).mostra())
+}
+
 /** Da un tiro pronto all'esito dell'ultimo della serie. */
 export async function finoAllUltimoEsito(page: Page, ms = 360) {
   // Cinque tiri che non si possono dividere: la fine arriva solo dopo l'ultimo

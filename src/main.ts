@@ -17,7 +17,7 @@ import { percentuale, siAnnulla } from './gioco/potenza'
 import { riduci, statoIniziale, TIRI_PER_SERIE, type EventoGioco } from './gioco/stato'
 import { collegaMira } from './input/mira'
 import { collegaTira } from './input/pulsante-tira'
-import { collegaRigioca, osservaScambio } from './input/rigioca'
+import { collegaRigioca, osservaScambio, type Schermata } from './input/rigioca'
 import {
   eSmartphone,
   inVerticale,
@@ -80,6 +80,8 @@ function avviaGioco(radice: HTMLElement): void {
     tiriPerSerie: TIRI_PER_SERIE,
   })
   const { gioco, scena, pallone, tira, rigioca } = schermata
+
+  const schermataAperta = (): Schermata => (stato.fase === 'fine' ? 'fine' : 'tiro')
 
   function aggiorna() {
     const { potenza } = stato.comando
@@ -155,6 +157,7 @@ function avviaGioco(radice: HTMLElement): void {
   /** Dall'esito al tiro successivo o alla fine della serie, e da qui alla serie nuova: del tiro precedente non resta nulla. */
   function prosegui(evento: EventoGioco) {
     const dopoEsito = stato.fase === 'esito'
+    const prima = schermataAperta()
     // Un dito rimasto sul pallone dal tiro precedente non sposta il punto del nuovo
     mira.interrompi()
     cancelAnimationFrame(fotogrammaRichiesto)
@@ -166,6 +169,8 @@ function avviaGioco(radice: HTMLElement): void {
     if (dopoEsito && stato.fase === 'mira' && !movimentoRidotto()) dissolviScena(schermata)
     disegna()
     aggiorna()
+    // Non a ogni tiro: spostare il focus troncherebbe l'annuncio dell'esito (design §9)
+    if (schermataAperta() !== prima) portaFocusAlTitolo(schermata)
   }
 
   /** La carica è finita: il tiro parte oppure è annullato. */
@@ -188,7 +193,7 @@ function avviaGioco(radice: HTMLElement): void {
     aggiorna()
   }
 
-  const ignora = osservaScambio(gioco, () => (stato.fase === 'fine' ? 'fine' : 'tiro'))
+  const ignora = osservaScambio(gioco, schermataAperta)
 
   // Le misure cambiano poco prima dell'avviso di rotazione: un gesto che arriva in mezzo si leggerebbe sbagliato,
   // quindi i comandi guardano l'orientamento da sé.
@@ -206,7 +211,8 @@ function avviaGioco(radice: HTMLElement): void {
   })
 
   collegaRigioca(rigioca, () => !inVerticale() || ignora('fine'), () => prosegui({ tipo: 'rigioca' }))
-  const carica = collegaTira(tira, () => !inVerticale() || ignora('tiro'), {
+  // "Tira" con aria-disabled riceve ancora i tocchi: fuori da `mira` non devono aprire un gesto
+  const carica = collegaTira(tira, () => stato.fase !== 'mira' || !inVerticale() || ignora('tiro'), {
     premi() {
       clearTimeout(avvisoAnnullo)
       stato = riduci(stato, { tipo: 'premi' })
@@ -242,6 +248,10 @@ function avviaGioco(radice: HTMLElement): void {
   osservaOrientamento(() => {
     seguiOrientamento()
     portaFocusAlTitolo(schermata)
+  })
+  // Il tempo passato con la pagina nascosta non conta, nemmeno nel primo fotogramma al rientro
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) ultimoIstante = performance.now()
   })
   // Scatta anche all'inizio dell'osservazione: è il primo disegno.
   new ResizeObserver(disegna).observe(scena)
