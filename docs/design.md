@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26) e invito con l'indirizzo (#55). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
+Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55) e numero di versione (S11). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
 
 ## 1. Principi
 
@@ -13,7 +13,7 @@ Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo pu
 
 | Schermata | Quando | Contenuto |
 |---|---|---|
-| Scelta | fase `scelta` | Titolo, domanda, due pulsanti |
+| Scelta | fase `scelta` | Titolo, domanda, due pulsanti, numero di versione |
 | Tiro **[P]** | fasi `mira`, `carica`, `volo` | Barra, scena, pannello comandi |
 | Esito **[P]** | fase `esito` | Schermata di tiro con riquadro dell'esito |
 | Fine serie | fase `fine` | Risultato, "Rigioca", "Cambia modalità" |
@@ -435,6 +435,23 @@ Hanno lo stesso peso visivo: fondo `#1B2E42`, bordo `#FFC53D` da 2 px, raggio 16
 - **Spazio vuoto a 390 × 844.** Si accetta: i pulsanti restano in basso, vicino al pollice, e lo spazio in più va attorno al disegno. Con le barre del browser visibili l'altezza utile è minore e il vuoto si riduce. Ingrandire il disegno servirebbe a poco, perché lo limita la larghezza.
 - **Testo ingrandito.** I testi stanno nei pulsanti fino al 130%, come nel riquadro dell'esito, anche a 320 × 568. Al 200% escono dal bordo: si accetta, perché i due pulsanti restano visibili e toccabili. Farli crescere spingerebbe "Rigori" fuori dallo schermo o richiederebbe lo scorrimento, che la schermata esclude. È un limite noto.
 
+**Numero di versione** (S11, D34). Una riga sotto "Rigori", nel margine inferiore già previsto: nessun altro elemento si sposta o cambia misura.
+
+| Aspetto | Valore |
+|---|---|
+| Testo | "Versione 1.0.0": la parola "Versione", uno spazio e il numero dichiarato nel codice, senza "v" né altro |
+| Posizione | Centrata in orizzontale; striscia alta 24 tra il bordo inferiore di "Rigori" e l'area sicura inferiore. Ad aree sicure zero: y 616-640 a 360 × 640, 820-844 a 390 × 844, 544-568 a 320 × 568 |
+| Carattere | 14, peso normale, interlinea fissa 24, margini zero, sempre su una riga. È la misura più piccola già usata nel gioco |
+| Colore | `#7F95AB` sul fondo della schermata `#0E1B2A`: contrasto 5,6:1. Più tenue delle descrizioni, che hanno 11,4:1 |
+
+- **Fuori dal flusso.** La riga è posizionata in assoluto dentro `#scelta`, a `bottom: env(safe-area-inset-bottom)`. Messa in colonna con gli altri elementi, spingerebbe in alto i pulsanti.
+- **Area sicura.** La riga sale insieme ai pulsanti e resta sempre sopra l'indicatore di sistema.
+- **Tocco.** È testo, non un comando: toccarla non fa nulla e non sposta il focus. Non si sovrappone ai pulsanti, la cui area sensibile resta intera. La distanza di 12 px della sezione 9 riguarda due comandi, quindi qui non si applica.
+- **Numeri lunghi.** "Versione 10.20.300" è largo circa 135 px (stima), contro i 288 disponibili a 320 px di larghezza.
+- **Testo ingrandito.** L'interlinea non cresce con il testo: fino al 200% le lettere, senza discendenti, restano nella striscia e non toccano "Rigori". Al 200%, a 320 px e con un carattere di sistema largo, un numero lungo può entrare nei margini laterali: si accetta.
+- **Lettori di schermo.** È un paragrafo normale, ultimo elemento della schermata: si legge dopo "Rigori", scorrendo. Non riceve il focus, non è una regione annunciata e non fa parte della descrizione di titolo o pulsanti.
+- **Solo qui.** Nelle altre schermate non si vede e non viene letta; nell'invito per desktop e tablet non esiste.
+
 ### Fine serie
 Fondo `#0E1B2A`, tutta la schermata, barra compresa:
 - al centro dello spazio sopra i pulsanti: "Serie finita" (24, titolo della pagina), "3 su 5" (72, grassetto), modalità giocata "Rigori" o "Punizioni" (18, `#C5D3E0`);
@@ -500,6 +517,7 @@ Identificativi e nomi accessibili, utili anche ai test:
 | Riquadro dell'esito | `esito` | `status`, sempre presente nel DOM, riempito alla comparsa |
 | Canvas | `scena` | `img`, "Porta con portiere" o "Porta con portiere e barriera" |
 | Scelte | `punizioni`, `rigori` | `button`, nome uguale al titolo; la descrizione è collegata con `aria-describedby` |
+| Numero di versione | `versione` | testo |
 | Fine serie | `rigioca`, `cambia-modalita` | `button`, nome uguale al testo |
 
 - Pagina con `lang="it"` e titolo "Punizioni e rigori". Ogni schermata ha un solo `h1`; in quella di tiro è nascosto alla vista: "Rigori" o "Punizioni".
@@ -565,6 +583,9 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Tre e cinque tocchi su "Cambia modalità", a 120 ms l'uno dall'altro: resta la scelta; dopo 300 ms di pausa un tocco su "Rigori" apre il tiro | S7.7, S1.2 |
 | Scia, sui vertici disegnati: con cambi di direzione fino a 60° due tratti consecutivi hanno gli stessi due vertici in comune; oltre, il cuneo esterno è chiuso; nessun tratto è più corto di 1 px. Con un rimbalzo a terra, sul palo e sulla barriera | sezione 4 |
 | Testi della scelta al 130% a 320 × 568: dentro i pulsanti, tutto visibile senza scorrere | S9.4 |
+| `#versione` mostra "Versione " e il numero dichiarato nel codice, all'avvio e dopo "Cambia modalità"; non è visibile durante la serie e a fine serie, non esiste nell'invito | S11.1, S11.2, S11.3 |
+| A 320 × 568, 360 × 640 e 390 × 844 `#versione` sta tutta nella finestra, su una riga, sotto "Rigori" e senza sovrapporsi ad altri elementi, anche con il testo "Versione 10.20.300" e carattere al 130%; i pulsanti restano alle y della sezione 8 (tolleranza 2 px) e la pagina non scorre | S11.1, S9.4 |
+| Un tocco su `#versione` non cambia schermata e lascia il focus dov'era | S11.1, sezione 9 |
 | "Rigioca" e "Cambia modalità" stanno alle y della sezione 8 a 360 × 640 e 320 × 568 (tolleranza 2 px) | S7.7, S9.4 |
 | Linea di porta spessa almeno 1,5 px e linee frontali delle aree almeno 1 px, a 320 × 568, nei rigori e nelle punizioni da 25 m e 12 m di lato; il bordo lontano della linea di porta resta a `z = 0` | sezione 4 |
 | Ogni parte dei giocatori sta entro 0,10 m dalla capsula, a terra e nel salto; l'ombra resta a terra | S6.5, S6.6 |
