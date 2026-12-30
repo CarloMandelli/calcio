@@ -27,7 +27,7 @@ import {
   movimentoRidotto,
   osservaOrientamento,
 } from './piattaforma/dispositivo'
-import { creaFineTiro, DURATA_MOVIMENTO, type FineTiro, type MisureCampo } from './rendering/fine-tiro'
+import { creaFineTiro, type FineTiro } from './rendering/fine-tiro'
 import {
   aggiornaSchermataGioco,
   dissolviScena,
@@ -37,9 +37,10 @@ import {
   portaFocusAlTitolo,
   type Gesti,
 } from './rendering/interfaccia'
-import { disegnaScena, type Vista } from './rendering/scena'
+import type { MisureCampo } from './rendering/porta'
+import { disegnaScena, type Strati, type Vista } from './rendering/scena'
 import { creaScia } from './rendering/scia'
-import { creaTerreno } from './rendering/terreno'
+import { creaStrato } from './rendering/strato'
 import { creaTiro, creaVolo, istantaneaIniziale, piediBarriera, type Istantanea, type Volo } from './simulazione/tiro'
 
 const MISURE_CAMPO: MisureCampo = {
@@ -74,7 +75,8 @@ function avviaGioco(radice: HTMLElement): void {
   /** Dopo l'esito non si muove più nulla: inutile ridisegnare. */
   let scenaFerma = false
   const scia = creaScia()
-  const terreno = creaTerreno(() => document.createElement('canvas'))
+  const creaCanvas = () => document.createElement('canvas')
+  const strati: Strati = { terreno: creaStrato(creaCanvas), rete: creaStrato(creaCanvas) }
   /** Istante dell'ultimo avanzamento della scena. */
   let ultimoIstante = 0
   let fotogrammaRichiesto = 0
@@ -111,9 +113,8 @@ function avviaGioco(radice: HTMLElement): void {
       istantanea: mostrata,
       scia: scia.punti(),
       fine: movimento && { movimento, tempo: secondiDallaFine() },
-      ondaRete: !movimentoRidotto(),
     }
-    disegnaScena(scena, MISURE_CAMPO, vista, terreno)
+    disegnaScena(scena, MISURE_CAMPO, vista, strati)
   }
   /** Il volo è disegnato con un passo di ritardo: contarlo anche qui evita uno scatto al passaggio. */
   function secondiDallaFine() {
@@ -160,7 +161,7 @@ function avviaGioco(radice: HTMLElement): void {
     if (stato.fase === 'volo' && volo) {
       istantanea = volo.avanza(secondi)
       if (istantanea.esito !== null) {
-        movimento = creaFineTiro(istantanea, MISURE_CAMPO)
+        movimento = creaFineTiro(istantanea, MISURE_CAMPO, !movimentoRidotto())
         esitoVisto = 0
         stato = riduci(stato, { tipo: 'concludi', esito: istantanea.esito, uscita: istantanea.uscita })
         aggiorna()
@@ -183,10 +184,7 @@ function avviaGioco(radice: HTMLElement): void {
   function lasciaScia() {
     if (movimentoRidotto() || !istantanea) return
     if (!movimento) scia.aggiungi(istantanea.pallone.posizione)
-    // La durata comprende anche l'onda della rete, quando il pallone è già fermo
-    else if (secondiDallaFine() < Math.min(movimento.durata, DURATA_MOVIMENTO)) {
-      scia.aggiungi(movimento.posizione(secondiDallaFine()))
-    }
+    else if (secondiDallaFine() < movimento.durata) scia.aggiungi(movimento.posizione(secondiDallaFine()))
   }
 
   /** Passa a un tiro nuovo o a un'altra schermata: del tiro precedente non resta nulla. */

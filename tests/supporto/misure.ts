@@ -7,7 +7,7 @@ import {
   RAGGIO_PALLONE,
   RAGGIO_PALO,
 } from '../../src/fisica/costanti'
-import type { MisureCampo } from '../../src/rendering/fine-tiro'
+import type { MisureCampo } from '../../src/rendering/porta'
 
 /** Le stesse misure che main.ts passa al disegno. */
 export const MISURE: MisureCampo = {

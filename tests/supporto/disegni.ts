@@ -6,9 +6,9 @@ import type { Proiezione } from '../../src/rendering/proiezione'
 import { apriTiro } from './apertura'
 
 export type Punto = { x: number; y: number }
-/** Ciò che il gioco ha disegnato in un fotogramma. */
+/** Ciò che il gioco ha disegnato in un fotogramma. `rete` è vuota se la rete è a riposo: allora si copia da un'immagine pronta. */
 export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number; barriera: Punto[]; contornoBarriera: Punto[]; triangolo: Punto | null }
-export type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number }
+export type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number; reteARiposo: string }
 
 /** Di quanti px al massimo le parti gialle del portiere registrate distano da quelle attese, vertice per vertice. */
 export function scartoPortiere({ portiere }: Fotogramma, atteso: Portiere, p: Proiezione): number {
@@ -70,7 +70,10 @@ export async function apriRegistrando(page: Page, seed: number, modalita: Modali
       fill.call(this)
     } as typeof c.fill
     c.stroke = function (this: CanvasRenderingContext2D) {
-      if (this.strokeStyle === '#afc1d4') ultimo().rete = JSON.stringify(tracciato)
+      if (this.strokeStyle === '#afc1d4') {
+        if (this.canvas.id === 'scena') ultimo().rete = JSON.stringify(tracciato)
+        else finestra.reteARiposo = JSON.stringify(tracciato)
+      }
       // Il contorno chiaro da 2 px è solo dei giocatori
       if (this.strokeStyle === '#f4f6f8' && this.lineWidth === 2) ultimo().barriera.push(...tracciato)
       // 3 px oltre quel contorno; gli altri tratti di questo colore sono pali e traversa colpiti, più sottili

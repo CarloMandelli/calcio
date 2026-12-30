@@ -5,13 +5,15 @@ import { COLORI, OPACITA_OMBRA } from '../../src/rendering/scena'
 
 type FinestraTerreno = typeof window & { terreno?: { canvas: HTMLCanvasElement; cima: number } }
 
-/** Conserva il terreno che il gioco copia sulla scena: prato e linee, senza figure né ombre. Va chiamata prima di aprire la pagina. */
+/** Conserva il terreno che il gioco copia sulla scena: prato, ombre dei pali e linee, senza figure e loro ombre. Va chiamata prima di aprire la pagina. */
 export async function osservaTerreno(page: Page) {
   await page.addInitScript(() => {
     const c = CanvasRenderingContext2D.prototype
     const drawImage = c.drawImage as (this: CanvasRenderingContext2D, ...a: unknown[]) => void
     c.drawImage = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
-      if (this.canvas.id === 'scena') (window as FinestraTerreno).terreno = { canvas: a[0] as HTMLCanvasElement, cima: a[2] as number }
+      // Sulla scena si copia anche la rete, più stretta
+      const sorgente = a[0] as HTMLCanvasElement
+      if (this.canvas.id === 'scena' && sorgente.width === this.canvas.width) (window as FinestraTerreno).terreno = { canvas: sorgente, cima: a[2] as number }
       drawImage.apply(this, a)
     } as typeof c.drawImage
   })
@@ -45,7 +47,7 @@ const LINEARE = Array.from({ length: 256 }, (_, i) => {
   const c = i / 255
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
 })
-const luminanza = (r: number, g: number, b: number) => 0.2126 * LINEARE[r]! + 0.7152 * LINEARE[g]! + 0.0722 * LINEARE[b]!
+export const luminanza = (r: number, g: number, b: number) => 0.2126 * LINEARE[r]! + 0.7152 * LINEARE[g]! + 0.0722 * LINEARE[b]!
 const componenti = (colore: string) => [1, 3, 5].map((i) => parseInt(colore.slice(i, i + 2), 16)) as [number, number, number]
 /** Luminanza relativa WCAG di un colore esadecimale, da 0 a 1. */
 export const luminanzaDi = (colore: string) => luminanza(...componenti(colore))

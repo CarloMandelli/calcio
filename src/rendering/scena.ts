@@ -1,34 +1,25 @@
 import type { Modalita, Vec3 } from '../comune/tipi'
-import { interpola, modulo, sommaScalata } from '../comune/vettori'
+import { sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
 import { figuraBarriera, type ParteGiocatore } from './figura-barriera'
 import { figuraPortiere, type Parte } from './figura-portiere'
-import {
-  assiPorta,
-  DISTANZA_TRIBUNA,
-  DURATA_ONDA,
-  PROFONDITA_RETE,
-  siDisegna,
-  visibili,
-  type FineTiro,
-  type MisureCampo,
-} from './fine-tiro'
+import { DISTANZA_TRIBUNA, siDisegna, visibili, type FineTiro } from './fine-tiro'
 import { lineaFrontale } from './linea-campo'
 import { nastro, type TrattoNastro } from './nastro-scia'
-import { ondeggia } from './onda-rete'
+import { assiPorta, disegnaOmbrePali, disegnaPali, PROFONDITA_RETE, type MisureCampo } from './porta'
 import { disegnaPrato } from './prato'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
+import { creaRete } from './rete'
 import { DURATA_SCIA, type PuntoScia } from './scia'
-import type { Terreno } from './terreno'
+import type { Area, Strato } from './strato'
 
-/** Design §4; i colori del prato sono in prato.ts. */
+/** Design §4; i colori del prato sono in prato.ts, quelli di pali e traversa in porta.ts. */
 export const COLORI = {
   cieloAlto: '#0F2436',
   cieloBasso: '#1D4060',
   tribuna: '#22384D',
   linee: '#FFFFFF',
   rete: '#AFC1D4',
-  pali: '#FFFFFF',
   maglia: '#FFC53D',
   testa: '#FFD9B8',
   guanti: '#FFFFFF',
@@ -39,7 +30,6 @@ export const COLORI = {
   bordo: '#14202E',
   ombra: '#0B2A16',
   scia: '#FFFFFF',
-  paliColpiti: '#FFC53D',
   portiereParata: '#FFFFFF',
   barrieraColpita: '#FFC53D',
   indicatore: '#FFFFFF',
@@ -54,9 +44,10 @@ export type Vista = {
   scia: readonly PuntoScia[]
   /** Movimento del pallone dopo l'esito e secondi passati dalla fine; null fino all'esito. */
   fine: { movimento: FineTiro; tempo: number } | null
-  /** Falso con il movimento ridotto. */
-  ondaRete: boolean
 }
+
+/** Le parti ferme della scena, da conservare tra un fotogramma e l'altro. */
+export type Strati = { terreno: Strato; rete: Strato }
 
 const DENSITA_MASSIMA = 2
 const BORDO = 1.5
@@ -68,6 +59,7 @@ const BORDO_PARATA = 3
 /** Contorno dell'intera barriera quando devia il pallone. */
 const BORDO_DEVIAZIONE = 3
 const OPACITA_SCIA = 0.6
+const OPACITA_RETE = 0.6
 /** Di pallone e giocatori: con i fili sotto, il contrasto non scende sotto quello del prato liscio della 1.0.1. */
 export const OPACITA_OMBRA = 0.5
 /** Triangolo che segue il pallone fuori inquadratura, e la sua distanza dal bordo della scena. */
@@ -88,10 +80,9 @@ const AREE = [
   { larghezza: 18.32, profondita: 5.5 },
   { larghezza: 40.32, profondita: 16.5 },
 ]
-const MAGLIA_RETE = 0.3
 
 /** Disegna la scena adattandola alla misura attuale del canvas. */
-export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, terreno: Terreno): void {
+export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, strati: Strati): void {
   const larghezza = canvas.clientWidth
   const altezza = canvas.clientHeight
   const ctx = canvas.getContext('2d')
@@ -113,12 +104,22 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   disegnaSfondo(ctx, p, larghezza, altezza)
   // Dipende solo da ciò che sta fermo durante un tiro: altro, qui, rifarebbe il prato a ogni fotogramma
   const chiave = [vista.modalita, vista.partenza.x, vista.partenza.z, larghezza, altezza, canvas.width, canvas.height].join()
-  terreno.copia(ctx, Math.floor((p.yOrizzonte * canvas.height) / altezza), chiave, (c) => {
+  const cima = Math.floor((p.yOrizzonte * canvas.height) / altezza)
+  strati.terreno.copia(ctx, { x: 0, y: cima, larghezza: canvas.width, altezza: canvas.height - cima }, chiave, (c) => {
     disegnaPrato(c, p, vista.partenza, larghezza, altezza)
+    disegnaOmbrePali(c, p, misure)
     disegnaLinee(c, p, misure)
   })
-  const tocco = vista.ondaRete && fine ? fine.movimento.toccoRete : null
-  disegnaRete(ctx, p, misure, tocco && fine ? { punto: tocco.punto, tempo: fine.tempo - tocco.tempo } : null)
+  const rete = creaRete(misure)
+  const tocchi = fine ? rete.attivi(fine.movimento.tocchi, fine.tempo) : []
+  if (fine && tocchi.length > 0) {
+    const fili = rete.fili.map((filo) => filo.map((q) => sommaScalata(q, rete.spostamento(q, tocchi, fine.tempo), 1)))
+    disegnaRete(ctx, p, fili)
+  } else {
+    // Ridisegnarla a ogni fotogramma, come quando si gonfia, costa troppo
+    const area = areaPorta(p, misure, canvas.width / larghezza, canvas.height / altezza)
+    strati.rete.copia(ctx, area, chiave, (c) => disegnaRete(c, p, rete.fili))
+  }
   // A terra anche durante il salto: mostra il distacco
   for (const piedi of barriera ?? []) disegnaOmbra(ctx, p, piedi, RAGGIO_OMBRA_GIOCATORE)
   if (visibile.ombra) disegnaOmbra(ctx, p, posizione, misure.raggioPallone)
@@ -222,79 +223,38 @@ function cerchioATerra(centro: Vec3, raggio: number): Vec3[] {
   })
 }
 
-type Onda = { punto: Vec3; tempo: number }
-
-function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo, onda: Onda | null): void {
+/** I pixel della scena attorno alla porta: la rete a riposo sta tutta qui dentro. */
+function areaPorta(p: Proiezione, misure: MisureCampo, densitaX: number, densitaY: number): Area {
   const { x, y } = assiPorta(misure)
-  const fondo = -PROFONDITA_RETE
-  const passi = (lunghezza: number) => {
-    const n = Math.round(lunghezza / MAGLIA_RETE)
-    return Array.from({ length: n + 1 }, (_, i) => i / n)
+  const vertici = [-x, x].flatMap((a) => [0, y].flatMap((b) => [0, -PROFONDITA_RETE].map((z) => p.proietta({ x: a, y: b, z }))))
+  const [xs, ys] = [vertici.map((q) => q.x * densitaX), vertici.map((q) => q.y * densitaY)]
+  // Spazio per lo spessore delle linee
+  const margine = 4
+  const [sinistra, alto] = [Math.floor(Math.min(...xs)) - margine, Math.floor(Math.min(...ys)) - margine]
+  return {
+    x: sinistra,
+    y: alto,
+    larghezza: Math.ceil(Math.max(...xs)) + margine - sinistra,
+    altezza: Math.ceil(Math.max(...ys)) + margine - alto,
   }
-  const mossa = onda && onda.tempo > 0 && onda.tempo < DURATA_ONDA ? onda : null
-  const linea = (...vertici: Vec3[]) => {
-    // A rete ferma bastano gli angoli; quando ondeggia le linee si piegano a ogni maglia
-    const punti = mossa ? infittisci(vertici).map((v) => ondeggia(v, mossa.punto, mossa.tempo)) : vertici
-    punti.forEach((v, i) => {
-      const punto = p.proietta(v)
-      if (i === 0) ctx.moveTo(punto.x, punto.y)
-      else ctx.lineTo(punto.x, punto.y)
+}
+
+function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, fili: readonly (readonly Vec3[])[]): void {
+  ctx.save()
+  ctx.beginPath()
+  for (const filo of fili) {
+    filo.forEach((q, i) => {
+      const { x, y } = p.proietta(q)
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
     })
   }
-
-  ctx.beginPath()
-  // Tetto e fondo, dalla traversa a terra
-  for (const t of passi(2 * x)) {
-    const lato = -x + 2 * x * t
-    linea({ x: lato, y, z: 0 }, { x: lato, y, z: fondo }, { x: lato, y: 0, z: fondo })
-  }
-  // Giri orizzontali: fianco, fondo, fianco
-  for (const t of passi(y)) {
-    linea({ x: -x, y: y * t, z: 0 }, { x: -x, y: y * t, z: fondo }, { x, y: y * t, z: fondo }, { x, y: y * t, z: 0 })
-  }
-  // Tetto e fianchi, paralleli alla linea di porta
-  for (const t of passi(PROFONDITA_RETE)) {
-    const z = fondo * t
-    linea({ x: -x, y: 0, z }, { x: -x, y, z }, { x, y, z }, { x, y: 0, z })
-  }
-  ctx.save()
-  ctx.globalAlpha = 0.6
+  ctx.globalAlpha = OPACITA_RETE
   ctx.strokeStyle = COLORI.rete
   ctx.lineWidth = 1
   // Vista di lato la rete piega ad angolo acuto: senza limite gli spigoli diventano punte
   ctx.miterLimit = 2
   ctx.stroke()
-  ctx.restore()
-}
-
-/** Aggiunge vertici lungo ogni lato, a distanza di una maglia o meno. */
-function infittisci(vertici: readonly Vec3[]): Vec3[] {
-  return vertici.flatMap((b, i) => {
-    const a = vertici[i - 1]
-    if (!a) return [b]
-    const n = Math.ceil(modulo(sommaScalata(b, a, -1)) / MAGLIA_RETE)
-    return Array.from({ length: n }, (_, k) => interpola(a, b, (k + 1) / n))
-  })
-}
-
-function disegnaPali(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo, colpiti: boolean): void {
-  const { x, y } = assiPorta(misure)
-  ctx.save()
-  ctx.beginPath()
-  for (const v of [
-    { x: -x, y: 0, z: 0 },
-    { x: -x, y, z: 0 },
-    { x, y, z: 0 },
-    { x, y: 0, z: 0 },
-  ]) {
-    const punto = p.proietta(v)
-    ctx.lineTo(punto.x, punto.y)
-  }
-  ctx.strokeStyle = colpiti ? COLORI.paliColpiti : COLORI.pali
-  ctx.lineWidth = Math.max(3, 2 * misure.raggioPalo * p.scala({ x: 0, y: 0, z: 0 }))
-  ctx.lineJoin = 'round'
-  ctx.stroke()
-  // Il canvas conserva le impostazioni: la rete del disegno successivo non deve ereditarle.
   ctx.restore()
 }
 

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Esito, Vec3 } from '../../src/comune/tipi'
 import { DT, PARTENZA_RIGORE } from '../../src/fisica/costanti'
 import { creaFineTiro, siDisegna, situazioneFinale, visibili } from '../../src/rendering/fine-tiro'
-import { ondeggia } from '../../src/rendering/onda-rete'
 import { creaProiezione } from '../../src/rendering/proiezione'
+import { creaRete } from '../../src/rendering/rete'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, type Istantanea } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
@@ -141,65 +141,113 @@ describe('Movimento', () => {
 })
 
 describe('S7.1 A: gol', () => {
-  it('resta nella rete e a 1,5 s è a terra dentro la porta', () => {
+  const rete = creaRete(MISURE)
+  const RAGGIO = 0.11
+
+  it('S14.11 S14.15 resta nella rete e a 1,5 s è a terra dentro la porta, anche con il movimento ridotto', () => {
     let gol = 0
     for (const i of FINALI) {
       if (i.esito !== 'Gol') continue
       gol++
-      const { posizione } = creaFineTiro(i, MISURE)
+      const { posizione, tocchi } = creaFineTiro(i, MISURE)
+      const ridotto = creaFineTiro(i, MISURE, false)
+      expect(ridotto.tocchi).toEqual([])
       const p = i.pallone.posizione
       for (const t of ISTANTI) {
+        // La rete cede al massimo quanto la spinta di ogni tocco
+        const cede = tocchi.reduce((s, tocco) => s + rete.spinta(tocco, t), 0)
         const q = posizione(t)
-        expect(q.z).toBeGreaterThanOrEqual(-1.39 - 1e-9)
+        expect(q.z).toBeGreaterThanOrEqual(rete.fondo(q.x, q.y) + RAGGIO - cede - 0.05)
         expect(q.z).toBeLessThanOrEqual(-0.11)
-        expect(Math.abs(q.x)).toBeLessThanOrEqual(Math.max(3.61, Math.abs(p.x)) + 1e-9)
-        expect(q.y).toBeLessThanOrEqual(Math.max(2.39, p.y) + 1e-9)
+        expect(Math.abs(q.x)).toBeLessThanOrEqual(Math.max(3.61, Math.abs(p.x)) + cede + 1e-9)
+        expect(q.y).toBeLessThanOrEqual(Math.max(2.39, p.y) + cede + 1e-9)
+
+        // Se la rete non si gonfia, dal fotogramma dopo l'esito il pallone si ferma a quella a riposo. Nell'angolo tra due
+        // lati può entrarvi di 2 cm al massimo, sugli 11 del raggio
+        const r = ridotto.posizione(t)
+        expect(r.z).toBeGreaterThanOrEqual(rete.fondo(r.x, r.y) + RAGGIO - 0.02)
+        if (t === 0) continue
+        expect(Math.abs(r.x)).toBeLessThanOrEqual(Math.max(rete.fianco(r.y, r.z) - RAGGIO, 0) + 0.02)
+        expect(r.y).toBeLessThanOrEqual(Math.max(rete.tetto(r.x, r.z) - RAGGIO, 0) + 0.02)
       }
-      expect(posizione(1.5).y).toBeCloseTo(0.11, 9)
+      for (const fermo of [posizione(1.5), ridotto.posizione(1.5)]) {
+        expect(fermo.y).toBeCloseTo(0.11, 9)
+        // La vecchia scatola diritta
+        expect(fermo.z).toBeGreaterThanOrEqual(-1.39 - 1e-9)
+        expect(Math.abs(fermo.x)).toBeLessThanOrEqual(3.61 + 1e-9)
+      }
     }
     expect(gol).toBeGreaterThan(1000)
   })
 
-  it('al fondo si fermano x e z, e il pallone cade', () => {
-    const { posizione, toccoRete } = fine('Gol', v(1, 1.5, -0.11), v(2, 0, -20))
-    // 1,28 m a 20 m/s che calano: t − t²/3 = 0,064
-    expect(toccoRete!.tempo).toBeCloseTo(0.0654, 3)
-    vicini(toccoRete!.punto, posizione(toccoRete!.tempo))
-    expect(toccoRete!.punto.z).toBeCloseTo(-1.39, 9)
-    const [a, b] = [posizione(0.2), posizione(1.5)]
-    expect(a.x).toBeCloseTo(1 + 2 * 0.064, 9)
-    vicini({ ...b, y: 0 }, { ...a, y: 0 })
-    expect(a.y).toBeCloseTo(1.5 - (9.81 * 0.04) / 2, 9)
+  it('al fondo si ferma x, il pallone affonda con la rete, torna con lei e cade', () => {
+    const { posizione, toccoRete, tocchi } = fine('Gol', v(1, 1.5, -0.11), v(2, 0, -20))
+    const { tempo, punto } = toccoRete!
+    expect(tocchi).toHaveLength(1)
+    expect(tocchi[0]).toMatchObject({ tempo, verso: { x: 0, y: 0, z: -1 } })
+    vicini(punto, posizione(tempo))
+    expect(punto.z).toBeCloseTo(rete.fondo(punto.x, punto.y) + RAGGIO, 5)
+    // Il volo è ancora quello libero
+    const s = tempo - tempo ** 2 / 3
+    vicini(punto, v(1 + 2 * s, 1.5 - (9.81 * tempo ** 2) / 2, -0.11 - 20 * s))
+    const y = (t: number) => Math.max(0.11, 1.5 - (9.81 * t * t) / 2)
+    for (const t of [tempo + 0.05, tempo + 0.1, 0.3]) {
+      const q = posizione(t)
+      expect(q.x).toBeCloseTo(punto.x, 9)
+      expect(q.y).toBeCloseTo(y(t), 9)
+      expect(q.z, `affonda a ${t}`).toBeLessThan(punto.z - 0.1)
+    }
+    const b = posizione(1.5)
     expect(b.y).toBe(0.11)
+    expect(b.z).toBeCloseTo(rete.fondo(b.x, b.y) + RAGGIO, 9)
   })
 
   it.each([1, -1])('a un fianco si ferma solo x (lato %i)', (lato) => {
-    const { posizione, toccoRete } = fine('Gol', v(3.5 * lato, 0.5, -0.11), v(4 * lato, 0, -2))
+    const { posizione, toccoRete, tocchi } = fine('Gol', v(3.5 * lato, 0.5, -0.11), v(4 * lato, 0, -2))
     const { tempo, punto } = toccoRete!
-    expect(punto.x).toBeCloseTo(3.61 * lato, 9)
+    expect(tocchi[0]).toMatchObject({ tempo, verso: v(lato, 0, 0) })
+    expect(Math.abs(punto.x)).toBeCloseTo(rete.fianco(punto.y, punto.z) - RAGGIO, 5)
     expect(punto.z).toBeGreaterThan(-1.39)
-    expect(posizione(tempo + 0.3).x).toBeCloseTo(3.61 * lato, 9)
-    expect(posizione(tempo + 0.3).z).toBeLessThan(punto.z - 0.1)
+    const dopo = posizione(tempo + 0.3)
+    expect(dopo.z).toBeLessThan(punto.z - 0.1)
+    const [a, b] = [posizione(1.4), posizione(1.5)]
+    expect(b.x * lato).toBeCloseTo(rete.fianco(b.y, b.z) - RAGGIO, 3)
+    expect(Math.abs(a.x - b.x)).toBeLessThan(0.01)
   })
 
   it('al tetto la velocità verticale si annulla e il pallone ricade', () => {
-    const { posizione, toccoRete } = fine('Gol', v(0, 2, -0.11), v(0, 6, -1))
+    const { posizione, toccoRete, tocchi } = fine('Gol', v(0, 2, -0.11), v(0, 6, -1))
     const { tempo, punto } = toccoRete!
-    expect(punto.y).toBeCloseTo(2.39, 9)
-    expect(posizione(tempo - 0.01).y).toBeLessThan(2.39)
-    expect(posizione(tempo + 0.2).y).toBeCloseTo(2.39 - (9.81 * 0.04) / 2, 9)
+    expect(tocchi[0]!.verso).toEqual(v(0, 1, 0))
+    expect(punto.y).toBeCloseTo(rete.tetto(punto.x, punto.z) - RAGGIO, 5)
+    expect(posizione(tempo - 0.01).y).toBeLessThan(punto.y)
+    expect(posizione(tempo + 0.2).y).toBeCloseTo(punto.y - (9.81 * 0.04) / 2, 9)
   })
 
-  it('se parte già oltre un fianco o il tetto, il limite è la posizione di partenza', () => {
-    const { posizione, toccoRete } = fine('Gol', v(-3.65, 2.43, -0.11), v(-3, 2, -4))
+  it('se parte già oltre un fianco o il tetto comincia da lì, e la rete è già spinta', () => {
+    const { posizione, toccoRete, tocchi } = fine('Gol', v(-3.65, 2.43, -0.11), v(-3, 2, -4))
     expect(toccoRete).toMatchObject({ tempo: 0, punto: { x: -3.65, y: 2.43 } })
-    for (const t of ISTANTI) expect(posizione(t).x).toBe(-3.65)
-    expect(posizione(0.1).y).toBeCloseTo(2.43 - (9.81 * 0.01) / 2, 9)
+    for (const tocco of tocchi.filter((t) => t.tempo === 0)) expect(tocco.gia).toBeGreaterThan(0)
+    expect(tocchi.filter((t) => t.tempo === 0).map((t) => t.verso)).toEqual([v(-1, 0, 0), v(0, 1, 0)])
+    vicini(posizione(0), v(-3.65, 2.43, -0.11))
+    // Un fotogramma dopo non è rientrato di scatto
+    expect(posizione(1 / 60).x).toBeLessThan(-3.64)
+    expect(posizione(1 / 60).y).toBeGreaterThan(2.4)
   })
 
-  it('un pallone lento non arriva alla rete', () => {
-    expect(fine('Gol', v(0, 0.11, -0.11), v(0, 0, -1.7)).toccoRete).toBeNull()
-    expect(fine('Gol', v(0, 0.11, -0.11), v(0, 0, -1.72)).toccoRete).not.toBeNull()
+  it('S14.13 un pallone lento non arriva alla rete, che resta a riposo', () => {
+    // A terra la rete sta a 1,5 m: servono 1,28 m circa, cioè 1,7 m/s per 0,75 s
+    const corto = fine('Gol', v(0, 0.11, -0.11), v(0, 0, -1.6))
+    expect(corto.toccoRete).toBeNull()
+    expect(corto.tocchi).toEqual([])
+    expect(corto.posizione(1.5).z).toBeCloseTo(-0.11 - 1.6 * 0.75, 9)
+    expect(fine('Gol', v(0, 0.11, -0.11), v(0, 0, -1.72)).tocchi).toHaveLength(1)
+  })
+
+  it('S14.14 in ogni altro esito nessun tocco gonfia la rete', () => {
+    const altri = FINALI.filter((i) => i.esito !== 'Gol')
+    expect(new Set(altri.map((i) => i.esito))).toEqual(new Set(['Parata', 'Palo', 'Fuori']))
+    for (const i of altri) expect(creaFineTiro(i, MISURE)).toMatchObject({ tocchi: [], toccoRete: null })
   })
 })
 
@@ -315,7 +363,7 @@ describe('S6.9 B: rete esterna', () => {
       vicini(posizione(t), v(3.83 * lato, Math.max(0.11, 1.2 - (9.81 * s * s) / 2), -0.89))
     }
     expect(posizione(1.5).y).toBe(0.11)
-    // La rete non ondeggia
+    // La rete non si gonfia
     expect({ toccoRete, durata }).toEqual({ toccoRete: null, durata: 1.5 })
   })
 
@@ -359,8 +407,8 @@ describe('S6.9 B: rete esterna', () => {
           const p = i.pallone.posizione
           if (situazioneFinale(i, MISURE) !== 'B' || Math.abs(p.x) < 3.66) continue
           usciti++
-          const { posizione, toccoRete } = creaFineTiro(i, MISURE)
-          expect(toccoRete).toBeNull()
+          const { posizione, toccoRete, tocchi } = creaFineTiro(i, MISURE)
+          expect({ toccoRete, tocchi }).toEqual({ toccoRete: null, tocchi: [] })
           const lato = Math.sign(p.x) as -1 | 1
           for (const t of ISTANTI) {
             const q = posizione(t)
@@ -376,19 +424,5 @@ describe('S6.9 B: rete esterna', () => {
     }
     expect(usciti).toBeGreaterThan(1000)
     expect(Math.min(...Object.values(fermati))).toBeGreaterThan(5)
-  })
-})
-
-describe('Onda della rete', () => {
-  const tocco = v(1, 1.2, -1.39)
-  it('è ferma prima, a 400 ms e dopo; in mezzo si muove', () => {
-    const q = v(1.6, 1.5, -1.5)
-    for (const t of [-0.1, 0, 0.4, 0.5]) expect(ondeggia(q, tocco, t)).toEqual(q)
-    expect(ondeggia(q, tocco, 0.05)).not.toEqual(q)
-    vicini(ondeggia(q, tocco, 0.0001), q, 2)
-    vicini(ondeggia(q, tocco, 0.3999), q, 2)
-  })
-  it('non stacca la rete dai pali, dalla traversa e da terra', () => {
-    for (const q of [v(3.72, 1, 0), v(1, 2.5, 0), v(1, 0, -1.5)]) vicini(ondeggia(q, tocco, 0.05), q)
   })
 })
