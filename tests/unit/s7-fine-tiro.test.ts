@@ -40,6 +40,8 @@ for (const comando of comandiGriglia()) {
     FINALI.push(tiro.istantanea())
   }
 }
+/** I loro movimenti: calcolarli per ogni test costerebbe secondi. */
+const MOVIMENTI = FINALI.map((finale) => ({ finale, movimento: creaFineTiro(finale, MISURE) }))
 
 describe('Situazione finale: tabella di design §4', () => {
   it.each([
@@ -80,17 +82,17 @@ describe('Movimento', () => {
   })
 
   it('il pallone non scende mai sotto 0,11 m e dopo 1,5 s non si muove', () => {
-    for (const i of FINALI) {
-      const { posizione } = creaFineTiro(i, MISURE)
+    for (const { movimento } of MOVIMENTI) {
+      const { posizione } = movimento
       for (const t of ISTANTI) expect(posizione(t).y).toBeGreaterThanOrEqual(0.11 - 1e-9)
       expect(posizione(9)).toEqual(posizione(1.5))
     }
   })
 
   it('comincia dalla posizione e dalla velocità dell\'ultima istantanea, senza scatti', () => {
-    for (const i of FINALI) {
-      const { situazione, posizione, toccoRete } = creaFineTiro(i, MISURE)
-      const { posizione: p, velocita: w } = i.pallone
+    for (const { finale, movimento } of MOVIMENTI) {
+      const { situazione, posizione, toccoRete } = movimento
+      const { posizione: p, velocita: w } = finale.pallone
       vicini(posizione(0), p)
       // Contro la rete o a terra la velocità cambia: lì si ferma per regola
       if (situazione === 'D' || p.y < 0.2 || (toccoRete && toccoRete.tempo < DT)) continue
@@ -144,40 +146,51 @@ describe('S7.1 A: gol', () => {
   const rete = creaRete(MISURE)
   const RAGGIO = 0.11
 
-  it('S14.11 S14.15 resta nella rete e a 1,5 s è a terra dentro la porta, anche con il movimento ridotto', () => {
-    let gol = 0
-    for (const i of FINALI) {
-      if (i.esito !== 'Gol') continue
-      gol++
-      const { posizione, tocchi } = creaFineTiro(i, MISURE)
-      const ridotto = creaFineTiro(i, MISURE, false)
-      expect(ridotto.tocchi).toEqual([])
-      const p = i.pallone.posizione
-      for (const t of ISTANTI) {
+  const GOL = MOVIMENTI.filter(({ finale }) => finale.esito === 'Gol')
+  it('i gol di prova sono più di mille', () => expect(GOL.length).toBeGreaterThan(1000))
+
+  /** Di quanto, al massimo, il pallone supera un limite: un solo confronto per tiro, perché gli istanti sono centinaia di migliaia. */
+  const oltre = (posizione: (t: number) => Vec3, scarti: (q: Vec3, t: number) => number[]) =>
+    Math.max(...ISTANTI.flatMap((t) => scarti(posizione(t), t)))
+  function finisceATerra(fermo: Vec3) {
+    expect(fermo.y).toBeCloseTo(0.11, 9)
+    // La vecchia scatola diritta
+    expect(fermo.z).toBeGreaterThanOrEqual(-1.39 - 1e-9)
+    expect(Math.abs(fermo.x)).toBeLessThanOrEqual(3.61 + 1e-9)
+  }
+
+  it('S14.11 resta nella rete e a 1,5 s è a terra dentro la porta', () => {
+    for (const { finale, movimento } of GOL) {
+      const { posizione, tocchi } = movimento
+      const p = finale.pallone.posizione
+      const scarti = (q: Vec3, t: number) => {
         // La rete cede al massimo quanto la spinta di ogni tocco
         const cede = tocchi.reduce((s, tocco) => s + rete.spinta(tocco, t), 0)
-        const q = posizione(t)
-        expect(q.z).toBeGreaterThanOrEqual(rete.fondo(q.x, q.y) + RAGGIO - cede - 0.05)
-        expect(q.z).toBeLessThanOrEqual(-0.11)
-        expect(Math.abs(q.x)).toBeLessThanOrEqual(Math.max(3.61, Math.abs(p.x)) + cede + 1e-9)
-        expect(q.y).toBeLessThanOrEqual(Math.max(2.39, p.y) + cede + 1e-9)
-
-        // Se la rete non si gonfia, dal fotogramma dopo l'esito il pallone si ferma a quella a riposo. Nell'angolo tra due
-        // lati può entrarvi di 2 cm al massimo, sugli 11 del raggio
-        const r = ridotto.posizione(t)
-        expect(r.z).toBeGreaterThanOrEqual(rete.fondo(r.x, r.y) + RAGGIO - 0.02)
-        if (t === 0) continue
-        expect(Math.abs(r.x)).toBeLessThanOrEqual(Math.max(rete.fianco(r.y, r.z) - RAGGIO, 0) + 0.02)
-        expect(r.y).toBeLessThanOrEqual(Math.max(rete.tetto(r.x, r.z) - RAGGIO, 0) + 0.02)
+        return [
+          rete.fondo(q.x, q.y) + RAGGIO - cede - 0.05 - q.z,
+          q.z + 0.11,
+          Math.abs(q.x) - Math.max(3.61, Math.abs(p.x)) - cede,
+          q.y - Math.max(2.39, p.y) - cede,
+        ]
       }
-      for (const fermo of [posizione(1.5), ridotto.posizione(1.5)]) {
-        expect(fermo.y).toBeCloseTo(0.11, 9)
-        // La vecchia scatola diritta
-        expect(fermo.z).toBeGreaterThanOrEqual(-1.39 - 1e-9)
-        expect(Math.abs(fermo.x)).toBeLessThanOrEqual(3.61 + 1e-9)
-      }
+      expect(oltre(posizione, scarti), JSON.stringify(finale.pallone)).toBeLessThanOrEqual(1e-9)
+      finisceATerra(posizione(1.5))
     }
-    expect(gol).toBeGreaterThan(1000)
+  })
+
+  it('S14.15 con il movimento ridotto si ferma alla rete a riposo', () => {
+    for (const { finale } of GOL) {
+      const { posizione, tocchi } = creaFineTiro(finale, MISURE, false)
+      expect(tocchi).toEqual([])
+      // Nell'angolo tra due lati può entrarvi di 2 cm al massimo, sugli 11 del raggio. All'esito, vicino a pali e
+      // traversa, può essere già oltre i fianchi o il tetto: rientra nel fotogramma dopo
+      const scarti = (q: Vec3, t: number) => {
+        const fondo = rete.fondo(q.x, q.y) + RAGGIO - q.z
+        return t === 0 ? [fondo] : [fondo, Math.abs(q.x) + RAGGIO - rete.fianco(q.y, q.z), q.y + RAGGIO - rete.tetto(q.x, q.z)]
+      }
+      expect(oltre(posizione, scarti), JSON.stringify(finale.pallone)).toBeLessThanOrEqual(0.02)
+      finisceATerra(posizione(1.5))
+    }
   })
 
   it('al fondo si ferma x, il pallone affonda con la rete, torna con lei e cade', () => {
@@ -245,9 +258,9 @@ describe('S7.1 A: gol', () => {
   })
 
   it('S14.14 in ogni altro esito nessun tocco gonfia la rete', () => {
-    const altri = FINALI.filter((i) => i.esito !== 'Gol')
-    expect(new Set(altri.map((i) => i.esito))).toEqual(new Set(['Parata', 'Palo', 'Fuori']))
-    for (const i of altri) expect(creaFineTiro(i, MISURE)).toMatchObject({ tocchi: [], toccoRete: null })
+    const altri = MOVIMENTI.filter(({ finale }) => finale.esito !== 'Gol')
+    expect(new Set(altri.map(({ finale }) => finale.esito))).toEqual(new Set(['Parata', 'Palo', 'Fuori']))
+    for (const { movimento } of altri) expect(movimento).toMatchObject({ tocchi: [], toccoRete: null })
   })
 })
 
@@ -260,7 +273,7 @@ describe('S7.2 B e C: quando il pallone si disegna', () => {
       // Deviato verso l'interno: contro il fianco della rete o dietro
       fine('Palo', v(x, 1, -0.15), v(-x, 1, -4)),
     ])
-    const casi = [...FINALI.map((i) => creaFineTiro(i, MISURE)), ...laterali].filter((f) => f.situazione === 'B')
+    const casi = [...MOVIMENTI.map((m) => m.movimento), ...laterali].filter((f) => f.situazione === 'B')
     for (const p of proiezioni) {
       // Bordi esterni ricavati qui dalle misure: 3,66 + 0,12 e 2,44 + 0,12
       const alto = p.proietta(v(-3.78, 2.56, 0))
@@ -337,7 +350,7 @@ describe('S7.2 B e C: quando il pallone si disegna', () => {
   it('C, D16: nei rigori della griglia da 1,5 s nessun pallone resta sospeso', () => {
     let inAria = 0
     let aTerra = 0
-    for (const f of FINALI.map((i) => creaFineTiro(i, MISURE)).filter((f) => f.situazione === 'C')) {
+    for (const f of MOVIMENTI.map((m) => m.movimento).filter((f) => f.situazione === 'C')) {
       const { y, z } = f.posizione(1.5)
       const sospeso = y > 0.11
       if (sospeso) inAria++
