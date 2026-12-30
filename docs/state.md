@@ -1,6 +1,6 @@
 # Stato
 Fase: feedback dell'utente sul portiere, poi verifica finale (#17)
-Card corrente: nessuna. Spec del tuffo a tempo pronta (D26), architetto al lavoro su regola e misure, poi designer e pianificatore
+Card corrente: nessuna. Regola del tuffo a tempo definita e misurata su prototipo (architettura §5), designer al lavoro sul disegno, poi pianificatore
 Tentativi: 0
 Blocchi: nessuno
 Ordine: card nuova "tuffo a tempo" del portiere (product-owner, architetto, designer, pianificatore), prova dell'utente, #17
@@ -28,3 +28,4 @@ Note:
 - Prova delle punizioni chiesta all'utente il 2026-12-30 (sito online con la #16): in attesa di risposte su difficoltà, tiro infallibile, tiro sopra la barriera, visibilità, salto, versione di iOS, prova su Android.
 - S8.5 misurata dall'architetto: 71,9 / 57,8 / 74,2% (limite 85%). Da sinistra il tiro migliore è quasi al centro del pallone al 43% di potenza: facile da scoprire, da chiedere all'utente e da riportare al product-owner se trova le punizioni facili.
 - Per la #17: la serie intera di punizioni dura fino a 27,6 s in CI su WebKit, contro i 30 accettati in architettura §9 (limite del test 60): attenzione ad aggiungere registraProblemi.
+- Tuffo a tempo, misure su prototipo: S8.1 72,9%, S8.2 55,6/55,0/55,3%, S8.3 33,9%, S8.4 72,2%, S8.5 55,0/55,4/53,9%; attesa del portiere 0,05 s in media. Media dei gol su tutta la griglia: rigori da 30,8 a 35,8%, punizioni da 11-14 a 14-17%.
