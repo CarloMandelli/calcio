@@ -8,6 +8,7 @@ import { creaFineTiro } from '../../src/rendering/fine-tiro'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 import { finoAllEsito, prossimoTiro } from '../supporto/serie'
 import { MISURE } from '../supporto/misure'
@@ -44,7 +45,7 @@ async function prepara(page: Page, durate?: number[]) {
 }
 
 async function apri(page: Page, seed = 42) {
-  await page.goto(`./?seed=${seed}`)
+  await apriTiro(page, { seed })
   await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'mira')
 }
 
@@ -88,7 +89,7 @@ for (const [ritmo, durate] of Object.entries(RITMI)) for (const primo of PRIMI_S
   test(`S7.3 S4.8 tiri con fotogrammi ${ritmo}, seed ${primo}-${ultimo}: esito, durata e posizioni disegnate di simulaTiro`, async ({ page }) => {
     test.setTimeout(120_000)
     await prepara(page, durate)
-    await page.goto('./')
+    await apriTiro(page)
     await page.clock.pauseAt(60_000)
     const p = creaProiezione('rigori', { x: 0, y: 0.11, z: 11 }, 360, 368)
     const esiti = new Set<string>()
@@ -161,7 +162,7 @@ for (const [ritmo, durate] of Object.entries(RITMI)) for (const primo of PRIMI_S
 
 test('S3.2 S3.3 con fotogrammi molto lenti contano i tempi di pressione e rilascio, anche nel secondo ciclo', async ({ page }) => {
   await prepara(page, [250, 20, 700])
-  await page.goto('./')
+  await apriTiro(page)
   await page.clock.pauseAt(60_000)
   for (const [ms, parte] of [
     [119, false],
@@ -186,7 +187,7 @@ test('S3.2 S3.3 con fotogrammi molto lenti contano i tempi di pressione e rilasc
 
 test('S7.3 un volo rimasto fermo per una lunga pausa riprende e finisce con lo stesso esito', async ({ page }) => {
   await prepara(page, [16])
-  await page.goto('./')
+  await apriTiro(page)
   await page.clock.pauseAt(60_000)
   await apri(page, 4)
   await tira(page, 360)
@@ -215,7 +216,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) {
 
     test('S3.3 il bordo esatto di "Tira" è dentro, un pixel oltre è fuori', async ({ page }) => {
       await prepara(page)
-      await page.goto('./')
+      await apriTiro(page)
       await page.clock.pauseAt(60_000)
       await apri(page)
       const { x, y, width: l, height: a } = await rettangolo(page, '#tira')
@@ -238,7 +239,7 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]] as const) {
 
     test('S9.4 "Tira" non cambia rettangolo in nessuno stato e i testi ci stanno', async ({ page }) => {
       await prepara(page)
-      await page.goto('./')
+      await apriTiro(page)
       await page.clock.pauseAt(60_000)
       await apri(page)
       const fermo = await rettangolo(page, '#tira')
@@ -277,7 +278,7 @@ test('tocchi reali: due dita su pallone e "Tira", doppio tocco rapido, gesto int
 }) => {
   test.skip(browserName !== 'chromium', 'solo Chromium permette di simulare gesti a tocco reali')
   await prepara(page)
-  await page.goto('./')
+  await apriTiro(page)
   await page.clock.pauseAt(60_000)
   await apri(page)
   const cdp = await page.context().newCDPSession(page)

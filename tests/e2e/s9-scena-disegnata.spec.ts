@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { apriTiro } from '../supporto/apertura'
 
 type Colore = [number, number, number]
 
@@ -39,7 +40,7 @@ function tratti({ colori, densita }: { colori: Colore[]; densita: number }, colo
 }
 
 async function apri(page: Page) {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   await disegnata(page)
 }
 

@@ -154,6 +154,7 @@ export function mostraSchermataGioco(
 
   const titoloFine = crea('h1', 'Serie finita')
   titoloFine.tabIndex = -1
+  titoloFine.setAttribute('aria-describedby', 'risultato')
   const risultato = crea('p', '')
   risultato.id = 'risultato'
 
@@ -268,7 +269,9 @@ function aggiornaPotenza(schermata: SchermataGioco, stato: StatoGioco, { percent
 function aggiornaTira({ tira, scrittaTira, aiutoTira }: SchermataGioco, { fase }: StatoGioco, gesti: Gesti): void {
   const inCarica = fase === 'carica'
   const fuori = inCarica && gesti.ditoFuori
-  tira.disabled = fase !== 'mira' && !inCarica
+  // Non `disabled`: toglierebbe il focus e il lettore di schermo ripartirebbe dall'inizio della pagina (design §9)
+  if (fase === 'mira' || inCarica) tira.removeAttribute('aria-disabled')
+  else tira.setAttribute('aria-disabled', 'true')
   tira.classList.toggle('in-carica', inCarica && !fuori)
   tira.classList.toggle('dito-fuori', fuori)
   scrittaTira.textContent = fuori ? 'Annulla' : 'Tira'

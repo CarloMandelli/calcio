@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { apriTiro } from './apertura'
 
 export type Punto = { x: number; y: number }
 /** Ciò che il gioco ha disegnato in un fotogramma. */
@@ -54,7 +55,7 @@ export async function apriRegistrando(page: Page, seed: number) {
       ;(stroke as (this: CanvasRenderingContext2D) => void).call(this)
     } as typeof c.stroke
   })
-  await page.goto(`./?seed=${seed}`)
+  await apriTiro(page, { seed })
   await page.clock.pauseAt(60_000)
   await expect.poll(() => page.evaluate(() => (window as Finestra).fotogrammi.length)).toBeGreaterThan(0)
 }

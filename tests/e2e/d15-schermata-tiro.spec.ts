@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PARTENZA_RIGORE } from '../../src/fisica/costanti'
 import { creaProiezione } from '../../src/rendering/proiezione'
+import { apriTiro } from '../supporto/apertura'
 
 const FORMATI = [
   { width: 360, height: 640, scena: 368, pannello: 224 },
@@ -24,7 +25,7 @@ async function attributi(page: Page) {
 }
 
 test('D15 la pagina apre un rigore in fase mira, senza scelta', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   expect(await attributi(page)).toEqual({
     fase: 'mira',
     modalita: 'rigori',
@@ -48,26 +49,26 @@ test('D15 la pagina apre un rigore in fase mira, senza scelta', async ({ page })
 })
 
 test('lo stesso seed prepara lo stesso tiro', async ({ page }) => {
-  const apri = async (indirizzo: string) => {
-    await page.goto(indirizzo)
+  const apri = async () => {
+    await apriTiro(page, { seed: 42 })
     return { dati: await attributi(page), scena: await page.locator('#scena').screenshot() }
   }
-  const primo = await apri('./?seed=42')
-  const secondo = await apri('./?seed=42')
+  const primo = await apri()
+  const secondo = await apri()
   expect(secondo.dati).toEqual(primo.dati)
   expect(secondo.scena.equals(primo.scena)).toBe(true)
 })
 
 test('senza un seed valido se ne usa uno casuale', async ({ page }) => {
-  const seed: string[] = []
-  for (const indirizzo of ['./', './', './?seed=4294967296', './?seed=abc']) {
-    await page.goto(indirizzo)
+  const letti: string[] = []
+  for (const seed of [undefined, undefined, '4294967296', 'abc']) {
+    await apriTiro(page, { seed })
     const letto = (await attributi(page)).seed ?? ''
     expect(letto).toMatch(/^\d+$/)
     expect(Number(letto)).toBeLessThanOrEqual(4294967295)
-    seed.push(letto)
+    letti.push(letto)
   }
-  expect(new Set(seed).size).toBe(seed.length)
+  expect(new Set(letti).size).toBe(letti.length)
 })
 
 for (const { width, height, scena, pannello } of FORMATI) {
@@ -75,7 +76,7 @@ for (const { width, height, scena, pannello } of FORMATI) {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
     test('S9.4 le fasce hanno le misure del design e la pagina non scorre', async ({ page }) => {
-      await page.goto('./?seed=42')
+      await apriTiro(page, { seed: 42 })
       const fasce = [
         { id: '#barra', y: 0, altezza: 48 },
         { id: '#scena', y: 48, altezza: scena },
@@ -102,7 +103,7 @@ for (const { width, height, scena, pannello } of FORMATI) {
     })
 
     test('gli elementi della scena hanno i colori del design', async ({ page }) => {
-      await page.goto('./?seed=42')
+      await apriTiro(page, { seed: 42 })
       await expect.poll(() => densitaScena(page)).toEqual([2, 2, width])
       const p = creaProiezione('rigori', PARTENZA_RIGORE, width, scena)
       const sulPalo = (lato: number) => p.proietta({ x: lato * 3.72, y: 1, z: 0 })
@@ -158,7 +159,7 @@ for (const { width, height, scena, pannello } of FORMATI) {
 }
 
 test('ruotando lo schermo la scena si ridisegna alla nuova misura', async ({ page }) => {
-  await page.goto('./?seed=42')
+  await apriTiro(page, { seed: 42 })
   await expect.poll(() => densitaScena(page)).toEqual([2, 2, 360])
   await page.setViewportSize({ width: 640, height: 360 })
   await expect.poll(() => densitaScena(page)).toEqual([2, 2, 640])

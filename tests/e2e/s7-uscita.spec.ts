@@ -5,6 +5,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { contenutoEsito } from '../../src/rendering/esito'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
 import { prossimoTiro } from '../supporto/serie'
 
@@ -36,7 +37,7 @@ const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as 
 /** Orologio fermo: il tempo del gioco passa solo con `runFor`. */
 async function apri(page: Page) {
   await page.clock.install({ time: 0 })
-  await page.goto(`./?seed=${SEED}`)
+  await apriTiro(page, { seed: SEED })
   await page.clock.pauseAt(60_000)
 }
 

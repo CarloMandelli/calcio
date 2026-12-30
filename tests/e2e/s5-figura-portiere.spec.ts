@@ -4,6 +4,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
 import { finoAllEsito } from '../supporto/serie'
 
@@ -27,7 +28,7 @@ for (const { width, height, scena } of FORMATI) {
     for (const { portiere, seed } of TIRI) {
       test(`S5 a posa completata, a ${portiere}, i guanti bianchi sono oltre la testa`, async ({ page }) => {
         await page.clock.install({ time: 0 })
-        await page.goto(`./?seed=${seed}`)
+        await apriTiro(page, { seed })
         await page.clock.pauseAt(60_000)
         const r = (await page.locator('#tira').boundingBox())!
         const centro = { x: r.x + r.width / 2, y: r.y + r.height / 2 }

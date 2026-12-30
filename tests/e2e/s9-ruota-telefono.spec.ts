@@ -3,6 +3,7 @@ import { mescola } from '../../src/comune/casuale'
 import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
+import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 import { dopoLEsito, finoAllEsito } from '../supporto/serie'
 
@@ -17,7 +18,7 @@ const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HT
 
 async function apri(page: Page) {
   await page.clock.install({ time: 0 })
-  await page.goto(`./?seed=${SEED}`)
+  await apriTiro(page, { seed: SEED })
   await page.clock.pauseAt(60_000)
   await scenaLarga(page, VERTICALE.width)
 }
@@ -128,7 +129,7 @@ test('S9.3 ruotando durante il volo il tiro prosegue e finisce come senza rotazi
   const atteso = { dati: await dati(page), scena: await immagine(page) }
   expect(atteso.dati.fase).toBe('esito')
 
-  await page.goto(`./?seed=${SEED}`)
+  await apriTiro(page, { seed: SEED })
   await scenaLarga(page, VERTICALE.width)
   await tira()
   await ruota(page, ORIZZONTALE)
@@ -151,7 +152,7 @@ test.describe('aperto in orizzontale', () => {
   test.use({ viewport: schermo, screen: schermo })
 
   test('S9.1 S9.3 a 568 × 320 l\'invito a ruotare si legge per intero e copre tutto', async ({ page, browserName }) => {
-    await page.goto(`./?seed=${SEED}`)
+    await apriTiro(page, { seed: SEED })
     const titolo = velo(page).getByRole('heading', { level: 1, name: 'Ruota il telefono', exact: true })
     const testo = velo(page).getByText(TESTO, { exact: true })
     for (const elemento of [velo(page).locator('svg'), titolo, testo]) {
