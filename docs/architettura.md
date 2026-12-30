@@ -294,12 +294,20 @@ Pallone come sfera, ostacoli come capsule (segmento con raggio). Gli avversari s
      punizioni: { massima: 0.4 },   // senza crescita la probabilità è sempre la massima
    }
    ```
-4. **Mira.** Zona giusta: punto di arrivo più un errore gaussiano. In verticale la deviazione standard è 0,16 m; in orizzontale 0,16 m se l'arrivo è entro 1 m dal centro della porta, 0,28 m oltre 2,5 m, in proporzione nel mezzo. Il vettore dell'errore si accorcia a 0,50 m se è più lungo. Limiti `|x| ≤ 3,8` e `0,15 ≤ y ≤ 2,5`: ciò che li supera rientra di altrettanto (riflessione), altrimenti sui tiri rasoterra metà degli errori sparirebbe. Zona sbagliata: `(±2,0; 0,9)` o il centro.
+4. **Mira.** Zona giusta: punto di arrivo più un errore gaussiano. In verticale la deviazione standard è 0,16 m; in orizzontale 0,16 m se l'arrivo è entro 1 m dal centro della porta, 0,28 m oltre 2,5 m, in proporzione nel mezzo. Il vettore dell'errore si accorcia a 0,50 m se è più lungo. Limiti `|x| ≤ 3,8` e `0,15 ≤ y ≤ 2,5`: ciò che li supera rientra di altrettanto (riflessione), altrimenti sui tiri rasoterra metà degli errori sparirebbe. In orizzontale **prima si riporta l'arrivo entro ±3,8 m, poi si aggiunge l'errore e si riflette**: vedi "Tiri molto fuori". Zona sbagliata: `(±2,0; 0,9)` o il centro.
 5. **Tempi.** Preparazione, poi tuffo: vedi "Tuffo a tempo".
 6. Tuffo laterale: il centro va verso il bersaglio e si ferma a 1,26 m **dal bersaglio**, che le mani raggiungono. Se il bersaglio è già a portata di mani, il centro si sposta comunque di 0,3 m verso di esso. Capsula di raggio 0,20 m che in 0,2 s ruota da verticale verso il bersaglio: 0,8 m dietro il centro, 1,40 m davanti. Centro mai sotto 0,20 m, estremi mai sotto 0,15 m. Posizione finale e inclinazione si calcolano dalla posizione **in piedi**, non da quella piegata.
 7. Centro: il corpo si sposta di lato fino alla `x` del bersaglio e sale a 1,20 m, metà della capsula a braccia alzate. La capsula resta verticale e in 0,2 s arriva a raggio 0,30 m, da 0,10 a 2,30 m.
 
 **Zona nelle punizioni.** Il portiere parte a 0,3-1,0 m dal centro: la zona giusta si ricava da `x − x del portiere`, non da `x`. Il limite resta 1,0 m; nei rigori non cambia nulla. Prima, un pallone rasoterra vicino a lui ma oltre 1 m dal centro della porta lo faceva tuffare di lato, e il corpo gli passava sopra: era la causa del tiro facile da sinistra. La correzione **non è facoltativa**: senza, con il tuffo a tempo S8.2 arriva a 69,0% e S8.5 a 82,4% **[P30]**.
+
+**Tiri molto fuori (S5.15, D29).** In `mira`:
+```ts
+x: rifletti(limita(arrivo.x, -BERSAGLIO_X_MASSIMO, BERSAGLIO_X_MASSIMO) + k * x, -BERSAGLIO_X_MASSIMO, BERSAGLIO_X_MASSIMO)
+```
+- Riflettere anche l'arrivo portava la mira verso il centro e, oltre circa 6,3 m, dal lato opposto. Ora, con un arrivo oltre 3,8 m, il bersaglio sta sempre tra 3,3 e 3,8 m dalla parte del pallone: il portiere si tuffa verso il palo.
+- Con un arrivo entro 3,8 m, quindi per ogni pallone in porta, il risultato è identico a prima.
+- L'altezza **non** cambia: riportare entro i limiti anche `y` è stato provato e sposta i gol (su 308.000 tiri circa 820 in meno e 1.400 in più), senza che S5.15 lo chieda.
 
 #### Tuffo a tempo (D26) [P30]
 Vale per rigori e punizioni, con gli stessi valori. Tempi in secondi dalla partenza del tiro.
@@ -327,8 +335,10 @@ La figura attuale resta corretta senza modifiche: con la piega `L` e `H` passano
 | Alla fine del tiro | Il portiere nel disegno |
 |---|---|
 | Parata | resta dov'è: il pallone può essere fermo contro il corpo |
-| Tuffo iniziato, altri esiti | lo completa: al massimo 0,09 s dopo gol, fuori e palo, 0,58 s dopo "Barriera" |
+| Tuffo iniziato, altri esiti | lo completa: al massimo 0,12 s dopo gol, fuori e palo, 0,65 s dopo "Barriera" (D30; vedi sotto) |
 | Tuffo non iniziato (solo "Barriera", circa 8 volte su 10) | finisce di piegarsi e non si tuffa: il pallone non arriva più |
+
+**Limiti di D30 e tiri molto fuori.** Con S5.15 il tuffo verso i tiri molto fuori è più lungo. Misurati: 0,108 s dopo gol, fuori e palo; dopo "Barriera" 0,652 s, cioè 1,5 ms oltre il limite, in un solo tiro su 1.088.000 punizioni con partenza dal seed (seed 220; −0,358 in altezza, 0,716 di lato, 60%). Sulla griglia dalle partenze di S8.2, 100 seed, il massimo è 0,630 s. Il tuffo più lungo possibile dura 0,675 s, già prima di S5.15. Il movimento non si accorcia (D30): il valore del limite spetta al product-owner.
 
 **[P30]** A fine tiro il portiere mostrato coincide con quello dell'istantanea, quindi non c'è scatto. Esito e contatti non cambiano.
 
@@ -442,6 +452,7 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 **Test nuovi**, in `s5-tuffo.test.ts`: S5.10-S5.13 sul piano e su `portiereAl`, senza simulare il pallone. Rigori e punizioni da `PARTENZE`, tutta la griglia, 300 seed, con `prevediArrivoTiro` calcolato una volta per comando.
 - S5.10: prima di `inizioTuffo` centro, capsula e `posa` sono uguali per le tre zone a parità di tempo; `x` non cambia.
 - S5.11 e S5.12: per ogni tiro. La fine del tuffo si ricava dal movimento, campionando `portiereAl` su pochi tiri, e si confronta con quella calcolata usata per tutti gli altri.
+- S5.15: per ogni tiro della griglia, 300 seed, dal dischetto e da `PARTENZE`: se la zona indovinata è laterale, `a.x − da.x` e `inclinazione` hanno il segno del lato del pallone. Si aggiunge al ciclo di S5.11, che ha già i piani.
 - S5.13: medie sull'insieme dei tiri centrali e di quelli angolati, non tiro per tiro.
 - S5.14 simula il pallone, quindi sta in un file proprio, `difficolta/tiri-angolati.test.ts`: 27.500 tiri per i rigori, 2,8 s in locale.
 - S7.3 e S4.7 con palloni appoggiati: le prove su tutta la griglia di `s7-appoggio` e `s7-portiere` restano, senza modifiche.
@@ -601,6 +612,34 @@ La tabella sopra e le percentuali nel resto della sezione valgono per il portier
 - **Punizioni da altre partenze**: S5.12 è rispettato su tutti i 13.860 tiri dal 60% di potenza in su, da 36 partenze tra 18 e 25 m. È il caso più stretto, perché il portiere ha più strada: `VOLO_PREPARAZIONE` non può partire da 0,60 s.
 - **Tiri forti.** La preparazione non si interrompe con un salto: il tuffo parte dalla piega raggiunta. Nei rigori con la zona indovinata dura in media 0,09 s al 100% e 0,30 s al 50%; è sotto un fotogramma nel 15% dei casi al 100%, mai al 50%. Le mani si spostano al massimo di 0,30 m per fotogramma, prima 0,32.
 - **Sensibilità.** Tuffi in ritardo dal 15 al 25%: S8.2 e S8.5 salgono fino a 6 punti, i rigori quasi non cambiano. Errore centrale e verticale da 0,16 a 0,20 m: S8.3 arriva a 39,1%.
+
+### Tiri molto fuori: prima e dopo S5.15
+Misurato il 2026-12-30 su una copia del ramo `card/53`, cambiando solo la riga di `mira` (§5). Nessuna difficoltà da ritarare.
+
+| Criterio | Prima | Dopo |
+|---|---|---|
+| S5.15, tuffi dal lato opposto, 300 seed | 39.443, in 356 tiri della griglia su 2.310 (punizioni); 0 nei rigori | 0 |
+| S5.9 | fuori 100%, gol 0% | uguale |
+| S5.11 media e massima | 0,055 e 0,129 s | uguali |
+| S5.12 in anticipo, tiro peggiore | 50% rigori; 42% punizioni | 50%; 31% |
+| S5.12 in ritardo, tiro peggiore | 14%; 17% | uguali |
+| S5.13 | §10, "Tuffo a tempo" | uguale: riguarda solo tiri in porta |
+| S5.14 rigori; sinistra, centro, destra | 19,8; 22,5; 24,1; 22,0% | uguali |
+| S8.1, S8.3, S8.4 | 72,9; 33,9; 72,2% | uguali |
+| S8.2 sinistra, centro, destra | 55,6; 55,0; 55,3% | uguali |
+| S8.5 sinistra, centro, destra | 55,0; 55,4; 53,9% | uguali |
+
+Esiti sulla griglia, 100 seed per tiro:
+
+| | Gol | Parata | Fuori | Palo | Barriera |
+|---|---|---|---|---|---|
+| Rigori, prima | 27.049 | 28.800 | 19.250 | 1.901 | - |
+| Rigori, dopo | 27.049 | 29.115 | 18.935 | 1.901 | - |
+| Punizioni, prima | 36.431 | 40.918 | 120.599 | 6.237 | 26.815 |
+| Punizioni, dopo | 36.428 | 41.045 | 120.473 | 6.240 | 26.814 |
+
+- Qualche "Fuori" diventa "Parata": 315 in più nei rigori (1,6% dei fuori) e circa 126 nelle punizioni. Sono palloni che passano a 3,9-4,3 m dal centro, appena oltre il palo, dove ora arrivano le mani. Il tiro che cambia di più passa da 246 a 217 "Fuori" su 300.
+- I 3 gol in meno nelle punizioni sono palloni che entravano dopo un tocco.
 
 ### Altre misure
 
