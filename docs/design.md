@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55), numero di versione (S11) ed erba (#60, S12-S13). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
+Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55), numero di versione (S11), erba (#60, S12-S13) e porta (#62, S14). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
 
 ## 1. Principi
 
@@ -153,8 +153,9 @@ Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
 | Prato | Strisce parallele alla porta, larghe 3 m, `#2E7D46` e `#2A7341`, con i bordi netti; sopra, fili d'erba nitidi vicino al pallone e sfumati verso la porta: vedi "Erba" |
 | Linee | Sopra i fili d'erba, con i bordi netti. Bianche, larghe 0,12 m: linea di porta, area piccola (18,32 × 5,5 m), area di rigore (40,32 × 16,5 m). Spessore minimo sullo schermo: 1,5 px la linea di porta, 1 px le linee frontali delle due aree |
 | Dischetto | Sopra i fili d'erba. Cerchio bianco a terra a 11 m, raggio 0,15 m: più largo del pallone, così ne resta visibile un anello attorno all'ombra |
-| Rete | Linee `#AFC1D4` da 1 px, opacità 0,6, profondità 1,5 m |
-| Pali e traversa | `#FFFFFF`, spessore reale, minimo 3 px |
+| Ombre dei pali | A terra dietro la porta, sopra i fili d'erba e sotto le linee: vedi "Porta" |
+| Rete | Linee `#AFC1D4` da 1 px, opacità 0,60, maglie da 0,3 m, profondità 1,5 m. Morbida: pende e si incurva. Vedi "Porta" |
+| Pali e traversa | Tondi, in tre fasce: luce `#FFFFFF`, passaggio e ombra. Spessore reale (0,12 m), minimo 3 px: vedi "Porta" |
 | Portiere **[P]** | Maglia, maniche e calzettoni (tutta la gamba) `#FFC53D`, testa `#FFD9B8`, pantaloncini `#14202E`, guanti bianchi; bordo `#14202E` da 1,5 px attorno a ogni parte |
 | Barriera | Maglia e gambe `#14202E`, pantaloncini `#566B80`, testa e mani `#FFD9B8`, bordo `#F4F6F8` da 2 px, nessun numero: vedi "Figura dei giocatori" |
 | Ombra dei giocatori | Un'ellisse a terra per giocatore, raggio 0,25 m, colore e opacità dell'ombra del pallone. Resta a terra durante il salto |
@@ -205,6 +206,53 @@ Varianti scartate guardando le schermate:
 | Quasi solo chiari (0,60 e 0,30) | Schiarisce il prato e toglie profondità |
 | Sfumatura più lenta (0,7) | Più trama dietro portiere e barriera, dove serve calma |
 
+### Porta
+Copre S14 e S12, con gli stessi valori per rigori e punizioni e in ogni formato. Formule, tecnica e ordine degli strati sono in architettura §2, "Porta (#62)". La luce viene da sinistra, dall'alto e da davanti.
+
+| Valore | Scelta | Nel prototipo |
+|---|---|---|
+| Pali e traversa: luce, passaggio, ombra | `#FFFFFF`, `#B9C6D3`, `#7F8FA1` | uguale |
+| Quote dello spessore, da sinistra o dall'alto | Luce da 0 a 0,68; passaggio da 0,68 a 0,80; ombra da 0,80 a 1 | **ombra da 0,84** |
+| Con esito "Palo": luce, passaggio, ombra | `#FFC53D`, `#D99A1E`, `#A87212`, stesse quote | uguale, quote a parte |
+| Ombra dei pali, colore e opacità | `#0A2815`, 0,50 | **opacità 0,40** |
+| Ombra dei pali, punta rispetto alla base | 1,4 m a destra e 1,4 m dietro la porta | **0,9 m e 1,3 m** |
+| Ombra dei pali, spessore | Quello del palo; sullo schermo almeno 1,5 px | **senza minimo** |
+| Rete, colore, opacità e linea | `#AFC1D4`, 0,60, 1 px | uguale |
+| Rete a riposo: `caloDietro`, `caloTetto` | 0,30 e 0,07 m | uguale |
+| Rete a riposo: `pancia`, `avanti`, `fianchi` | 0,12, 0,15 e 0,10 m | uguale |
+| Rigonfiamento: `massimo`, `velocità` | 0,65 m, 3 m/s | uguale |
+| Rigonfiamento: `larghezza`, `richiamo` | 0,8 m, 0,62 | uguale |
+| Rigonfiamento: `durata`, `fissaggio` | 0,8 s, 0,25 m | uguale |
+
+I valori diversi dal prototipo **non sono ancora misurati**: vedi "Da rimisurare".
+
+- **Pali.** La fascia chiara resta larga quanto nel prototipo, perché solo il bianco arriva a 3:1 sul prato (S14.4). Quella in ombra si allarga a spese del passaggio: da 0,8 a 1 px nel rigore a 390 × 844, da 0,5 a 0,6 px dove il palo è spesso 3 px. Non si scurisce: con un grigio più scuro il bordo destro si confonderebbe con il prato e il palo sembrerebbe più sottile.
+- **Con "Palo"** pali e traversa diventano dorati per intero ma restano tondi. La luce è il colore del segnale di prima. La loro ombra a terra non cambia.
+- **Ombre dei pali.** Nel prototipo sono spesse meno di 1 px. Dalla zona di sinistra, poi, la loro direzione quasi coincide con quella dello sguardo e il palo le nasconde. A 45° si vedono da tutte e tre le zone. Valori calcolati:
+
+  | Ombra sullo schermo | Larghezza | Altezza |
+  |---|---|---|
+  | Rigore, 390 × 844 | 53 px | 6 px |
+  | Punizione da 25 m e 12 m a sinistra, 320 × 568 | 15 px; nel prototipo 6, in parte dietro il palo | 3 px |
+  | Punizione da 18 m e 12 m a sinistra, 320 × 568: caso peggiore | 10 px; nel prototipo circa 1, tutta dietro il palo | 4 px |
+  | Punizione da 25 m e 12 m a destra, 320 × 568 | 42 px | 1 px verso l'alto, mentre la linea di porta, vista di lato, scende di circa 2 px: restano separate |
+
+- **Minimo di 1,5 px.** Si misura in perpendicolare alla striscia, sullo schermo, e si divide in parti uguali ai due lati dell'asse. L'asse parte dalla base del palo. L'eventuale eccesso verso chi calcia resta coperto dalla linea di porta, che si disegna dopo. È lo stesso criterio delle linee del campo.
+- **Le ombre non sembrano linee del campo:** sono scure, corte, inclinate di 45° sul terreno e finiscono prima del fondo della rete. La traversa non ha ombra, perché sarebbe una riga parallela alla linea di porta.
+- **Rete a riposo.** Pende al centro del tetto e rientra nel fondo e nei fianchi; è tesa solo su pali, traversa, terra e spigoli alti dietro. Si riconosce come morbida senza agitare lo sfondo del portiere, quindi non si accentua. È ferma e non ha sostegni disegnati (D39).
+- **Rete sul gol.** Le maglie si stringono verso il punto toccato e la rete si allunga verso l'esterno, poi torna a riposo in 0,8 s al massimo, senza oscillare. La spinta cresce con la velocità del pallone: un tiro forte si distingue da uno lento. Dopo una deviazione può vedersi poco, perché il pallone arriva quasi fermo (D43).
+- **Non si aggiungono** riflessi, sfumature, nodi delle maglie, ombra della rete o scosse dei pali.
+
+**Da rimisurare** prima di chiudere la card, nei quattro formati, in un rigore e in una punizione da ciascuna zona, in Chromium e WebKit:
+
+| Cambia | Si rimisura |
+|---|---|
+| Quota della fascia in ombra | S14.1, S14.3, S14.4, anche con "Palo" |
+| Opacità, direzione, lunghezza e minimo dell'ombra | S14.2, S12.3, S12.4 e S13.1-S13.3, che leggono il terreno con le ombre |
+
+Se una misura non passa si torna al valore del prototipo per quella sola voce e lo si segnala al designer. Fa eccezione la direzione dell'ombra: con quella del prototipo S14.2 non si vede dalla zona di sinistra, quindi va scelta di nuovo. I valori della rete sono quelli già provati: S14.5 e S14.9-S14.12 non vanno rifatti per questa scelta.
+
+### Scia
 **Forma della scia.** È un nastro continuo, largo come il pallone vicino a esso e a punta all'altro capo, anche dopo un rimbalzo. Vale in entrambe le modalità. Sui punti proiettati sullo schermo, dal più vecchio al più recente:
 1. si salta ogni punto a meno di 1 px dall'ultimo tenuto, anche se è il più recente: lo copre il pallone. Tra punti così vicini la direzione è casuale;
 2. in un punto interno, se la direzione cambia di 60° o meno, i due tratti hanno gli stessi due vertici: a mezza larghezza dal punto, lungo la perpendicolare alla somma delle due direzioni (vettori unitari). Non restano così né fessure né sovrapposizioni;
@@ -297,7 +345,7 @@ Quando la simulazione finisce, esito e riquadro compaiono subito. Il pallone com
 
 | Situazione finale | Esiti possibili | Il pallone |
 |---|---|---|
-| A. Gol | Gol | arriva alla rete, si ferma contro di essa e cade a terra |
+| A. Gol | Gol | arriva alla rete, la gonfia, torna indietro con lei e cade a terra |
 | B. Oltre la linea (`z ≤ −0,11`), senza gol | Fuori, Palo, Parata, Barriera | prosegue oltre la porta |
 | C. Torna in campo (`z > 2` e velocità z positiva) | Palo, Parata, Barriera | prosegue verso chi calcia e cade a terra; se a 1,5 s è ancora in aria, sparisce |
 | D. Tutti gli altri casi | tutti tranne Gol | resta dov'è: non deve sembrare che entri dopo l'esito. Se è in aria e lontano dalla porta (`y > 0,11` e `z > 2`) cade in verticale |
@@ -309,10 +357,10 @@ x, z = iniziale + velocità · (t − t² / 3)                rallenta e si ferm
 y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a terra non rimbalza
 ```
 
-- **A.** Il centro del pallone resta entro `z ≥ −1,39`, `|x| ≤ 3,61`, `y ≤ 2,39`; se parte già oltre un limite di lato o in alto, il limite è la posizione di partenza. Al fondo si fermano x e z, a un fianco solo x. Al tetto la velocità verticale diventa 0 e il pallone ricade.
+- **A.** Il pallone tocca la rete morbida dove si trova davvero, non più una scatola diritta, e resta sempre dal lato interno. Affonda con la rete mentre si gonfia, torna con lei e resta appoggiato: tra i due non si vede distacco né scatto. Al fondo si ferma anche x, a un fianco z continua, al tetto la velocità verticale diventa 0 e il pallone ricade. A 1,5 s è a terra dentro la porta e la rete è a riposo. Se il pallone non raggiunge la rete, questa resta ferma. Con il movimento ridotto il pallone si ferma alla rete a riposo.
 - **B.** Un tiro fuori non deve sembrare un gol: il pallone non si disegna quando il suo centro, sullo schermo, cade nel rettangolo della porta, bordi esterni di pali e traversa compresi. Per l'ombra vale la stessa regola con il centro dell'ombra. Il pallone sparisce anche oltre la tribuna (`z < −12`) o se a 1,5 s è ancora in aria.
-- **B, rete esterna.** Un pallone uscito di lato (`|x| ≥ 3,66` alla fine della simulazione) non attraversa il fianco della rete. Se, avvicinandosi alla porta, arriva a `|x| = 3,83` con `z ≥ −1,5` e `y ≤ 2,50`, x e z si fermano lì e il pallone cade a terra all'esterno; se è già più vicino e si sta avvicinando, si fermano subito. La rete **non** ondeggia: l'onda è il segnale del gol. Serve soprattutto alle punizioni di lato: nei rigori un "Fuori" laterale si allontana sempre dal palo. Da una partenza laterale il fianco della rete dal lato di chi calcia sporge oltre il palo, fino a circa 0,65 m: lì il pallone fermato si vede, davanti alla rete e fuori dal profilo della porta. Dal lato opposto può finire dietro il profilo della porta e sparire, come vuole la regola B.
-- **B, appena sopra la rete esterna.** Un pallone che arriva a `|x| = 3,83` sopra 2,50 m, ma che proseguendo scenderebbe a 2,50 m con `z ≥ −1,5`, ricadrebbe dentro la rete. Si ferma anch'esso a `|x| = 3,83`: x e z restano lì e il pallone cade a terra all'esterno, senza onda. È raro (6 tiri su 90.000 nella #47). Chi scende a quella quota oltre il fondo, o non vi scende entro 1,5 s, prosegue.
+- **B, rete esterna.** Un pallone uscito di lato (`|x| ≥ 3,66` alla fine della simulazione) non attraversa il fianco della rete. Se, avvicinandosi alla porta, arriva a `|x| = 3,83` con `z ≥ −1,5` e `y ≤ 2,50`, x e z si fermano lì e il pallone cade a terra all'esterno; se è già più vicino e si sta avvicinando, si fermano subito. La rete **non** si muove: gonfiarsi è il segnale del gol. Poiché la rete rientra, tra lei e il pallone può restare uno spazio di 0,10 m al massimo, circa 4 px: si accetta, perché aiuta a leggere che il pallone è fuori. Serve soprattutto alle punizioni di lato: nei rigori un "Fuori" laterale si allontana sempre dal palo. Da una partenza laterale il fianco della rete dal lato di chi calcia sporge oltre il palo, fino a circa 0,65 m: lì il pallone fermato si vede, davanti alla rete e fuori dal profilo della porta. Dal lato opposto può finire dietro il profilo della porta e sparire, come vuole la regola B.
+- **B, appena sopra la rete esterna.** Un pallone che arriva a `|x| = 3,83` sopra 2,50 m, ma che proseguendo scenderebbe a 2,50 m con `z ≥ −1,5`, ricadrebbe dentro la rete. Si ferma anch'esso a `|x| = 3,83`: x e z restano lì e il pallone cade a terra all'esterno, e la rete resta ferma. È raro (6 tiri su 90.000 nella #47). Chi scende a quella quota oltre il fondo, o non vi scende entro 1,5 s, prosegue.
 - **C.** Se a 1,5 s il pallone è ancora in aria, sparisce insieme all'ombra; se è a terra, resta visibile dov'è (D16). In ogni momento, pallone e ombra non si disegnano a meno di 1 m di profondità dalla visuale.
 - **D, pallone in aria lontano dalla porta.** Succede accanto alla barriera: un pallone che la tocca e resta sotto 0,3 m/s chiude il tiro a mezz'aria. Con x e z fermi, `y = iniziale + min(0; velocità.y) · t − 9,81 · t² / 2`, mai sotto 0,11 e senza rimbalzo. Vicino alla porta (`z ≤ 2`) resta invece fermo anche in aria: è il pallone trattenuto dal portiere.
 - **Barriera.** Un rimbalzo sulla barriera chiude il tiro spesso a metà del salto: ferma lì, resterebbe sospesa per tutta l'attesa. Nel solo disegno i giocatori completano quindi il salto con la stessa legge della simulazione e restano a terra. Finiscono al massimo 0,94 s dopo la partenza del tiro. Il bordo che segnala l'esito li segue. Il pallone ormai non li tocca più.
@@ -335,7 +383,7 @@ L'inquadratura non cambia: sulla linea di porta la scena mostra 4,71 m per lato 
 | 360 × 640 | 8-16 | 11 | 6 |
 | 390 × 844 | 9-17 | 12 | 7 |
 
-- **Prima della linea** il pallone è più vicino del palo e si disegna davanti; l'ombra a terra ne mostra la distanza. Può incrociare il palo sullo schermo circa 2,5 m prima della linea: non c'è rimbalzo e i pali restano bianchi, quindi non sembra un "Palo".
+- **Prima della linea** il pallone è più vicino del palo e si disegna davanti; l'ombra a terra ne mostra la distanza. Può incrociare il palo sullo schermo circa 2,5 m prima della linea: non c'è rimbalzo e i pali non diventano dorati, quindi non sembra un "Palo".
 - **Dopo la linea** vale la situazione B: il pallone si disegna dietro al palo e continua ad allontanarsene, poi esce dal lato dello schermo in circa 0,1-0,5 s. Il triangolo non compare, perché c'è già l'esito.
 - **Rete.** Vista da dietro il dischetto, sta tutta dentro il profilo dei pali. Il pallone passa all'esterno e non vi si sovrappone mai: non può sembrare un gol sulla rete esterna.
 - Il riquadro dell'esito sta sotto la linea di porta e non copre il passaggio. La frase dice il lato (sezione 7).
@@ -431,9 +479,9 @@ A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo
 
 | Esito | Titolo | Frase | Icona | Fondo icona | Segnale nella scena |
 |---|---|---|---|---|---|
-| Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete ondeggia per 400 ms da quando il pallone la tocca; se non ci arriva, resta ferma |
+| Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete si gonfia dove il pallone la tocca e torna a riposo in 0,8 s al massimo; se il pallone non ci arriva, resta ferma |
 | Parata | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
-| Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa in `#FFC53D` |
+| Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa dorati: luce `#FFC53D`, passaggio `#D99A1E`, ombra `#A87212`. La rete resta ferma |
 | Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px dietro a tutti i giocatori, all'esterno di quello chiaro. Segue la sagoma di ciascuno: si vede anche tra le teste e tra le gambe, ed è voluto |
 | Fuori | "Fuori" | Secondo `uscita`, tabella sotto | Secondo `uscita`, tabella sotto | `#AFC1D4` | Nessuno |
 
@@ -546,10 +594,12 @@ Sul prato con i fili il contrasto cambia da punto a punto. Conta il riquadro di 
 
 L'ombra del pallone ha un contrasto con il prato attorno pari in media al 106% di quello della 1.0.1, e al 102% nel punto peggiore (S12.4). Il margine della maglia è piccolo: il verde delle strisce non si può schiarire.
 
+**Porta.** Almeno metà dello spessore di pali e traversa ha 3:1 con ciò che c'è dietro (S14.4). Sul prato ci arriva solo la fascia in luce, larga il 68%: il passaggio ha 2,7 e l'ombra 1,4. Nel prototipo la quota misurata è il 67% per i pali e il 60% per la traversa. Con "Palo" la fascia in luce ha il colore della maglia e lo stesso contrasto, 3,2 sulla striscia chiara: il margine è piccolo, quindi `#FFC53D` non si scurisce. Il segnale non è affidato al solo colore, perché ci sono anche titolo, frase e icona. Le ombre dei pali hanno con il prato un contrasto di circa 1,8 (calcolato): sono un dettaglio, non un'informazione, e passano sotto le linee, che restano bianche. La rete è volutamente tenue: l'esito lo dicono anche il pallone e il riquadro.
+
 La testa ha quasi la stessa luminosità della maglia: a separarle è il bordo scuro. Pantaloncini e maglia della barriera, scuri, sul prato scuro scendono a 2,8: li rendono leggibili le parti gialle vicine e il bordo chiaro, che quindi non si possono togliere.
 
 ### Movimento ridotto
-Con `prefers-reduced-motion: reduce` si tolgono scia, onda della rete e tutte le dissolvenze: i cambi sono immediati. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. L'erba è ferma per tutti, quindi resta identica. Nessun elemento lampeggia.
+Con `prefers-reduced-motion: reduce` si tolgono scia, rigonfiamento della rete e tutte le dissolvenze: i cambi sono immediati. Sul gol la rete resta a riposo e il pallone si ferma contro di essa, poi cade; pali, ombre e forma della rete sono identici. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. L'erba è ferma per tutti, quindi resta identica. Nessun elemento lampeggia.
 
 ### Etichette
 Identificativi e nomi accessibili, utili anche ai test:
@@ -601,7 +651,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 - Icone e disegni: SVG scritti nel codice, tratto pieno, senza sfumature. Nessuna immagine, font o risorsa esterna (D14).
 - Nessun logo, marchio, stemma, nome di squadra o di giocatore.
 - Scena: illustrazione curata, di sera (D37). La trama serve a riconoscere i materiali e resta più tenue di ciò che si deve seguire: pallone, linee, portiere e barriera.
-- Colori come variabili CSS in `stile.css`; i valori della scena in un solo punto di `rendering`, quelli di strisce e fili in `rendering/prato.ts`.
+- Colori come variabili CSS in `stile.css`; i valori della scena in un solo punto di `rendering`, quelli di strisce e fili in `rendering/prato.ts`, quelli di pali e ombre in `rendering/porta.ts`, forma e rigonfiamento della rete in `rendering/rete.ts`.
 
 ## 11. Controlli per il tester
 
@@ -620,7 +670,13 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | A parità di tempo, prima del tuffo la figura è identica per le tre zone; una volta piegato, resta identica fino all'inizio del tuffo | S5.10 |
 | Nessuno scatto: all'inizio del tuffo, con piega completa o parziale, la figura coincide con quella dell'istante precedente. Vale per i due lati e per il centro | S5.10 |
 | `data-esito` e riquadro compaiono alla fine della simulazione, senza aspettare il movimento finale del pallone | S7.3 |
-| Gol: 1,5 s dopo l'esito il pallone è a terra dentro la porta, mai oltre `z = −1,39` | S7.1 |
+| Gol: il centro del pallone resta sempre dal lato interno della rete, anche mentre si gonfia; 1,5 s dopo l'esito il pallone è a terra dentro la porta | S7.1, S14.11 |
+| Pali e traversa: chiari a sinistra e in alto, scuri a destra e in basso, stesso verso sui due pali; bordi interni dove li pone la simulazione (tolleranza 1 px); almeno metà dello spessore a 3:1 con il fondo, anche con "Palo" | S14.1, S14.3, S14.4 |
+| Con "Palo" le tre fasce sono `#FFC53D`, `#D99A1E` e `#A87212`; con gli altri esiti restano `#FFFFFF`, `#B9C6D3` e `#7F8FA1` | S14.4 |
+| Ombre dei pali, nei quattro formati, in un rigore e da ciascuna zona: partono dalla base, hanno la stessa direzione (1,4 m a destra e 1,4 m dietro), sono spesse almeno 1,5 px e più scure del prato accanto; la linea di porta sopra di esse resta `#FFFFFF`. Dalla zona di sinistra si vedono oltre il bordo del palo. Si escludono i punti coperti dalla barriera | S14.2, S12.3 |
+| Rete a riposo: almeno una parte si scosta di 2 px dalla griglia diritta; nessun punto davanti alla linea o fuori dalla scatola; è identica dopo 1 s; dietro la porta non ci sono sostegni | S14.5, S14.6, S14.8 |
+| Gol in cui il pallone tocca la rete: si gonfia verso l'esterno entro 50 ms dal tocco, con il massimo a non più di 0,3 m dal punto toccato; torna a riposo in 0,8 s al massimo ed è ferma entro 1,5 s dall'esito. Al 50% di potenza, senza deviazioni, il massimo è di almeno 4 px | S14.9, S14.10, S14.12 |
+| Rete ferma in ogni istante con "Parata", "Palo", "Barriera" e "Fuori", con un gol che non la raggiunge e con il movimento ridotto | S14.13, S14.14, S14.15 |
 | Oltre la linea senza gol: dopo l'esito il pallone non è mai disegnato dentro il rettangolo della porta | S7.2 |
 | Situazione C, a più di 1 m di profondità dalla visuale: un pallone ancora in aria 1,5 s dopo l'esito è disegnato con la sua ombra fino a quell'istante, poi spariscono entrambi; se è a terra restano visibili | S7.2 |
 | Situazione D: dopo l'esito il pallone non si muove; se è in aria con `z > 2` scende in verticale fino a terra, con x e z invariati | S7.2 |
@@ -667,6 +723,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | L'invito mostra l'indirizzo della pagina senza parametri | S9.2 |
 | Su un telefono reale: segno leggibile sotto il pollice, comandi raggiungibili con una mano, barriera e portiere distinguibili da 25 m e 12 m di lato; salto della barriera e passaggio sotto i piedi riconoscibili | manuale |
 | Sull'iPhone dell'utente, una serie per modalità: vicino al pallone si distinguono i singoli fili? Sembra erba curata, e non pelliccia o rumore? Verso la porta sfuma in modo naturale? Pallone, dischetto, linee, portiere, barriera e ombra si riconoscono senza sforzo? Si vedono scatti, soprattutto tra una punizione e l'altra? Lo stile va bene anche per porta, pubblico, giocatori e pallone? | manuale, S12.7, S12.9, S13.1, S13.7 |
+| Sull'iPhone dell'utente, una serie per modalità, con almeno un gol forte e uno lento: i pali sembrano tondi? Si notano le loro ombre sull'erba, senza scambiarle per linee? La rete sembra morbida? Sul gol si vede che si gonfia dove arriva il pallone, anche nelle punizioni? Pallone e portiere restano leggibili davanti alla rete? Si vedono scatti mentre si gonfia? | manuale, S12.7, S12.9, S14.1, S14.2, S14.6 |
 | Su un telefono reale, con VoiceOver o TalkBack: l'esito dei tiri 1-4 si sente per intero | manuale |
 | Su un telefono reale: un rigore calciato troppo di lato si riconosce come fuori anche senza leggere la frase | manuale |
 | Su un telefono reale, l'utente gioca almeno una serie di rigori e una di punizioni, con tiri lenti e forti, e risponde: il portiere sembra ancora sapere dove va il pallone o aspettarlo in posizione? Si nota che si piega, anche da lontano? Da come si piega si indovina il lato (non si deve)? Nelle punizioni lente (potenza 20-30%), mentre aspetta piegato, sembra pronto o bloccato? Il passaggio al tuffo è naturale? Dopo "Barriera" sta bene che resti piegato? | manuale, S5.10, S5.11 |
