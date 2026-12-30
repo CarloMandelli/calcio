@@ -1,6 +1,6 @@
 # Stato
 Fase: verifica finale (#17); prova dell'utente sul nuovo portiere (#53)
-Card corrente: #17 (PR #55, dal tester con la verifica completa della spec). Poi unione, suite sul sito pubblicato, risposte dell'utente
+Card corrente: #17 (PR #55 unita, verifica completa della spec superata il 2026-12-30). Mancano: suite sul sito pubblicato, risposte dell'utente
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #17
