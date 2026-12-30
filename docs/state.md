@@ -3,7 +3,7 @@ Fase: consegnato il 2026-12-30 (https://carlomandelli.github.io/calcio/); versio
 Card corrente: nessuna
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
-Ordine: nessuna card pronta; in New, da definire con l'utente: #58, #59, #60, #61
+Ordine: nessuna card pronta; in New, da definire con l'utente in quest'ordine: #60, #58, #59, #61 (dallo sfondo al primo piano, così colori e contrasti si verificano su uno sfondo già definitivo)
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55), #56 (PR #57)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
