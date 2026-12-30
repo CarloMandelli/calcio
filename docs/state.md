@@ -1,6 +1,6 @@
 # Stato
 Fase: feedback dell'utente sul portiere, poi verifica finale (#17)
-Card corrente: #53 (PR #54; D29 e D30 decisi, architetto corregge la mira sui palloni molto fuori, poi sviluppatore e tester)
+Card corrente: #53 (PR #54, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #53, prova dell'utente, #17
