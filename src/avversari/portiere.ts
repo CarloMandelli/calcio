@@ -144,8 +144,10 @@ export function mira(arrivo: Vec3, errore: SceltePortiere['errore']): { x: numbe
   const y = verticale * errore.y
   const lunghezza = Math.hypot(x, y)
   const k = lunghezza > ERRORE_MIRA_MASSIMO ? ERRORE_MIRA_MASSIMO / lunghezza : 1
+  // Senza riportarlo prima entro i limiti, un pallone molto fuori si rifletterebbe fino al lato opposto (S5.15)
+  const arrivoX = limita(arrivo.x, -BERSAGLIO_X_MASSIMO, BERSAGLIO_X_MASSIMO)
   return {
-    x: rifletti(arrivo.x + k * x, -BERSAGLIO_X_MASSIMO, BERSAGLIO_X_MASSIMO),
+    x: rifletti(arrivoX + k * x, -BERSAGLIO_X_MASSIMO, BERSAGLIO_X_MASSIMO),
     y: rifletti(arrivo.y + k * y, BERSAGLIO_Y_MINIMO, BERSAGLIO_Y_MASSIMO),
   }
 }

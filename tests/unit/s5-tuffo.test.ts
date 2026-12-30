@@ -99,8 +99,9 @@ describe.each(SITUAZIONI)('Tuffo a tempo, $nome', (situazione) => {
     expect(zone.size).toBe(3)
   })
 
-  it('S5.11 S5.12 non aspetta il pallone in posizione, e finisce a volte prima e a volte dopo l\'arrivo', () => {
+  it('S5.11 S5.12 S5.15 non aspetta il pallone in posizione, finisce a volte prima e a volte dopo l\'arrivo, dalla parte giusta', () => {
     let lunghi = 0
+    const laterali = { sinistra: 0, destra: 0, moltoFuori: 0 }
     for (const { c, arrivo } of TIRI) {
       const caso = JSON.stringify(c)
       let attesa = 0
@@ -113,6 +114,14 @@ describe.each(SITUAZIONI)('Tuffo a tempo, $nome', (situazione) => {
         massima = Math.max(massima, -fine)
         if (piano.zona !== zonaGiusta(s, arrivo.punto.x)) continue
         conta.indovinate++
+        if (piano.zona !== 'centro') {
+          const { da, a, inclinazione } = piano
+          const lato = Math.sign(arrivo.punto.x - da.x)
+          if ((a.x - da.x) * lato <= 0 || inclinazione * lato <= 0 || zonaScelta(piano) !== piano.zona)
+            throw new Error(`si tuffa dal lato opposto al pallone: seed ${s.seed}, ${caso}`)
+          laterali[piano.zona]++
+          if (Math.abs(arrivo.punto.x) > 6.3) laterali.moltoFuori++
+        }
         if (fine <= -0.05) conta.prima++
         if (fine >= 0.05) conta.dopo++
       }
@@ -125,6 +134,9 @@ describe.each(SITUAZIONI)('Tuffo a tempo, $nome', (situazione) => {
       expect(conta.dopo / conta.indovinate, `dopo l'arrivo, ${caso}`).toBeGreaterThanOrEqual(0.1)
     }
     expect(lunghi).toBeGreaterThan(300)
+    expect(Math.min(laterali.sinistra, laterali.destra)).toBeGreaterThan(1000)
+    // Solo nelle punizioni il pallone arriva così lontano dalla porta
+    if (situazione.modalita === 'punizioni') expect(laterali.moltoFuori).toBeGreaterThan(1000)
   })
 
   it('S5.13 la mira è imprecisa, di più sui tiri angolati, e mai oltre 0,8 m', () => {
@@ -226,11 +238,23 @@ describe('S7.2 S7.3 il portiere mostrato dopo l\'esito', () => {
     }
     expect(Math.min(...Object.values(visti)), JSON.stringify(visti)).toBeGreaterThan(50)
     expect(durate.altri).toBeGreaterThan(0.03)
-    expect(durate.altri).toBeLessThanOrEqual(0.09)
-    // Dopo una barriera il limite di 0,58 s della card vale solo arrotondato (qui 0,581) e altri seed lo superano: è una
-    // domanda aperta nella #53. La legge del movimento è già controllata sopra; qui, che la scena sia ferma in tempo.
+    expect(durate.altri).toBeLessThanOrEqual(0.12)
     expect(durate.barriera).toBeGreaterThan(0.2)
-    expect(durate.barriera).toBeLessThan(1.9)
+    expect(durate.barriera).toBeLessThanOrEqual(0.68)
+  })
+
+  it('D30 anche il tuffo più lungo trovato dopo una barriera finisce entro 0,68 s, senza accorciarsi', () => {
+    const s = creaScenario('punizioni', 220)
+    const c: Comando = { u: 0.7155417527999327, v: -0.35777087639996635, potenza: 0.6 }
+    const tiro = creaTiro(s, c)
+    while (!tiro.finito()) tiro.passo()
+    const { tempo, esito } = tiro.istantanea()
+    const piano = pianoPer(s, c)
+    expect(esito).toBe('Barriera')
+    expect(tempo).toBeGreaterThanOrEqual(piano.inizioTuffo)
+    expect(tiro.fermoDa()).toBeCloseTo(fineTuffo(piano), 9)
+    expect(tiro.fermoDa() - tempo).toBeGreaterThan(0.64)
+    expect(tiro.fermoDa() - tempo).toBeLessThanOrEqual(0.68)
   })
 
   it('serve solo al disegno: chiederlo a ogni passo non cambia esito né contatti, e il volo dà lo stesso', () => {

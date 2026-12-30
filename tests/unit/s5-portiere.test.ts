@@ -360,13 +360,16 @@ describe('Parametri dell\'architettura §5', () => {
     for (const lato of [-1, 1]) expect(mira({ x: 3.7 * lato, y: 1, z: 0 }, { x: lato, y: 0 })).toEqual(vicino(3.62 * lato, 1))
     expect(mira({ x: 0, y: 0.11, z: 0 }, { x: 0, y: -1 })).toEqual(vicino(0, 0.35))
     expect(mira({ x: 0, y: 2.4, z: 0 }, { x: 0, y: 1 })).toEqual(vicino(0, 2.44))
-    // Anche per un arrivo lontanissimo il punto resta nei limiti
-    for (const x of [-12, 12]) {
-      const punto = mira({ x, y: 6, z: 0 }, { x: 0, y: 0 })
-      expect(Math.abs(punto.x)).toBeLessThanOrEqual(3.8)
-      expect(punto.y).toBeGreaterThanOrEqual(0.15)
-      expect(punto.y).toBeLessThanOrEqual(2.5)
-    }
+    // Anche per un arrivo lontanissimo il punto resta nei limiti, vicino al palo dalla parte del pallone (S5.15)
+    for (const lato of [-1, 1])
+      for (const lontano of [4, 6.3, 8, 12])
+        for (const errore of [-3, 0, 3]) {
+          const punto = mira({ x: lontano * lato, y: 6, z: 0 }, { x: errore, y: 0 })
+          expect(punto.x * lato).toBeGreaterThanOrEqual(3.3 - 1e-9)
+          expect(punto.x * lato).toBeLessThanOrEqual(3.8)
+          expect(punto.y).toBeGreaterThanOrEqual(0.15)
+          expect(punto.y).toBeLessThanOrEqual(2.5)
+        }
   })
 
   it('l\'errore di mira ha deviazione standard 1 per asse, il tempismo è uniforme e il ritardo va da 0,02 a 0,06 s', () => {
