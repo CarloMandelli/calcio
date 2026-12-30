@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S15) chiesti dall'utente. S16 è una bozza da approvare. Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S16) chiesti dall'utente. Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -247,7 +247,7 @@ Card #58. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunt
 ### S16. Caduta, presa e rialzata del portiere
 Come giocatore voglio che il portiere cada a terra, trattenga il pallone quando lo ha fermato e si rialzi, perché il tuffo sembri vero.
 
-Card #66. **Bozza, da approvare dall'utente.** Richiesta: "quando il portiere si butta rimane a mezz'aria. Non mi sembra naturale" (refusi corretti); poi "per il tuffo cambiamo solo quello che si vede dopo l'esito"; infine, saputo che l'esito compare dopo il tocco, "va bene B": il disegno cambia già dal tocco o dalla fine del tuffo (D49). Simulazione, esiti, punteggio, difficoltà e istante in cui compare l'esito non cambiano. Vale per rigori e punizioni. Le soglie sono da confermare sul prototipo. Termini:
+Card #66. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunto: "ok approvo i criteri del tuffo, procedi" (D49, D50). Richiesta: "quando il portiere si butta rimane a mezz'aria. Non mi sembra naturale" (refusi corretti); poi "per il tuffo cambiamo solo quello che si vede dopo l'esito"; infine, saputo che l'esito compare dopo il tocco, "va bene B": il disegno cambia già dal tocco o dalla fine del tuffo (D49). Simulazione, esiti, punteggio, difficoltà e istante in cui compare l'esito non cambiano. Vale per rigori e punizioni. Le soglie sono da confermare sul prototipo. Termini:
 - **in volo**: il portiere ha iniziato un tuffo laterale e non è a terra;
 - **a terra**: il corpo poggia sul prato, disteso o su un fianco;
 - **tocco**: il contatto tra portiere e pallone nella simulazione; contatti a meno di 0,10 s l'uno dall'altro sono un solo tocco, che vale dal primo;
