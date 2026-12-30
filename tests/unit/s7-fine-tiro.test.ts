@@ -182,13 +182,13 @@ describe('S7.1 A: gol', () => {
     for (const { finale } of GOL) {
       const { posizione, tocchi } = creaFineTiro(finale, MISURE, false)
       expect(tocchi).toEqual([])
-      // Nell'angolo tra due lati può entrarvi di 2 cm al massimo, sugli 11 del raggio. All'esito, vicino a pali e
-      // traversa, può essere già oltre i fianchi o il tetto: rientra nel fotogramma dopo
+      // A meno di 1 mm, anche nell'angolo tra due lati. All'esito, vicino a pali e traversa, può essere già
+      // oltre i fianchi o il tetto: rientra nel fotogramma dopo
       const scarti = (q: Vec3, t: number) => {
         const fondo = rete.fondo(q.x, q.y) + RAGGIO - q.z
         return t === 0 ? [fondo] : [fondo, Math.abs(q.x) + RAGGIO - rete.fianco(q.y, q.z), q.y + RAGGIO - rete.tetto(q.x, q.z)]
       }
-      expect(oltre(posizione, scarti), JSON.stringify(finale.pallone)).toBeLessThanOrEqual(0.02)
+      expect(oltre(posizione, scarti), JSON.stringify(finale.pallone)).toBeLessThanOrEqual(0.001)
       finisceATerra(posizione(1.5))
     }
   })

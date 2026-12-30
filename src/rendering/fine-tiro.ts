@@ -19,6 +19,8 @@ const PASSO_RICERCA = 1 / 480
  * altrimenti ne uscirebbe.
  */
 const QUOTA_FIANCO = 0.9
+/** Quante volte si ripete il calcolo quando il pallone tocca due lati. */
+const GIRI_ANGOLO = 4
 
 export type FineTiro = {
   situazione: Situazione
@@ -147,18 +149,23 @@ function gol(p: Vec3, v: Vec3, misure: MisureCampo, gonfia: boolean): Pick<FineT
     const s = avanti(Math.min(t, istanti.fondo))
     const caduta = t - istanti.tetto
     const y = caduta > 0 ? quotaTetto - (g * caduta * caduta) / 2 : p.y + v.y * t - (g * t * t) / 2
-    const q = { x: p.x + v.x * s, y: Math.max(raggio, y), z: p.z + v.z * s }
-    if (t > istanti.fianco) {
-      const b = davanti.fianco(q)
-      q.x = b.x + verso * (QUOTA_FIANCO * cedimento('fianco', b, t) - raggio)
-    }
-    if (t > istanti.fondo) {
-      const b = davanti.fondo(q)
-      q.z = b.z + raggio - cedimento('fondo', b, t)
-    }
-    if (caduta > 0) {
-      const b = davanti.tetto(q)
-      q.y = Math.max(raggio, Math.min(q.y, b.y - raggio + cedimento('tetto', b, t)))
+    const libera = { x: p.x + v.x * s, y: Math.max(raggio, y), z: p.z + v.z * s }
+    const q = { ...libera }
+    // Ogni lato frena il pallone dove gli altri lo hanno portato: nell'angolo tra due si ripete finché vanno d'accordo
+    const giri = LATI.filter((lato) => t > istanti[lato]).length > 1 ? GIRI_ANGOLO : 1
+    for (let i = 0; i < giri; i++) {
+      if (t > istanti.fianco) {
+        const b = davanti.fianco(q)
+        q.x = b.x + verso * (QUOTA_FIANCO * cedimento('fianco', b, t) - raggio)
+      }
+      if (t > istanti.fondo) {
+        const b = davanti.fondo(q)
+        q.z = b.z + raggio - cedimento('fondo', b, t)
+      }
+      if (caduta > 0) {
+        const b = davanti.tetto(q)
+        q.y = Math.max(raggio, Math.min(libera.y, b.y - raggio + cedimento('tetto', b, t)))
+      }
     }
     return q
   }

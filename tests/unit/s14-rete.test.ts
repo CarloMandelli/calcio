@@ -9,17 +9,11 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, type Istantanea } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
 import { MISURE } from '../supporto/misure'
+import { P, quote, spaziNellaRete, X, Y } from '../supporto/rete'
 
 const rete = creaRete(MISURE)
-/** Scatola diritta della 1.0.1, scritta qui: assi di pali e traversa e profondità. */
-const [X, Y, P] = [3.72, 2.5, 1.5]
 const RAGGIO = 0.11
-const PASSO = 0.1
 
-const quote = (da: number, a: number) => {
-  const n = Math.round(Math.abs(a - da) / PASSO)
-  return Array.from({ length: n + 1 }, (_, i) => da + ((a - da) * i) / n)
-}
 /** Punti fitti della scatola diritta, per lato. */
 const DIRITTI = {
   tetto: quote(-X, X).flatMap((x) => quote(0, -P).map((z) => ({ x, y: Y, z }))),
@@ -49,7 +43,7 @@ function golDellaGriglia(modalita: Modalita, seed: number, potenza?: number): Go
 }
 const GOL = [...[0, 1, 2].flatMap((s) => golDellaGriglia('rigori', s)), ...[0, 1, 2, 3, 4, 5].flatMap((s) => golDellaGriglia('punizioni', s))]
 /** Le verifiche su tutti i punti della rete costano di più: un gol ogni cinque, più quelli con due tocchi o vicini ai pali. */
-const CAMPIONE = GOL.filter(({ fine }, i) => i % 5 === 0 || (fine.tocchi.length > 1 && i % 2 === 0) || fine.tocchi.some((t) => t.gia > 0.005))
+const CAMPIONE = GOL.filter(({ fine }, i) => i % 5 === 0 || fine.tocchi.length > 1 || fine.tocchi.some((t) => t.gia > 0.005))
 
 describe('Rete a riposo', () => {
   it('S14.6 è fissata a pali, traversa, terra e spigoli alti dietro', () => {
@@ -155,32 +149,68 @@ describe('Rigonfiamento', () => {
     }
   })
 
-  it('S14.11 durante e dopo il rigonfiamento il centro del pallone resta dal lato interno, senza scatti', () => {
-    let vicinissimo = Infinity
-    for (const { fine, nome } of CAMPIONE) {
-      let prima = fine.posizione(0)
-      for (let i = 1; i <= 90; i++) {
-        const t = i / 60
-        const q = fine.posizione(t)
-        // Il più veloce entra in porta a circa 30 m/s, cioè 0,5 m per fotogramma
-        expect(distanza(q, prima), nome).toBeLessThan(0.5)
-        prima = q
-        for (const { lato, q: r } of PUNTI) {
-          // Solo i punti della rete davanti al pallone
-          if (Math.abs(r.x - q.x) > 1 || Math.abs(r.y - q.y) > 1) continue
-          const m = spostato(r, fine.tocchi, t)
-          const [dx, dy, dz] = [m.x - q.x, m.y - q.y, m.z - q.z]
-          let spazio = Infinity
-          if (lato === 'fondo' && Math.hypot(dx, dy) < 0.06) spazio = -dz
-          if (lato === 'tetto' && Math.hypot(dx, dz) < 0.06) spazio = dy
-          if (lato === 'fianco' && m.x * q.x > 0 && Math.hypot(dy, dz) < 0.06) spazio = Math.abs(m.x) - Math.abs(q.x)
-          vicinissimo = Math.min(vicinissimo, spazio)
-          if (spazio <= 0) expect.unreachable(`il pallone esce: ${nome} a ${t} s, ${lato}`)
-        }
-      }
+  /** Quanto il centro del pallone si avvicina, al minimo, alla rete che si muove: negativo se ne esce. */
+  function spazioMinimo(fine: FineTiro, nome: string): number {
+    let minimo = Infinity
+    let prima = fine.posizione(0)
+    for (let i = 0; i <= 90; i++) {
+      const t = i / 60
+      const q = fine.posizione(t)
+      // Il più veloce entra in porta a circa 30 m/s, cioè 0,5 m per fotogramma
+      expect(distanza(q, prima), nome).toBeLessThan(0.5)
+      prima = q
+      // A rete ferma il pallone cade soltanto: bastano pochi istanti
+      if (t > (fine.toccoRete?.tempo ?? 0) + 1 && i % 15 !== 0) continue
+      minimo = Math.min(minimo, ...Object.values(spaziNellaRete(q, fine.tocchi, t)))
     }
-    // Il controllo ha davvero visto la rete accanto al pallone
-    expect(vicinissimo).toBeLessThan(RAGGIO + 0.01)
+    return minimo
+  }
+
+  it('la misura dello spazio vede un pallone fuori dalla rete, anche oltre lo spigolo tra fianco e fondo', () => {
+    expect(spaziNellaRete({ x: 0, y: 1, z: -1 }, [], 0)).toMatchObject({ fondo: expect.closeTo(0.5 - 0.17, 1) })
+    for (const lato of [-1, 1]) {
+      expect(spaziNellaRete({ x: 3.6 * lato, y: 1, z: -1.4 }, [], 0).fianco).toBeGreaterThan(0)
+      expect(spaziNellaRete({ x: 3.71 * lato, y: 1, z: -1 }, [], 0).fianco, 'oltre il fianco').toBeLessThan(0)
+      const angolo = spaziNellaRete({ x: 3.7 * lato, y: 1, z: -1.52 }, [], 0)
+      expect(Math.min(...Object.values(angolo)), 'oltre lo spigolo').toBeLessThanOrEqual(0)
+    }
+    expect(spaziNellaRete({ x: 0, y: 2.45, z: -1 }, [], 0).tetto, 'sopra il tetto').toBeLessThan(0)
+  })
+
+  it.each([
+    ['punizioni', 3, -0.3, 0],
+    ['rigori', 2, 0.7, 0.2],
+  ] as const)('S14.11 %s, seed %i: tocca il fianco e poi il fondo senza uscire dalla rete nell\'angolo', (modalita, seed, u, v) => {
+    const tiro = creaTiro(creaScenario(modalita, mescola(seed, 0)), { u, v, potenza: 0.75 })
+    while (!tiro.finito()) tiro.passo()
+    const finale = tiro.istantanea()
+    expect(finale.esito).toBe('Gol')
+    const fine = creaFineTiro(finale, MISURE)
+    expect(fine.tocchi.map(({ verso }) => Math.abs(verso.x))).toEqual([1, 0])
+    expect(spazioMinimo(fine, modalita)).toBeGreaterThan(0)
+  })
+
+  it('S14.11 con due tocchi il centro del pallone resta sempre dal lato interno, senza scatti', () => {
+    const doppi = GOL.filter(({ fine }) => fine.tocchi.length > 1)
+    const coppie = doppi.map(({ fine }) => fine.tocchi.map(({ verso }) => (verso.z ? 'fondo' : verso.y ? 'tetto' : 'fianco')).join(' e '))
+    expect(new Set(coppie)).toEqual(new Set(['fianco e fondo', 'tetto e fondo']))
+    for (const { fine, nome } of doppi) expect(spazioMinimo(fine, nome), nome).toBeGreaterThan(0)
+  })
+
+  it('S14.11 con un solo tocco, o nessuno, il pallone resta dal lato interno, senza scatti', () => {
+    const minimi = CAMPIONE.filter(({ fine }) => fine.tocchi.length < 2).map(({ fine, nome }) => {
+      const minimo = spazioMinimo(fine, nome)
+      expect(minimo, nome).toBeGreaterThan(0)
+      return minimo
+    })
+    // Il controllo vede davvero la rete accanto al pallone
+    expect(Math.min(...minimi)).toBeLessThan(RAGGIO + 0.01)
+  })
+
+  it('S14.11 S14.15 con il movimento ridotto il pallone resta dal lato interno della rete ferma', () => {
+    for (const { finale, nome } of CAMPIONE.filter(({ fine }, i) => fine.tocchi.length > 1 || i % 3 === 0)) {
+      expect(spazioMinimo(creaFineTiro(finale, MISURE, false), nome), nome).toBeGreaterThan(0)
+    }
   })
 
   it('S14.11 torna indietro con la rete: a 1,5 s è a terra dentro la porta, appoggiato o davanti alla rete a riposo', () => {
