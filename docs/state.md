@@ -1,5 +1,5 @@
 # Stato
-Fase: scena più realistica e animata (D37-D47); in pubblicazione la versione 1.0.7 con la porta nuova
+Fase: scena più realistica e animata (D37-D47); online la versione 1.0.7 con la porta nuova (suite E2E sul sito da eseguire)
 Card corrente: #58 (pubblico, S15 approvata dall'utente il 2026-12-30), in corso l'architetto con il prototipo, poi designer e sviluppo. #62 (porta): PR #65 unita, tester OK, si chiude dopo la prova dell'utente sull'iPhone
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
