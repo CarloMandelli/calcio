@@ -13,6 +13,8 @@ const CASI = [
   { nome: 'gol con il tuffo a metà', modalita: 'rigori', seed: 20, u: 0.3, v: -0.1, ms: 600, esito: 'Gol', posa: 0.75, resto: 0.045, ridotto: false },
   { nome: 'gol con il tuffo a metà, movimento ridotto', modalita: 'rigori', seed: 20, u: 0.3, v: -0.1, ms: 600, esito: 'Gol', posa: 0.75, resto: 0.045, ridotto: true },
   { nome: 'barriera a tuffo appena iniziato', modalita: 'punizioni', seed: 203, u: 0.4, v: -0.2, ms: 600, esito: 'Barriera', posa: 0.13, resto: 0.5, ridotto: false },
+  // Pallone fermo, barriera a terra e nessuna scia: è solo il portiere a tenere viva la scena
+  { nome: 'barriera a metà tuffo, portiere ultimo a fermarsi', modalita: 'punizioni', seed: 312, u: 0.4, v: 0.4, ms: 900, esito: 'Barriera', posa: 0.4, resto: 0.4, ridotto: true },
   { nome: 'barriera prima del tuffo', modalita: 'punizioni', seed: 78, u: 0.4, v: -0.2, ms: 840, esito: 'Barriera', posa: 0, resto: 0, ridotto: false },
 ] as const
 
@@ -69,6 +71,8 @@ for (const { nome, modalita, seed, u, v, ms, esito, posa, resto, ridotto } of CA
       // Fotogrammi da 16 ms: il movimento dopo l'esito si vede davvero
       expect(inMoto).toBeGreaterThanOrEqual(Math.floor(resto / 0.017))
       const dopo = fotogrammi.filter((f) => f.esito !== '')
+      // Senza salti e fino in fondo: l'ultimo disegno è il portiere fermo
+      expect(scartoPortiere(dopo.at(-1)!, tiro.portiereMostrato(Infinity)!, p)).toBeLessThan(0.1)
       expect(dopo[0]!.portiere === dopo.at(-1)!.portiere, 'si muove dopo l\'esito').toBe(posa === 0)
       expect(fotogrammi.every((f) => f.scia === 0)).toBe(ridotto)
     })
