@@ -247,35 +247,36 @@ Card #58. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunt
 ### S16. Caduta, presa e rialzata del portiere
 Come giocatore voglio che il portiere cada a terra, trattenga il pallone quando lo ha fermato e si rialzi, perché il tuffo sembri vero.
 
-Card #66. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunto: "ok approvo i criteri del tuffo, procedi" (D49, D50). Richiesta: "quando il portiere si butta rimane a mezz'aria. Non mi sembra naturale" (refusi corretti); poi "per il tuffo cambiamo solo quello che si vede dopo l'esito"; infine, saputo che l'esito compare dopo il tocco, "va bene B": il disegno cambia già dal tocco o dalla fine del tuffo (D49). Simulazione, esiti, punteggio, difficoltà e istante in cui compare l'esito non cambiano. Vale per rigori e punizioni. Le soglie sono da confermare sul prototipo. Termini:
+Card #66. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunto: "ok approvo i criteri del tuffo, procedi" (D49, D50). Richiesta: "quando il portiere si butta rimane a mezz'aria. Non mi sembra naturale" (refusi corretti); poi "per il tuffo cambiamo solo quello che si vede dopo l'esito"; infine, saputo che l'esito compare dopo il tocco, "va bene B": il disegno cambia già dal tocco o dalla fine del tuffo (D49). Simulazione, esiti, punteggio, difficoltà e istante in cui compare l'esito non cambiano. Vale per rigori e punizioni. Soglie riviste con le misure del prototipo (D51-D53). **Da confermare con l'utente**: la raccolta da terra e il pallone fermato (S16.6), che non erano nel riassunto approvato. Termini:
 - **in volo**: il portiere ha iniziato un tuffo laterale e non è a terra;
 - **a terra**: il corpo poggia sul prato, disteso o su un fianco;
 - **tocco**: il contatto tra portiere e pallone nella simulazione; contatti a meno di 0,10 s l'uno dall'altro sono un solo tocco, che vale dal primo;
-- **stacco**: l'istante da cui il disegno del portiere non segue più la simulazione. È il tocco o, se dopo la fine del tuffo non ce ne sono, la fine del tuffo. Non arriva mai più di 0,20 s dopo la fine del tuffo;
+- **stacco**: l'istante da cui il disegno del portiere non segue più la simulazione. È il tocco; con più tocchi, l'ultimo entro 0,20 s dalla fine del tuffo; in una presa, il tocco che la decide; senza tocchi, la fine del tuffo. Per non cadere sul pallone il portiere può aspettare in aria ancora un po'. Lo stacco non arriva mai più di 0,20 s dopo la fine del tuffo, attesa compresa (D52);
 - **tiro lento**: al tocco il pallone va al massimo a 15 m/s; **tiro centrale**: al tocco va al massimo a 22 m/s ed è a non più di 1 m, in orizzontale, dal centro del corpo del portiere;
 - **presa**: la parata in cui il portiere trattiene il pallone, secondo S16.6. Ogni altra parata è una **respinta**.
 
 **Caduta**
-1. Dallo stacco, con ogni esito, un portiere in volo prosegue il movimento, cade e arriva a terra entro 0,8 s. Se l'esito compare a tuffo in corso, è a terra entro 1,2 s dall'esito. Non resta mai fermo in aria per più di 0,20 s, il tempo in cui può aspettare il pallone (S5.11). (U, E)
-2. Nessuno scatto: allo stacco posizione, inclinazione e velocità del corpo sono quelle dell'istante prima, se si stava muovendo; se era fermo in aria comincia subito a cadere. La comparsa dell'esito non produce salti nel movimento. Dallo stacco al nuovo tiro nessuna parte del corpo si sposta di oltre 0,15 m in 1/60 di secondo. (U, M)
+1. Dallo stacco, con ogni esito, un portiere in volo prosegue il movimento, cade e arriva a terra entro 0,8 s. Se l'esito compare a tuffo in corso, è a terra entro 1,25 s dall'esito. Non resta mai fermo in aria per più di 0,20 s, il tempo in cui può aspettare il pallone (S5.11) o evitare di cadergli sopra. (U, E)
+2. Nessuno scatto: allo stacco posizione, inclinazione e velocità del corpo sono quelle dell'istante prima, se si stava muovendo; se era fermo in aria comincia subito a cadere. La comparsa dell'esito non produce salti nel movimento. Dallo stacco al nuovo tiro, in 1/60 di secondo, nessuna parte del corpo si sposta di oltre 0,15 m, con due eccezioni: testa e piedi fino a 0,20 m nei primi 0,1 s, perché proseguono la velocità del tuffo; mani fino a 0,25 m in ogni momento (D52). (U, M)
 3. La caduta è plausibile: in discesa accelera verso il basso tra 7 e 13 m/s², il corpo non supera 7,5 m/s e non sale oltre 0,1 m sopra il punto più alto previsto dal tuffo. (U)
 4. A terra ammortizza: risale al massimo di 0,1 m, una volta sola, e scivola al massimo di 0,5 m nella direzione del tuffo. (U)
-5. Nessuna parte va sotto il prato di oltre 2 cm. Caduta e scivolata non lo portano attraverso un palo più di quanto lo fosse già allo stacco, non lo portano dietro la linea di porta e non muovono la rete. L'ombra a terra lo segue. (U, E)
+5. Nessuna parte va sotto il prato di oltre 2 cm. Caduta e scivolata non lo portano attraverso un palo più di quanto lo fosse già allo stacco, non lo portano dietro la linea di porta e non muovono la rete. Nella presa mani e pallone, che stanno più avanti del corpo, possono passare davanti al palo, mai attraverso. Il portiere ha un'ombra a terra che lo segue: c'è già in mira, per non comparire di colpo, non è più scura di quella del pallone e rispetta S12.3 e S12.4 (D53). (U, E)
 
 **Pallone**
 
-6. C'è presa quando valgono tutte queste condizioni, altrimenti c'è respinta (U):
-   - il tiro è lento o centrale;
-   - il pallone tocca mani, braccia o busto, non testa o gambe, e arriva frontale: la sua direzione forma al massimo 45° con la perpendicolare al corpo nel punto toccato;
-   - quel tocco è l'ultimo contatto del tiro: dopo, nella simulazione, il pallone non tocca più portiere, pali, traversa o barriera e non supera la linea di porta;
-   - l'esito è "Parata".
-7. Nella presa il pallone disegnato, dal tocco, non segue più quello simulato: resta a contatto con mani o busto, arriva al petto con un movimento continuo e vi resta fino al nuovo tiro. Chi è in volo lo tiene mentre cade e si rialza; chi è in piedi lo porta al petto senza cadere. Ombra e scia seguono il pallone disegnato. (U, E)
+6. C'è presa solo se l'esito è "Parata" e vale almeno uno dei due casi seguenti; altrimenti c'è respinta (D51). (U)
+   - **Pallone bloccato**, quando valgono tutte queste condizioni:
+     - il tiro è lento o centrale;
+     - il pallone tocca mani, braccia o busto e arriva frontale: la sua direzione forma al massimo 45° con la perpendicolare al corpo nel punto toccato. Chi è rimasto al centro prende anche il pallone che gli arriva sulle gambe: è la **raccolta da terra**. Il tocco di testa non vale;
+     - quel tocco è l'ultimo contatto del tiro: dopo, nella simulazione, il pallone non tocca più portiere, pali, traversa o barriera e non supera la linea di porta.
+   - **Pallone fermato**: l'ultimo contatto è del portiere e, nella simulazione, il pallone si ferma lì vicino, a non più di 0,6 m dal punto toccato e di 0,45 m dal piano della porta.
+7. Nella presa il pallone disegnato, dal tocco che la decide, non segue più quello simulato: resta a contatto con mani o busto, arriva al petto con un movimento continuo e vi resta fino al nuovo tiro. Chi è in volo lo tiene mentre cade e si rialza; chi è in piedi lo porta al petto senza cadere; nella raccolta si china, lo prende da terra con le mani e si raddrizza. Ombra e scia seguono il pallone disegnato. (U, E)
 8. Nella respinta, e con ogni altro esito, il pallone disegnato segue la simulazione fino all'esito; dopo prosegue dalla posizione e con la velocità che ha, cade a terra e rotola, oppure esce. Non viene raccolto e non resta mai fermo in aria. Resta la regola di D16: se torna in campo ed è ancora in aria 1,5 s dopo l'esito, sparisce. (U, E)
-9. Pallone e portiere disegnati restano coerenti: il pallone non entra nel corpo di oltre 2 cm e non rimbalza dove il portiere non c'è più. Prima dell'esito sono tollerate eccezioni in non più di 1 tiro ogni 1.000 per modalità, sulla griglia di S8; dopo l'esito e nella presa nessuna. (U)
+9. Pallone e portiere disegnati restano coerenti: il pallone non entra nel corpo di oltre 2 cm e non rimbalza dove il portiere non c'è più. Prima dell'esito sono tollerate eccezioni in non più di 1 tiro ogni 1.000 per modalità, sulla griglia di S8. Dopo l'esito sono tollerate solo nei gol: in non più di 1 tiro ogni 1.000 per modalità il pallone può entrare nel corpo fino a 0,10 m (D52). Nella presa nessuna eccezione. (U)
 10. Con esito "Parata" il pallone non si vede mai entrare in porta: se è davanti alla linea ci resta, compreso quello tenuto; se l'ha superata fuori dai pali, prosegue all'esterno. (U, E)
-11. Il disegno non anticipa un esito sbagliato: a ogni presa segue sempre "Parata". Se dopo il tocco il pallone finisce in porta, sul palo, sulla barriera o di nuovo sul portiere, si vede una respinta. (U)
+11. Il disegno non anticipa un esito sbagliato: a ogni presa segue sempre "Parata". Se dopo il tocco il pallone finisce in porta, sul palo o sulla barriera, si vede una respinta; anche se torna sul portiere, a meno che poi si fermi lì (pallone fermato, S16.6). (U)
 12. L'esito compare nello stesso istante di oggi, mai prima, anche se il pallone è già bloccato: riquadro, punteggio e bordo sul portiere non lo precedono. Valore e titolo restano "Parata"; con la presa la frase è "Il portiere ha bloccato il pallone.", con la respinta quella attuale. (U, E)
-13. La presa si vede davvero: in ciascuna modalità, tra le parate della griglia di S8 su tiri lenti o centrali, almeno la metà è una presa. Minimo provvisorio, da confermare con le misure dell'architetto insieme ai limiti di velocità, distanza e angolo. (U a richiesta)
+13. La presa si vede davvero: in ciascuna modalità, tra le parate della griglia di S8 su tiri lenti o centrali, almeno la metà è una presa. Misurato sul prototipo: 85-88% nei rigori e 90% nelle punizioni, con raccolta da terra e pallone fermato (D51). (U a richiesta)
 14. Nella presa il pallone si riconosce: almeno metà resta scoperta e il suo bordo ha un contrasto di almeno 3:1 con la maglia. (E)
 
 **Rialzata**
@@ -286,7 +287,7 @@ Card #66. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunt
 
 **Gol e barriera**
 
-18. Con il gol il portiere cade e si rialza mentre la rete si gonfia: S14.9-S14.13 restano validi e il portiere non tocca né il pallone in rete né la rete. (U, E)
+18. Con il gol il portiere cade e si rialza mentre la rete si gonfia: S14.9-S14.13 restano validi e il portiere non tocca né il pallone in rete, salvo la tolleranza di S16.9, né la rete. (U, E)
 19. La barriera non cambia: completa il salto come oggi e resta ferma (D40). (U)
 
 **Movimento ridotto**
