@@ -1,5 +1,33 @@
 # Minigioco punizioni e rigori
 
+Un gioco di calcio per il browser del telefono: cinque tiri a serie, rigori contro il portiere oppure punizioni con barriera e portiere.
+
+**Si gioca qui: https://carlomandelli.github.io/calcio/**
+
+Funziona solo su smartphone, in verticale. Su computer e tablet mostra l'invito ad aprirlo dal telefono.
+
+**Come si gioca.** Tocca il pallone nel punto in cui vuoi colpirlo: da lì dipendono direzione, altezza ed effetto.
+Poi tieni premuto "Tira" per caricare la potenza e rilascia per calciare; per annullare, rilascia fuori dal pulsante.
+
+## Comandi
+Serve Node 24. La prima volta: `npm ci` e, per i test nel browser, `npx playwright install chromium webkit`.
+
+| Comando | Che cosa fa |
+|---|---|
+| `npm run dev` | Avvia il gioco in locale per lo sviluppo |
+| `npm test` | Controllo dei tipi e unit test |
+| `npm run test:e2e` | Prova il gioco in Chromium e WebKit, su una build fatta al momento |
+| `npm run build` | Crea la versione da pubblicare in `dist/` |
+| `npm run test:difficolta` | Misura a parte la difficoltà delle punizioni; serve solo se cambiano tiro, barriera o portiere |
+
+Per provare il sito pubblicato, con `main` in locale allo stesso commit pubblicato:
+
+```
+E2E_BASE_URL=https://carlomandelli.github.io/calcio/ npm run test:e2e
+```
+
+La barra finale dell'indirizzo è obbligatoria.
+
 ## Preparazione (una volta)
 1. Installa Claude Code, Node 24 e GitHub CLI.
 2. Copia tutti i file (anche le cartelle nascoste `.claude` e `.github`) nel repository clonato, poi commit e push su `main`.

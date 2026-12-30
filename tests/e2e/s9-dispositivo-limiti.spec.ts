@@ -77,7 +77,7 @@ test.describe('invito su tablet', () => {
   test('testi, colori e colonna sono quelli del design', async ({ page }) => {
     await apri(page, true, screen)
     const titolo = page.getByRole('heading', { level: 1 })
-    const testo = page.getByText('Questo gioco funziona solo su smartphone.', { exact: true })
+    const testo = page.getByText('Questo gioco funziona solo su smartphone. Scrivi questo indirizzo nel browser del telefono:', { exact: true })
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 27, 42)')
     await expect(titolo).toHaveCSS('font-size', '32px')
     await expect(titolo).toHaveCSS('font-weight', '700')

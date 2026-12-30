@@ -651,6 +651,16 @@ h1 {
   font-size: 18px;
 }
 
+#invito-telefono #indirizzo {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--riquadro);
+  color: var(--testo);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
 /* Opaco: copre la schermata di tiro in orizzontale. */
 #ruota-telefono {
   position: fixed;

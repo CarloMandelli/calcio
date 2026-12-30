@@ -7,6 +7,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
+import { registraProblemi } from '../supporto/problemi'
 import { ATTESA, calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, FOTOGRAMMA_RADO, fotogrammiRadi, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 /** Con questo seed ognuno dei primi sei tiri, dal centro, può essere gol oppure no: dipende dalla potenza. */
@@ -82,9 +83,10 @@ for (const { width, height } of FORMATI) {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
     for (const { gol: totale, esiti } of SERIE) {
-      test(`S7.4 S7.5 S7.6 S7.7 S9.4 una serie da ${totale} gol, dal primo tiro a "Rigioca"`, async ({ page }) => {
+      test(`S7.4 S7.5 S7.6 S7.7 S9.4 S10.1 S10.2 S10.3 una serie da ${totale} gol, dal primo tiro a "Rigioca"`, async ({ page, baseURL }) => {
         // La serie non si può dividere: fotogrammi radi e il doppio del limite predefinito
         test.setTimeout(60_000)
+        const problemi = registraProblemi(page, new URL(baseURL!).host)
         await apri(page)
         await fotogrammiRadi(page)
         const scenaIniziale = await immagine(page)
@@ -145,6 +147,7 @@ for (const { width, height } of FORMATI) {
         await expect(page.locator('#fine')).toBeHidden()
         await expect(page.locator('#tira')).toBeEnabled()
         expect((await immagine(page)) === scenaIniziale, 'scena senza residui').toBe(true)
+        expect(problemi).toEqual([])
       })
     }
   })
@@ -314,8 +317,9 @@ const PUNIZIONI = {
   ],
 }
 
-test('S7.4 S7.7 una serie intera di punizioni: cinque tiri, punteggio giusto, "Rigioca" ne apre un\'altra', async ({ page }) => {
+test('S7.4 S7.7 S10.1 S10.2 S10.3 una serie intera di punizioni: cinque tiri, punteggio giusto, "Rigioca" ne apre un\'altra', async ({ page, baseURL }) => {
   test.setTimeout(60_000)
+  const problemi = registraProblemi(page, new URL(baseURL!).host)
   const { seed, tiri } = PUNIZIONI
   await page.clock.install({ time: 0 })
   await apriTiro(page, { seed, modalita: 'punizioni' })
@@ -349,11 +353,17 @@ test('S7.4 S7.7 una serie intera di punizioni: cinque tiri, punteggio giusto, "R
   // Una punizione nuova, non la prima di prima: i giocatori sono dove li mette il seed successivo
   const { partenza, barriera } = creaScenario('punizioni', mescola(seed, tiri.length))
   const p = creaProiezione('punizioni', partenza, 360, 368)
-  for (const g of barriera.giocatori) {
-    const { x, y } = p.proietta({ ...g, y: 1.64 })
-    const testa = await page.locator('#scena').evaluate((e, q) => {
-      return [...(e as HTMLCanvasElement).getContext('2d')!.getImageData(Math.round(q.x * 2), Math.round(q.y * 2), 1, 1).data].slice(0, 3)
-    }, { x, y })
-    expect(testa).toEqual([255, 217, 184])
-  }
+  const teste = barriera.giocatori.map((g) => p.proietta({ ...g, y: 1.64 }))
+  // Una lettura sola: con più letture Chromium scrive un avviso in console, che qui conta come problema
+  const colori = await page.locator('#scena').evaluate((e, punti) => {
+    const { width, height } = e as HTMLCanvasElement
+    const { data } = (e as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, width, height)
+    return punti.map(({ x, y }) => {
+      const i = 4 * (Math.round(y * 2) * width + Math.round(x * 2))
+      return [...data.slice(i, i + 3)]
+    })
+  }, teste)
+  expect(colori.length).toBeGreaterThan(0)
+  for (const colore of colori) expect(colore).toEqual([255, 217, 184])
+  expect(problemi).toEqual([])
 })
