@@ -1,6 +1,6 @@
 # Stato
-Fase: consegnato il 2026-12-30 (https://carlomandelli.github.io/calcio/)
-Card corrente: nessuna
+Fase: nuova richiesta dopo la consegna del 2026-12-30: numero di versione nella schermata iniziale (S11, D34-D36)
+Card corrente: nessuna; spec pronta, in corso architetto e designer, poi pianificatore per la card
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: nessuna card aperta

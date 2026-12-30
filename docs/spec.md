@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32). Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunto il numero di versione chiesto dall'utente (S11). Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -123,6 +123,20 @@ Come utente voglio aprire il gioco da un indirizzo pubblico.
 1. **[P]** L'indirizzo GitHub Pages del repository risponde 200 in HTTPS e, su viewport smartphone, permette di completare un tiro. (E)
 2. **[P]** Tutte le risorse si caricano da quell'indirizzo senza errori 404 né errori in console. (E)
 3. **[P]** Durante il gioco non parte alcuna richiesta verso altri domini (D14). (E)
+
+### S11. Numero di versione
+Come proprietario del gioco voglio leggere la versione nella schermata iniziale, per controllare quale è stata rilasciata.
+
+Richiesta dell'utente del 2026-12-30, successiva alla consegna. La versione ha la forma `x.y.z`: maggiore, minore, patch. Per **soli documenti** si intendono i commit che toccano solo `docs/**`, `**/*.md` e `.claude/**`, cioè i file che non fanno partire la pubblicazione.
+1. La schermata di scelta della modalità mostra la versione in forma `x.y.z`, per intero e senza scorrere a 360 × 640 e 390 × 844 px CSS, senza coprire titolo e scelte. Si vede all'avvio e dopo "Cambia modalità". (E)
+2. La versione non compare durante la serie, a fine serie né nell'invito per desktop e tablet (D34). (E)
+3. La versione mostrata è quella dichiarata nel codice da cui è fatta la build: il numero si scrive in un solo punto. (E) Dopo ogni pubblicazione, l'indirizzo di S10.1 mostra la versione dichiarata nel commit pubblicato di main. (M)
+4. Un commit che contiene almeno un file diverso dai documenti aumenta di 1 la patch, e il nuovo numero fa parte dello stesso commit: da 1.0.9 si passa a 1.0.10, senza riporto sulla minore. (U, su un repository di prova)
+5. Un commit di soli documenti lascia invariati la versione e tutti i file diversi dai documenti. (U, su un repository di prova)
+6. L'aumento automatico non cambia mai maggiore e minore, che si modificano solo a mano; dopo una modifica a mano, l'aumento riparte dal numero scritto. (U, su un repository di prova)
+7. La versione di partenza è 1.0.0: il primo commit di codice con l'aumento attivo porta a 1.0.1 (D35). (M)
+
+I numeri pubblicati possono non essere consecutivi: una card può avere più commit (D36).
 
 ## Primo traguardo: prototipo
 Un rigore giocabile e pubblicato su Pages. Raggiunto e provato dall'utente il 2026-12-27. Comprendeva tutti e soli i criteri **[P]**, con due comportamenti provvisori (D15), da non verificare più una volta sostituiti:
