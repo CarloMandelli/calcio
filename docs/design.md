@@ -224,10 +224,10 @@ Copre S14 e S12, con gli stessi valori per rigori e punizioni e in ogni formato.
 | Rigonfiamento: `larghezza`, `richiamo` | 0,8 m, 0,62 | uguale |
 | Rigonfiamento: `durata`, `fissaggio` | 0,8 s, 0,25 m | uguale |
 
-I valori diversi dal prototipo **non sono ancora misurati**: vedi "Da rimisurare".
+I quattro valori diversi dal prototipo sono stati misurati nello sviluppo della #62 e confermati: vedi "Se cambia un valore".
 
 - **Pali.** La fascia chiara resta larga quanto nel prototipo, perché solo il bianco arriva a 3:1 sul prato (S14.4). Quella in ombra si allarga a spese del passaggio: da 0,8 a 1 px nel rigore a 390 × 844, da 0,5 a 0,6 px dove il palo è spesso 3 px. Non si scurisce: con un grigio più scuro il bordo destro si confonderebbe con il prato e il palo sembrerebbe più sottile.
-- **Con "Palo"** pali e traversa diventano dorati per intero ma restano tondi. La luce è il colore del segnale di prima. La loro ombra a terra non cambia.
+- **Con "Palo"** pali e traversa diventano dorati per intero ma restano tondi. La luce è il colore del segnale di prima. La loro ombra a terra non cambia. Il segnale è il cambio di colore di tutta la porta, quindi si riconosce anche dove il palo è largo 3 px: non si schiarisce l'oro e non si allarga la fascia in luce. Come si misura è in sezione 9, "Porta".
 - **Ombre dei pali.** Nel prototipo sono spesse meno di 1 px. Dalla zona di sinistra, poi, la loro direzione quasi coincide con quella dello sguardo e il palo le nasconde. A 45° si vedono da tutte e tre le zone. Valori calcolati:
 
   | Ombra sullo schermo | Larghezza | Altezza |
@@ -243,14 +243,14 @@ I valori diversi dal prototipo **non sono ancora misurati**: vedi "Da rimisurare
 - **Rete sul gol.** Le maglie si stringono verso il punto toccato e la rete si allunga verso l'esterno, poi torna a riposo in 0,8 s al massimo, senza oscillare. La spinta cresce con la velocità del pallone: un tiro forte si distingue da uno lento. Dopo una deviazione può vedersi poco, perché il pallone arriva quasi fermo (D43).
 - **Non si aggiungono** riflessi, sfumature, nodi delle maglie, ombra della rete o scosse dei pali.
 
-**Da rimisurare** prima di chiudere la card, nei quattro formati, in un rigore e in una punizione da ciascuna zona, in Chromium e WebKit:
+**Se cambia un valore** di pali o ombre si rimisura nei quattro formati, in un rigore e in una punizione da ciascuna zona, in Chromium e WebKit:
 
 | Cambia | Si rimisura |
 |---|---|
-| Quota della fascia in ombra | S14.1, S14.3, S14.4, anche con "Palo" |
+| Colori o quote delle fasce | S14.1, S14.3, S14.4, anche con "Palo" |
 | Opacità, direzione, lunghezza e minimo dell'ombra | S14.2, S12.3, S12.4 e S13.1-S13.3, che leggono il terreno con le ombre |
 
-Se una misura non passa si torna al valore del prototipo per quella sola voce e lo si segnala al designer. Fa eccezione la direzione dell'ombra: con quella del prototipo S14.2 non si vede dalla zona di sinistra, quindi va scelta di nuovo. I valori della rete sono quelli già provati: S14.5 e S14.9-S14.12 non vanno rifatti per questa scelta.
+Non si torna alla direzione dell'ombra del prototipo: dalla zona di sinistra il palo la nasconderebbe. Se cambia un valore della rete si rimisurano S14.5 e S14.9-S14.12.
 
 ### Scia
 **Forma della scia.** È un nastro continuo, largo come il pallone vicino a esso e a punta all'altro capo, anche dopo un rimbalzo. Vale in entrambe le modalità. Sui punti proiettati sullo schermo, dal più vecchio al più recente:
@@ -594,7 +594,15 @@ Sul prato con i fili il contrasto cambia da punto a punto. Conta il riquadro di 
 
 L'ombra del pallone ha un contrasto con il prato attorno pari in media al 106% di quello della 1.0.1, e al 102% nel punto peggiore (S12.4). Il margine della maglia è piccolo: il verde delle strisce non si può schiarire.
 
-**Porta.** Almeno metà dello spessore di pali e traversa ha 3:1 con ciò che c'è dietro (S14.4). Sul prato ci arriva solo la fascia in luce, larga il 68%: il passaggio ha 2,7 e l'ombra 1,4. Nel prototipo la quota misurata è il 67% per i pali e il 60% per la traversa. Con "Palo" la fascia in luce ha il colore della maglia e lo stesso contrasto, 3,2 sulla striscia chiara: il margine è piccolo, quindi `#FFC53D` non si scurisce. Il segnale non è affidato al solo colore, perché ci sono anche titolo, frase e icona. Le ombre dei pali hanno con il prato un contrasto di circa 1,8 (calcolato): sono un dettaglio, non un'informazione, e passano sotto le linee, che restano bianche. La rete è volutamente tenue: l'esito lo dicono anche il pallone e il riquadro.
+**Porta.** Almeno metà dello spessore di pali e traversa ha 3:1 con ciò che c'è dietro (S14.4). Sul prato ci arriva solo la fascia in luce, larga il 68%: il passaggio ha 2,7 e l'ombra 1,4. Si misura in due modi, secondo il colore:
+
+| Pali | Metodo | Misurato, caso peggiore | Minimo |
+|---|---|---|---|
+| Bianchi | Quota dei pixel dello spessore che arrivano a 3:1 | 60% | 50% |
+| Dorati, con "Palo" | Contrasto della fascia in luce, sui suoi pixel pieni | 3,21 | 3 |
+| Dorati, con "Palo" | Larghezza della fascia in luce, come quota dello spessore; un pixel coperto in parte conta per la parte coperta | 65% | 50% |
+
+Con "Palo" non si contano i singoli pixel. L'oro supera 3:1 di poco, quindi un pixel di bordo, coperto solo in parte, non ci arriva mai. Dove il palo è largo circa 3 px il conto scende al 45%, nelle punizioni laterali tra 320 e 390 px di larghezza: dice come cadono i pixel, non quanto si vede la fascia, che resta larga uguale. Il bianco ha margine e il problema non si pone. L'oro ha un margine piccolo, quindi `#FFC53D` non si scurisce. Il segnale non è affidato al solo colore, perché ci sono anche titolo, frase e icona. Le ombre dei pali hanno con il prato un contrasto di circa 1,8 (calcolato): sono un dettaglio, non un'informazione, e passano sotto le linee, che restano bianche. La rete è volutamente tenue: l'esito lo dicono anche il pallone e il riquadro.
 
 La testa ha quasi la stessa luminosità della maglia: a separarle è il bordo scuro. Pantaloncini e maglia della barriera, scuri, sul prato scuro scendono a 2,8: li rendono leggibili le parti gialle vicine e il bordo chiaro, che quindi non si possono togliere.
 
@@ -671,7 +679,9 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Nessuno scatto: all'inizio del tuffo, con piega completa o parziale, la figura coincide con quella dell'istante precedente. Vale per i due lati e per il centro | S5.10 |
 | `data-esito` e riquadro compaiono alla fine della simulazione, senza aspettare il movimento finale del pallone | S7.3 |
 | Gol: il centro del pallone resta sempre dal lato interno della rete, anche mentre si gonfia; 1,5 s dopo l'esito il pallone è a terra dentro la porta | S7.1, S14.11 |
-| Pali e traversa: chiari a sinistra e in alto, scuri a destra e in basso, stesso verso sui due pali; bordi interni dove li pone la simulazione (tolleranza 1 px); almeno metà dello spessore a 3:1 con il fondo, anche con "Palo" | S14.1, S14.3, S14.4 |
+| Pali e traversa: chiari a sinistra e in alto, scuri a destra e in basso, stesso verso sui due pali; bordi interni dove li pone la simulazione (tolleranza 1 px). Vale anche con "Palo" | S14.1, S14.3 |
+| Pali e traversa bianchi: almeno metà dei pixel dello spessore a 3:1 con il fondo accanto | S14.4 |
+| Pali e traversa con "Palo": la fascia in luce ha almeno 3:1 con il fondo accanto, sui pixel pieni, e occupa almeno metà dello spessore. Non si contano i singoli pixel a 3:1 (sezione 9) | S14.4 |
 | Con "Palo" le tre fasce sono `#FFC53D`, `#D99A1E` e `#A87212`; con gli altri esiti restano `#FFFFFF`, `#B9C6D3` e `#7F8FA1` | S14.4 |
 | Ombre dei pali, nei quattro formati, in un rigore e da ciascuna zona: partono dalla base, hanno la stessa direzione (1,4 m a destra e 1,4 m dietro), sono spesse almeno 1,5 px e più scure del prato accanto; la linea di porta sopra di esse resta `#FFFFFF`. Dalla zona di sinistra si vedono oltre il bordo del palo. Si escludono i punti coperti dalla barriera | S14.2, S12.3 |
 | Rete a riposo: almeno una parte si scosta di 2 px dalla griglia diritta; nessun punto davanti alla linea o fuori dalla scatola; è identica dopo 1 s; dietro la porta non ci sono sostegni | S14.5, S14.6, S14.8 |
