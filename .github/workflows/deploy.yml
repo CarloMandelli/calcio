@@ -17,6 +17,8 @@ concurrency:
 jobs:
   unit:
     runs-on: ubuntu-latest
+    # Il doppio della durata normale del job più lento, circa 4 minuti: un'installazione bloccata si ferma qui.
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -30,6 +32,7 @@ jobs:
   e2e:
     name: e2e ${{ matrix.browser }} ${{ matrix.parte }}/${{ matrix.parti }}
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
@@ -59,6 +62,7 @@ jobs:
     needs: [unit, e2e]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}

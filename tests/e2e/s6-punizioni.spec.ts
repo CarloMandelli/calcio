@@ -9,7 +9,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, istantaneaIniziale, piediBarriera, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { apriRegistrando, type Finestra } from '../supporto/disegni'
-import { calcia, finoAllEsito } from '../supporto/serie'
+import { calcia, dopoLEsito, finoAllEsito } from '../supporto/serie'
 
 /** Una partenza per zona, con un formato ciascuna; i lati sono vicini al caso peggiore, 25 m e 12 m di lato. */
 const TIRI = [
@@ -115,19 +115,27 @@ test('S7.2 "Barriera" a metà del salto: riquadro, giocatori a terra entro 0,94 
 
   const fotogrammi = await page.evaluate(() => (window as Finestra).fotogrammi)
   const p = creaProiezione('punizioni', scenario.partenza, 360, 368)
+  const perGiocatore = (secondi: number) =>
+    figuraBarriera(piediBarriera(scenario, secondi)!).map((parti) =>
+      parti.filter(({ nome }) => nome !== 'linea' && nome !== 'mani').flatMap(({ contorno }) => contorno),
+    )
   const contorni = (secondi: number) =>
-    figuraBarriera(piediBarriera(scenario, secondi)!)
-      .map((parti) => parti.filter(({ nome }) => nome !== 'linea' && nome !== 'mani').flatMap(({ contorno }) => contorno))
+    perGiocatore(secondi)
       // Dal giocatore più lontano al più vicino
       .sort((a, b) => a[0]!.z - b[0]!.z)
       .flatMap((punti) => punti.map(p.proietta))
   let inAria = 0
-  for (const { t, esito, barriera } of fotogrammi) {
+  for (const { t, esito, barriera, contornoBarriera } of fotogrammi) {
     // La scena mostra un passo prima dell'istante reale; l'esito non può tornare indietro dalla fine del tiro
-    const attesi = contorni(Math.max((t - partenza) / 1000 - DT, esito ? finale.tempo : 0))
+    const secondi = Math.max((t - partenza) / 1000 - DT, esito ? finale.tempo : 0)
+    const attesi = contorni(secondi)
     expect(barriera).toHaveLength(attesi.length)
     const scarto = Math.max(...attesi.map((a, i) => Math.hypot(a.x - barriera[i]!.x, a.y - barriera[i]!.y)))
     expect(scarto, `a ${t - partenza} ms`).toBeLessThan(0.1)
+    // Il bordo che segnala l'esito compare con lui e scende con i giocatori
+    const segnale = esito ? perGiocatore(secondi).flat().map(p.proietta) : []
+    expect(contornoBarriera).toHaveLength(segnale.length)
+    segnale.forEach((a, i) => expect(Math.hypot(a.x - contornoBarriera[i]!.x, a.y - contornoBarriera[i]!.y)).toBeLessThan(0.1))
     if (esito && (t - partenza) / 1000 - DT < fineSalto(scenario.barriera)) inAria++
   }
   expect(inAria, 'fotogrammi dopo l\'esito con i giocatori in aria').toBeGreaterThan(10)
@@ -146,6 +154,30 @@ test('S7.2 "Barriera" a metà del salto: riquadro, giocatori a terra entro 0,94 
   })
   expect(arrivo.y - dopo[0]!.y).toBeGreaterThan(50)
   expect(dopo.at(-1)!.y).toBeCloseTo(arrivo.y, 6)
+
+  // Sullo schermo: giallo tutto attorno, da 1 a 4 px oltre il contorno, e poi più nulla
+  const GIALLO = [255, 197, 61]
+  const punti = perGiocatore(fineSalto(scenario.barriera)).map((q) => q.map(p.proietta))
+  const estremo = (scelta: (...n: number[]) => number, asse: 'x' | 'y', forme = punti) => scelta(...forme.flat().map((q) => q[asse]))
+  const spalle = p.proietta({ ...scenario.barriera.giocatori[0]!, y: 1.2 }).y
+  const [sinistra, destra] = [estremo(Math.min, 'x'), estremo(Math.max, 'x')]
+  for (const [x, verso] of [[sinistra, -1], [destra, 1]] as const) {
+    expect(await colore(page, { x: x + verso * 2.5, y: spalle })).toEqual(GIALLO)
+    expect(await colore(page, { x: x + verso * 5.5, y: spalle })).not.toEqual(GIALLO)
+  }
+  for (const giocatore of punti) {
+    const cima = estremo(Math.min, 'y', [giocatore])
+    const x = giocatore.find((q) => q.y === cima)!.x
+    expect(await colore(page, { x, y: cima - 2.5 })).toEqual(GIALLO)
+    expect(await colore(page, { x, y: cima - 5.5 })).not.toEqual(GIALLO)
+  }
+
+  // Nel tiro successivo è sparito
+  await dopoLEsito(page)
+  expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2' })
+  const nuovo = await page.evaluate(() => (window as Finestra).fotogrammi.at(-1)!)
+  expect(nuovo.contornoBarriera).toEqual([])
+  expect(nuovo.barriera.length).toBeGreaterThan(0)
 })
 
 test('S7.2 design §9 con il movimento ridotto, a pallone già fermo, i giocatori finiscono comunque il salto', async ({ page }) => {

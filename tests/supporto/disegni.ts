@@ -4,7 +4,7 @@ import { apriTiro } from './apertura'
 
 export type Punto = { x: number; y: number }
 /** Ciò che il gioco ha disegnato in un fotogramma. */
-export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number; barriera: Punto[] }
+export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number; barriera: Punto[]; contornoBarriera: Punto[]; triangolo: Punto | null }
 export type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number }
 
 /** Orologio fermo e registrazione dei disegni sul canvas, riconosciuti dal colore. */
@@ -16,12 +16,12 @@ export async function apriRegistrando(page: Page, seed: number, modalita: Modali
     let tracciato: Punto[] = []
     let arco: (Punto & { raggio: number }) | null = null
     const c = CanvasRenderingContext2D.prototype
-    const { createLinearGradient, beginPath, moveTo, lineTo, arc, stroke } = c
+    const { createLinearGradient, beginPath, moveTo, lineTo, arc, stroke, translate } = c
     const fill = c.fill as (this: CanvasRenderingContext2D) => void
     const ultimo = () => finestra.fotogrammi.at(-1)!
     c.createLinearGradient = function (...a) {
       const esito = document.querySelector<HTMLElement>('#gioco')?.dataset.esito ?? ''
-      finestra.fotogrammi.push({ t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0, barriera: [] })
+      finestra.fotogrammi.push({ t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0, barriera: [], contornoBarriera: [], triangolo: null })
       return createLinearGradient.apply(this, a)
     }
     c.beginPath = function () {
@@ -35,6 +35,11 @@ export async function apriRegistrando(page: Page, seed: number, modalita: Modali
     c.lineTo = function (x, y) {
       tracciato.push({ x, y })
       lineTo.call(this, x, y)
+    }
+    // Sposta l'origine solo il triangolo che segue il pallone fuori inquadratura
+    c.translate = function (x, y) {
+      ultimo().triangolo = { x, y }
+      translate.call(this, x, y)
     }
     c.arc = function (...a) {
       arco = { x: a[0], y: a[1], raggio: a[2] }
@@ -55,6 +60,8 @@ export async function apriRegistrando(page: Page, seed: number, modalita: Modali
       if (this.strokeStyle === '#afc1d4') ultimo().rete = JSON.stringify(tracciato)
       // Il contorno chiaro da 2 px è solo dei giocatori
       if (this.strokeStyle === '#f4f6f8' && this.lineWidth === 2) ultimo().barriera.push(...tracciato)
+      // 3 px oltre quel contorno; gli altri tratti di questo colore sono pali e traversa colpiti, più sottili
+      if (this.strokeStyle === '#ffc53d' && this.lineWidth === 8) ultimo().contornoBarriera.push(...tracciato)
       ;(stroke as (this: CanvasRenderingContext2D) => void).call(this)
     } as typeof c.stroke
   })

@@ -74,20 +74,6 @@ export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo): FineT
   const entro = (t: number) => Math.min(Math.max(t, 0), DURATA_MOVIMENTO)
   /** Rallenta e si ferma alla fine del movimento. */
   const avanti = (t: number) => t - (t * t) / (2 * DURATA_MOVIMENTO)
-
-  if (situazione !== 'A') {
-    return {
-      situazione,
-      posizione(secondi) {
-        const t = entro(secondi)
-        const y = Math.max(suolo, p.y + v.y * t - (g * t * t) / 2)
-        return { x: p.x + v.x * avanti(t), y, z: p.z + v.z * avanti(t) }
-      },
-      toccoRete: null,
-      durata: DURATA_MOVIMENTO,
-    }
-  }
-
   /** Secondi per percorrere `distanza` alla velocità iniziale data; infinito se il pallone si ferma prima. */
   const quando = (distanza: number, velocita: number) => {
     if (distanza <= 0) return 0
@@ -95,6 +81,31 @@ export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo): FineT
     return velocita > 0 && resto >= 0 ? DURATA_MOVIMENTO * (1 - Math.sqrt(resto)) : Infinity
   }
   const assi = assiPorta(misure)
+
+  if (situazione !== 'A') {
+    const libera = (t: number, arresto = Infinity): Vec3 => {
+      const s = avanti(Math.min(t, arresto))
+      return { x: p.x + v.x * s, y: Math.max(suolo, p.y + v.y * t - (g * t * t) / 2), z: p.z + v.z * s }
+    }
+    /** Quando un pallone uscito di lato, tornando verso la porta, tocca da fuori il fianco della rete. */
+    const alFiancoEsterno = () => {
+      const versoPorta = -v.x * Math.sign(p.x)
+      if (situazione !== 'B' || Math.abs(p.x) < misure.larghezzaPorta / 2 || versoPorta <= 0) return Infinity
+      const t = quando(Math.abs(p.x) - (assi.x + suolo), versoPorta)
+      if (t === Infinity) return t
+      const { y, z } = libera(t)
+      // Altrimenti passa sopra la rete o dietro
+      return z >= -PROFONDITA_RETE && y <= assi.y ? t : Infinity
+    }
+    const arresto = alFiancoEsterno()
+    return {
+      situazione,
+      posizione: (secondi) => libera(entro(secondi), arresto),
+      toccoRete: null,
+      durata: DURATA_MOVIMENTO,
+    }
+  }
+
   const rete = { x: assi.x - suolo, y: assi.y - suolo, z: -PROFONDITA_RETE + suolo }
   // Chi parte già oltre un fianco o il tetto resta dov'è: riportarlo dentro sarebbe uno scatto.
   const limite = { x: Math.max(rete.x, Math.abs(p.x)), y: Math.max(rete.y, p.y) }

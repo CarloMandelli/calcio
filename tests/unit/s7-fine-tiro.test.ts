@@ -8,6 +8,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, type Istantanea } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
 import { MISURE } from '../supporto/misure'
+import { PARTENZE } from '../supporto/punizioni'
 
 const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
 
@@ -208,7 +209,7 @@ describe('S7.2 B e C: quando il pallone si disegna', () => {
     let disegnati = 0
     const laterali = [-6, -4.5, -3.9, 3.9, 4.5, 6].flatMap((x) => [
       fine('Fuori', v(x, 1, -0.15), v(x / 2, 1, -14)),
-      // Deviato verso l'interno: passa dietro la rete
+      // Deviato verso l'interno: contro il fianco della rete o dietro
       fine('Palo', v(x, 1, -0.15), v(-x, 1, -4)),
     ])
     const casi = [...FINALI.map((i) => creaFineTiro(i, MISURE)), ...laterali].filter((f) => f.situazione === 'B')
@@ -300,6 +301,74 @@ describe('S7.2 B e C: quando il pallone si disegna', () => {
     }
     expect(inAria).toBeGreaterThan(10)
     expect(aTerra).toBeGreaterThan(1000)
+  })
+})
+
+describe('S6.9 B: rete esterna', () => {
+  it.each([-1, 1])('un pallone uscito di lato che torna verso la porta si ferma a 3,83 m e cade a terra (lato %i)', (lato) => {
+    const { posizione, toccoRete, durata } = fine('Fuori', v(4.2 * lato, 1.2, -0.15), v(-5 * lato, 0, -10))
+    // 0,37 m a 5 m/s che calano: t − t²/3 = 0,074
+    const arresto = 1.5 * (1 - Math.sqrt(1 - (2 * 0.37) / 7.5))
+    vicini(posizione(arresto - 0.02), v(lato * (4.2 - 5 * (arresto - 0.02 - (arresto - 0.02) ** 2 / 3)), 1.2 - (9.81 * (arresto - 0.02) ** 2) / 2, -0.15 - 10 * (arresto - 0.02 - (arresto - 0.02) ** 2 / 3)))
+    for (const t of [arresto, 0.2, 0.4, 1, 1.5, 3]) {
+      const s = Math.min(t, 1.5)
+      vicini(posizione(t), v(3.83 * lato, Math.max(0.11, 1.2 - (9.81 * s * s) / 2), -0.89))
+    }
+    expect(posizione(1.5).y).toBe(0.11)
+    // La rete non ondeggia
+    expect({ toccoRete, durata }).toEqual({ toccoRete: null, durata: 1.5 })
+  })
+
+  it.each([-1, 1])('se è già più vicino e si avvicina si ferma subito, se si allontana no (lato %i)', (lato) => {
+    const vicino = fine('Palo', v(3.7 * lato, 0.8, -0.2), v(-2 * lato, 1, -3))
+    for (const t of ISTANTI) expect([vicino.posizione(t).x, vicino.posizione(t).z]).toEqual([3.7 * lato, -0.2])
+    expect(vicino.posizione(1.5).y).toBe(0.11)
+    const lontano = fine('Palo', v(3.7 * lato, 0.8, -0.2), v(2 * lato, 1, -3))
+    vicini({ ...lontano.posizione(1.5), y: 0 }, v((3.7 + 2 * 0.75) * lato, 0, -0.2 - 3 * 0.75))
+  })
+
+  it.each([
+    ['passa dietro la rete', v(4.5, 1, -0.15), v(-3, 0, -20)],
+    ['passa sopra la rete', v(4.2, 3.5, -0.15), v(-10, 0, -20)],
+    ['è uscito sopra la porta', v(3.5, 3, -0.15), v(-1, 0, -2)],
+  ])('se %s prosegue', (_, p, w) => {
+    const { posizione } = fine('Fuori', p, w)
+    for (const t of [0.05, 0.1, 0.5, 1.5]) {
+      const s = t - (t * t) / 3
+      vicini({ ...posizione(t), y: 0 }, v(p.x + w.x * s, 0, p.z + w.z * s))
+    }
+  })
+
+  it('nelle punizioni della griglia nessun pallone uscito di lato attraversa il fianco, da entrambi i lati', () => {
+    const fermati = { '-1': 0, '1': 0 }
+    let usciti = 0
+    for (const { partenza } of [...PARTENZE, { partenza: v(-12, 0.11, 25) }, { partenza: v(12, 0.11, 25) }]) {
+      for (const seed of [0, 1]) {
+        const scenario = creaScenario('punizioni', seed, partenza)
+        for (const comando of comandiGriglia()) {
+          const tiro = creaTiro(scenario, comando)
+          while (!tiro.finito()) tiro.passo()
+          const i = tiro.istantanea()
+          const p = i.pallone.posizione
+          if (situazioneFinale(i, MISURE) !== 'B' || Math.abs(p.x) < 3.66) continue
+          usciti++
+          const { posizione, toccoRete } = creaFineTiro(i, MISURE)
+          expect(toccoRete).toBeNull()
+          const lato = Math.sign(p.x) as -1 | 1
+          for (const t of ISTANTI) {
+            const q = posizione(t)
+            if (q.z >= -1.5 && q.y <= 2.5) expect(q.x * lato, `${JSON.stringify({ partenza, seed, comando })} a ${t} s`).toBeGreaterThanOrEqual(Math.min(3.83, Math.abs(p.x)) - 1e-9)
+          }
+          const fermo = posizione(1.5)
+          if (Math.abs(fermo.x * lato - 3.83) < 1e-9) {
+            fermati[lato]++
+            expect(fermo.y).toBe(0.11)
+          }
+        }
+      }
+    }
+    expect(usciti).toBeGreaterThan(1000)
+    expect(Math.min(...Object.values(fermati))).toBeGreaterThan(5)
   })
 })
 
