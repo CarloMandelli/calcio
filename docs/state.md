@@ -1,10 +1,10 @@
 # Stato
-Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #16 (PR #49, in prova dal tester)
+Fase: punizioni giocabili pubblicate con la #16, prova dell'utente in parallelo allo sviluppo della #47
+Card corrente: #47 (sviluppo, ramo card/47)
 Tentativi: 0
 Blocchi: nessuno
-Ordine: #16 (punizioni giocabili), prova dell'utente in parallelo alla #47 (rifinitura delle punizioni), #17
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48)
+Ordine: #47, #17. Il feedback dell'utente sulle punizioni va al product-owner
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.
@@ -26,3 +26,4 @@ Note:
 - L'utente ha chiesto come decide il portiere (2026-12-29): spiegato; nessuna modifica richiesta. Se dopo la prova sembra indovinare troppo, passare al product-owner.
 - S8.2 fuori griglia (D24): dai lati alcune punizioni segnano fino al 76%, accettato per ora; S8.5 (massimo 85%) si misura a richiesta, fuori da npm test. Alla prova della #16 chiedere all'utente: punizioni troppo facili, giuste o difficili rispetto ai rigori? trovato un tiro che segna quasi sempre? utile tirare sopra la barriera? Se troppo facili, card per l'architetto sul confine di zona a 1 m. Architettura §8 e §10 da completare con S8.5, senza urgenza.
 - Per la #47: dividendo "Sei tiri di seguito" spostare anche il conteggio di ascoltatori ed elementi (architettura §9), altrimenti il controllo si perde.
+- Difetti minori visti nella #16, senza criterio, da valutare con designer e product-owner: scia frastagliata dopo un rimbalzo; testi della scelta che escono dai pulsanti al 200%; in Chromium un tocco sul pallone toglie il focus; portiere poco visibile dietro la barriera; pallone che cade davanti ai giocatori. "Non è arrivato alla porta" mai comparso in 27.000 punizioni deboli.
