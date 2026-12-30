@@ -20,7 +20,7 @@ Note:
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
 - Da far provare all'utente dopo la #36: al bordo, tra il 10 e il 30% di potenza, il portiere tocca il 64-71% dei tiri che uscirebbero ("Parata" invece di "Fuori"); la spec lo ammette.
 - S6.1 e S5.3 passano sui seed fissi 0-299 con poco margine: cambiare l'ordine delle estrazioni casuali può farli fallire.
-- Tempi: S8.2 dura 17-38 s per zona in CI, job unit 93-135 s. Se un test di difficoltà supera 60 s o unit diventa il job più lento si torna dall'architetto.
+- Tempi in CI: S8.2 16-50 s per zona (limite 60), job unit 103-203 s, job WebKit più lento 206-258 s (limite 300). Oltre i limiti si torna dall'architetto.
 - Prova dell'utente, 2026-12-30: il portiere parte subito dopo il calcio e, quando indovina la parte, sembra saperlo e aspetta il pallone in posizione. Misura: resta fermo 0,16-0,87 s nei rigori e 0,43-1,45 s nelle punizioni da 22 m. L'utente ha approvato il "tuffo a tempo", punti 1-4, per rigori e punizioni: preparazione con piccolo passo che non rivela il lato; tuffo che arriva quasi insieme al pallone; errore sui tempi; mira meno precisa, soprattutto sui tiri angolati. Difficoltà nei limiti attuali (S8). Sui tiri forti può ancora partire quasi subito.
 - Difetti minori: tre si correggono nella #51, gli altri accettati dal designer (design §4, §7, §8).
 - Per la #17: il controllo di errori, 404 e richieste esterne (s10-percorso-completo) va applicato anche alle serie intere delle due modalità.

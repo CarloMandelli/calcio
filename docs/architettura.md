@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26), non ancora nel codice. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`.
 
 ## 1. Stack
 
@@ -35,14 +35,14 @@ src/
   input/                     mira.ts, pulsante-tira.ts, pulsanti.ts
   rendering/                 proiezione.ts, scena.ts, interfaccia.ts, esito.ts, effetto.ts, pallone.ts,
                              figura-portiere.ts, figura-barriera.ts, linea-campo.ts, fine-tiro.ts, onda-rete.ts,
-                             scia.ts, nastro-scia.ts (dalla card di rifinitura prima della #17)
+                             scia.ts, nastro-scia.ts (dalla #51)
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
   unit/difficolta/           rigori, rigori-fuori-griglia, punizioni-sinistra, punizioni-centro, punizioni-destra;
                              prove del metodo e dei limiti sui contatti
   e2e/                       *.spec.ts
-  a-richiesta/               punizioni-fuori-griglia.test.ts: S8.5, fuori da npm test (dalla card del tuffo a tempo, §8)
+  a-richiesta/               punizioni-fuori-griglia.test.ts: S8.5, fuori da npm test (dalla #53, §8)
   supporto/                  griglia, misura della difficoltà, stato pronto, canvas finto, gesti e serie Playwright
 ```
 
@@ -130,7 +130,7 @@ In ogni altra fase l'evento non cambia lo stato.
 - "Ruota il telefono" è un velo sopra la fase corrente, non una fase: lo stato non cambia. Un tiro già in volo prosegue.
 - "Apri dal telefono" si decide all'avvio, quando il gioco non viene creato.
 - **Attesa dopo l'esito (S7.6, D25).** I 2 s si contano sommando i fotogrammi in cui l'esito è visibile, non con un timer: si fermano da soli con la pagina nascosta e, per scelta, sotto "Ruota il telefono". `main.ts` tiene il conto e invia `prosegui`. A fine serie non resta nulla di acceso.
-- **Scambio di schermata.** Comandi di schermate diverse occupano gli stessi punti. `osservaScambio` (`input/pulsanti.ts`) registra in quale schermata comincia ogni gesto e fa ignorare quelli iniziati altrove e il secondo tocco entro 300 ms. I tocchi a raffica sono in "Rifiniture prima della #17". Un tocco isolato vale subito; tastiera e tecnologie assistive non passano da qui.
+- **Scambio di schermata.** Comandi di schermate diverse occupano gli stessi punti. `osservaScambio` (`input/pulsanti.ts`) registra in quale schermata comincia ogni gesto e fa ignorare quelli iniziati altrove e il secondo tocco entro 300 ms. I tocchi a raffica sono in "Rifiniture (#51)". Un tocco isolato vale subito; tastiera e tecnologie assistive non passano da qui.
 
 ### Focus e "Tira" (#37)
 - Il focus si sposta solo al cambio di schermata, verso il titolo (design §9). `main.ts` chiama `portaFocusAlTitolo` quando cambia la schermata visibile, non a ogni tiro.
@@ -166,8 +166,8 @@ In ogni altra fase l'evento non cambia lo stato.
 
 **`miterLimit = 2` sulla rete.** Scelta confermata. Vista di lato la rete piega ad angolo acuto e con il valore normale, 10, gli spigoli diventano punte lunghe fino a 10 volte la linea. Con 2 si smussano gli angoli sotto i 60°, gli altri restano uguali. Sta tra `save` e `restore`, quindi non tocca gli altri tratti. `lineJoin = 'round'` darebbe un risultato simile arrotondando tutti gli angoli, anche nei rigori, che devono restare identici.
 
-### Rifiniture prima della #17
-Tre correzioni decise in design §2, §4 e §9, in una card a parte. Fisica, simulazione e `gioco` non cambiano.
+### Rifiniture (#51)
+Tre correzioni decise in design §2, §4 e §9, nel codice dalla #51. "Oggi" e "ora" in questa parte indicano il codice precedente. Fisica, simulazione e `gioco` non cambiano.
 
 **Tocchi a raffica.** In `osservaScambio` cambia solo la condizione al `pointerdown`:
 ```ts
@@ -401,7 +401,7 @@ Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per 
 
 **S8.4** usa lo stesso metodo su 1000 combinazioni estratte con seed 99: punto uniforme nel cerchio valido (`0,8 · √r` e angolo casuale), potenza uniforme 10-100%. Sta in `npm test`, nel file `unit/difficolta/rigori-fuori-griglia.test.ts`, separato da S8.1 per girare in parallelo. Non va spostato in un comando a parte: ogni ritocco al tiro o al portiere deve farlo scattare.
 
-**S8.5** è la stessa misura per le punizioni, dalle tre posizioni di S8.2 e con le stesse 1000 combinazioni (seed 99), ma **a richiesta**, fuori da `npm test` (D24).
+**S8.5** è la stessa misura per le punizioni, dalle tre posizioni di S8.2 e con le stesse 1000 combinazioni (seed 99), ma **a richiesta**, fuori da `npm test` (D24, D27).
 - File: `tests/a-richiesta/punizioni-fuori-griglia.test.ts`, `it.each(PARTENZE)` (`tests/supporto/punizioni.ts`), limite 120 s per posizione, con `tiriIn`, `miglioreConAbbandono`, `percentualeGol` e `comandiFuoriGriglia(1000, 99)`: come `rigori-fuori-griglia.test.ts`, con `creaScenario('punizioni', seed, partenza)`. Soglia: al massimo 85%. Ogni test scrive con `console.log` combinazione e percentuale, da riportare nella card.
 - Comando: `npm run test:difficolta`, cioè `vitest run --mode difficolta --reporter=verbose`. In `vite.config.ts` la configurazione diventa una funzione, `defineConfig(({ mode }) => ({ … }))`: con `difficolta` include solo `tests/a-richiesta/**/*.test.ts`, altrimenti solo `tests/unit/**/*.test.ts`; il resto non cambia. **[V]** La scelta per `mode` funziona con Vitest 5.1.2, e `verbose` mostra il testo scritto. `tsc` controlla già tutta la cartella `tests`.
 - **[V]** Provato il 2026-12-30 su una copia del ramo `card/47` seguendo queste istruzioni: 53 s in tutto in locale, 13, 22 e 18 s per posizione, una dopo l'altra. Non serve dividerlo in tre file.
@@ -412,9 +412,9 @@ Un file per scenario, così Vitest li esegue in parallelo; timeout di 120 s per 
   | centro | (−0,133; 0,102; 81%) | 57,8% |
   | destra | (0,122; 0,630; 72%) | 74,2% |
 
-  Sono i valori prima del tuffo a tempo. Dopo **[P30]**: sinistra 55,0% con (−0,297; 0,457; 92%), centro 55,4% con (−0,347; 0,684; 69%), destra 53,9% con (−0,132; −0,155; 89%). La card deve ottenere questi.
+  Sono i valori prima del tuffo a tempo. Dalla #53, sul codice: sinistra 55,0% con (−0,297; 0,457; 92%), centro 55,4% con (−0,347; 0,684; 69%), destra 53,9% con (−0,132; −0,155; 89%). Chi rilancia la misura senza aver cambiato la simulazione deve ottenere questi.
 - Quando: se cambiano lancio, contatti, barriera o portiere delle punizioni. La CI non lo esegue.
-- Lo realizza la card del **tuffo a tempo**, che cambia la difficoltà delle punizioni, e non più la #17.
+- Realizzato nella #53.
 
 Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]**; il locale ne ha 10.
 
@@ -427,39 +427,40 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 | Codice della #14 (PR #45) | 24,9-29,0 s | - | 84-107 s |
 | Con la serie, 571 test (PR #46) **[CI29]** | - | - | 83-159 s |
 | Con la #47, 627 test (PR #50) | - | - | job `unit` intero 162-175 s |
+| Con il tuffo a tempo e la #17, 727-729 test **[CI30]** | - | - | 95-192 s; job `unit` intero 103-203 s |
 
 - In CI conta soprattutto la macchina assegnata: gli stessi 447 test sono durati da 39 a 67 s. I 47 test di `s6-punizioni` pesano 1,6 s: i 68,5 s non sono un peggioramento dovuto alla card.
-- **[CI29]** In CI S8.1 dura 11-27 s, S8.4 13-32 s, S8.2 16-44 s per zona: la più lenta è la sinistra.
+- **[CI29]** In CI S8.1 dura 11-27 s, S8.4 13-32 s, S8.2 16-44 s per zona. **[CI30]** Con il tuffo a tempo: S8.1 8-19 s, S8.4 13-36 s, S8.2 16-50 s per zona, S5.14 6-19 s per i rigori e 3-13 s per ogni partenza delle punizioni. Il margine sui 60 s di S8.2 è di circa 10 s.
 - **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto.
-- **`npm test` non va diviso in più job.** Nelle tre corse della #47 il job `unit` è durato 162-175 s, il job WebKit più lento 211-223 s: è ancora WebKit a decidere l'attesa. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
+- **`npm test` non va diviso in più job.** **[CI30]** Il job `unit` dura 103-203 s, il job WebKit più lento 206-258 s: in tutte e sette le corse è ancora WebKit a decidere l'attesa, nel caso più stretto per 22 s. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
 
 ### Portiere: riconoscere la zona e provare i tempi (D26)
 **Zona scelta.** Non si legge più a 0,3 s dal calcio: lì il portiere può essere ancora in preparazione. Un solo aiuto in `tests/supporto/portiere.ts` ricava il piano con `pianificaPortiere` e guarda `portiereAl(piano, 10)`, cioè il corpo a tuffo finito: verticale è centro, inclinato è un lato. Non si aspetta l'istantanea finale: se il tiro finisce prima, il tuffo è a metà. I test non leggono `piano.zona` da solo, che non prova il movimento.
 
 **S5.2** si misura con lo spostamento **massimo** nei primi 0,3 s, non con quello a 0,3 s: chi resta al centro prima si abbassa e poi sale, e ripassa vicino alla quota di partenza.
 
-**Test da adattare** (prova del 2026-12-30: 25 unit su 646 e, in Chromium, 8 E2E su 295 falliscono con la regola nuova, tutti per presupposti superati)
+**Test adattati nella #53** (sul prototipo fallivano 25 unit su 646 e, in Chromium, 8 E2E su 295, tutti per presupposti superati)
 
-| File | Che cosa cambia |
+| File | Che cosa è cambiato |
 |---|---|
 | `s5-portiere` | sei estrazioni, errore in deviazioni standard, zona e S5.2 come sopra, parametri del §5 |
 | `s5-figura-portiere` | `posa` parte da `inizioTuffo`; `finale` usa il piano, altrimenti il suo ciclo non finisce mai; figura piegata. Nel controllo su ogni posa basta un passo ogni 3 anche in preparazione: a ogni passo dura il 70% in più |
 | `s6-portiere` | 13 estrazioni; i valori fissi dei rigori restano per `lettura`, `zonaCasuale` e `ritardo`, il resto si rilegge |
 | `s7-portiere` | i piani scritti a mano hanno anche `inizioTuffo` |
-| `s7-appoggio`, `s7-traversa` | seed nuovi per i due palloni appoggiati al portiere; il caso noto della traversa ora tocca il portiere: si prova a porta vuota o con un altro seed |
+| `s7-appoggio`, `s7-traversa` | seed nuovi per i due palloni appoggiati al portiere; il caso noto della traversa ora tocca il portiere: il test parte dal pallone già in moto, senza portiere |
 | E2E `s3-tiro`, `s7-esito`, `s7-fine-tiro` | seed nuovi per "Palo" con seed 12, "gol che non arriva alla rete", "parata trattenuta" e il pallone fermo sul portiere. "Parata sopra la traversa" (seed 80) e "parata a lato" (seed 130) passano ancora ma ora sono un fuori e un palo: cambiare seed |
 
-**Test nuovi**, in `s5-tuffo.test.ts`: S5.10-S5.13 sul piano e su `portiereAl`, senza simulare il pallone. Rigori e punizioni da `PARTENZE`, tutta la griglia, 300 seed, con `prevediArrivoTiro` calcolato una volta per comando.
+**Test nuovi della #53**, in `s5-tuffo.test.ts`: S5.10-S5.13 e S5.15 sul piano e su `portiereAl`, senza simulare il pallone. Rigori e punizioni da `PARTENZE`, tutta la griglia, 300 seed, con `prevediArrivoTiro` calcolato una volta per comando.
 - S5.10: prima di `inizioTuffo` centro, capsula e `posa` sono uguali per le tre zone a parità di tempo; `x` non cambia.
 - S5.11 e S5.12: per ogni tiro. La fine del tuffo si ricava dal movimento, campionando `portiereAl` su pochi tiri, e si confronta con quella calcolata usata per tutti gli altri.
-- S5.15: per ogni tiro della griglia, 300 seed, dal dischetto e da `PARTENZE`: se la zona indovinata è laterale, `a.x − da.x` e `inclinazione` hanno il segno del lato del pallone. Si aggiunge al ciclo di S5.11, che ha già i piani.
+- S5.15: per ogni tiro della griglia, 300 seed, dal dischetto e da `PARTENZE`: se la zona indovinata è laterale, `a.x − da.x` e `inclinazione` hanno il segno del lato del pallone. 
 - S5.13: medie sull'insieme dei tiri centrali e di quelli angolati, non tiro per tiro.
 - S5.14 simula il pallone, quindi sta in un file proprio, `difficolta/tiri-angolati.test.ts`: 27.500 tiri per i rigori, 2,8 s in locale.
 - S7.3 e S4.7 con palloni appoggiati: le prove su tutta la griglia di `s7-appoggio` e `s7-portiere` restano, senza modifiche.
 - Dopo l'esito: `portiereMostrato` alla fine del tiro è uguale all'istantanea, non cambia dopo `fermoDa()`, dopo una parata è fermo e dopo "Barriera" non comincia un tuffo.
-- E2E: una punizione respinta dalla barriera e un gol con il tuffo a metà, controllando che la scena si fermi.
+- E2E: una punizione respinta dalla barriera e un gol con il tuffo a metà, controllando che la scena si fermi (`s7-portiere-dopo-esito`).
 
-**Tempi [P30].** `npm test` in locale passa da 31,7 a 35,0 s, prima dei test nuovi; S8.2 da 21-25 a 26 s per zona con tutta la suite in parallelo. In CI ci si aspetta **[S]** S8.2 sotto i 55 s e il job `unit` attorno a 190 s, ancora sotto WebKit. Se si superano i limiti di questa sezione si torna dall'architetto.
+**S5.12 dipende dal blocco di seed**, come S5.3 (§10): il test vale sui seed 0-299 e cambiarli può farlo fallire.
 
 ### E2E (Playwright)
 - Progetti: `chromium` (da `Pixel 7`) e `webkit` (da `iPhone 13`), entrambi a 360 × 640. S9.4 si ripete a 390 × 844.
@@ -475,7 +476,7 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
   - La barra finale è obbligatoria: senza, `./` porta fuori da `/calcio/`.
   - Il codice locale deve essere lo stesso commit pubblicato, cioè `main` aggiornato dopo il job `deploy`: i test calcolano l'esito atteso da `src/`, e con un altro commit fallirebbero o proverebbero il gioco sbagliato.
   - **[V]** 2026-12-30: `s10-percorso-completo` e `s9-dispositivo` passano in Chromium sul sito con la #16. La suite intera sul sito non è ancora stata eseguita.
-- Serie intere senza errori (#17): oggi `s10-percorso-completo` controlla errori, 404 e altri host solo su un rigore. `registraProblemi` passa in `tests/supporto/problemi.ts` e lo usano anche i due test di serie intera di `s7-serie`, rigori e punizioni: S10.1-S10.3 sono coperti senza giocare altre serie.
+- Serie intere senza errori (#17): `registraProblemi`, in `tests/supporto/problemi.ts`, raccoglie errori in console, eccezioni, risposte 4xx e 5xx, file mancanti e richieste ad altri host. Va chiamata prima di aprire la pagina. La usano `s10-percorso-completo`, `s9-dispositivo` e i test di serie intera di `s7-serie`, rigori e punizioni: S10.1-S10.3 valgono così per entrambe le modalità senza giocare altre serie.
 - Indirizzo nell'invito (S9.2, #17): si apre la pagina con `?seed=1` e il testo atteso è `baseURL` senza parametri, così lo stesso test vale in locale e sul sito.
 
 Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwright non è Safari per iOS.
@@ -488,7 +489,7 @@ Restano manuali: S9.5 e S9.6 su un telefono reale, perché il WebKit di Playwrig
 | `npm test` | `tsc --noEmit && vitest run` |
 | `npm run test:e2e` | `playwright test` |
 | `npm run build` | `tsc --noEmit && vite build`, output in `dist/` |
-| `npm run test:difficolta` (dalla card del tuffo a tempo) | `vitest run --mode difficolta --reporter=verbose`, solo S8.5, a richiesta |
+| `npm run test:difficolta` | `vitest run --mode difficolta --reporter=verbose`, solo S8.5, a richiesta |
 
 - `base: '/calcio/'` in `vite.config.ts`, minuscolo come il repository. Le risorse si importano dal codice o usano `import.meta.env.BASE_URL`, mai percorsi che iniziano con `/`.
 - Con `npm test` Vitest include solo `tests/unit/**/*.test.ts`, Playwright solo `tests/e2e`.
@@ -541,14 +542,14 @@ Regola per le prossime card:
 ### E2E di serie intere
 Una serie sono cinque tiri che non si possono dividere (regola 3). A 60 fotogrammi al secondo su WebKit ha superato i 30 s in CI. Regole:
 1. Un fotogramma ogni 50 ms, con `fotogrammiRadi` di `tests/supporto/serie.ts`, e `test.setTimeout(60_000)`. L'esito non cambia (S4.8). `finoAllUltimoEsito` e `finoAllaFine` fanno già entrambe le cose.
-2. Una serie intera per test. In CI non deve superare 30 s, metà del limite: la più lenta, quella di punizioni della #47, arriva a 26,3. Oltre, si tolgono controlli dal test, non si alza il limite.
+2. Una serie intera per test. In CI non deve superare 30 s, metà del limite; oltre, si tolgono controlli dal test, non si alza il limite. Dalla #17 la più lenta su WebKit è quella di **rigori a 390 × 844**: 26,9-30,5 s in tre corse, contro i 24,0-25,7 di quella di punizioni. Non c'è più margine: i 30,5 s si accettano perché il test si ferma solo a 60, ma a questa serie non si aggiungono altri controlli, e se torna sopra i 30 s se ne tolgono.
 3. Si gioca una serie intera solo se serve la fine, il punteggio finale o il passaggio a un'altra serie. Per il resto bastano uno o due tiri.
 4. Una serie intera non si ripete per ogni formato e ogni modalità: per le punizioni ne basta una completa, a 360 × 640. Le altre combinazioni si coprono con la scelta e un tiro.
 5. I tempi a 60 fotogrammi al secondo (attesa di 2 s, movimento finale) si provano su un tiro solo, in `s7-esito` e `s7-fine-tiro`, senza `fotogrammiRadi`.
 
 ## 10. Verifica delle soglie
 
-**[V]** Le soglie provate sono rispettate. "P27" è spiegato in testa al documento e vale con le regole nuove. "Codice" indica una misura su `src/`, con i parametri delle sezioni 4 e 5; "prototipo" una prova usa e getta con le stesse formule, non ripetuta sul codice. Il prototipo azzerava l'effetto nel rotolamento ed estraeva i valori casuali in un altro ordine: le sue percentuali possono spostarsi di qualche punto. I coefficienti sono valori plausibili, non misure reali.
+**[V]** Le soglie provate sono rispettate. "P27" è spiegato in testa al documento e vale con le regole della #35. I valori del portiere e di S8 in questa prima tabella sono quelli **precedenti al tuffo a tempo**: gli attuali sono in "Tuffo a tempo: prima e dopo". "Codice" indica una misura su `src/`, con i parametri delle sezioni 4 e 5; "prototipo" una prova usa e getta con le stesse formule, non ripetuta sul codice. Il prototipo azzerava l'effetto nel rotolamento ed estraeva i valori casuali in un altro ordine: le sue percentuali possono spostarsi di qualche punto. I coefficienti sono valori plausibili, non misure reali.
 
 | Criterio | Soglia | Ottenuto | Fonte |
 |---|---|---|---|
@@ -578,7 +579,7 @@ Una serie sono cinque tiri che non si possono dividere (regola 3). A 60 fotogram
 S8.3 si misura sui seed 1000-1999, come la seconda misura di S8.1.
 
 ### Tuffo a tempo: prima e dopo [P30]
-La tabella sopra e le percentuali nel resto della sezione valgono per il portiere precedente. "Prima" è rimisurato sul codice della #51 con gli stessi programmi e dà gli stessi numeri. Griglia di S8; tempi e mira su 300 seed.
+**Confermato sul codice dalla #53**: S8.1-S8.5 danno gli stessi numeri del prototipo. La tabella sopra e le percentuali in "Altre misure" valgono per il portiere precedente, dove non è scritto altro. "Prima" è rimisurato sul codice della #51 con gli stessi programmi e dà gli stessi numeri. Griglia di S8; tempi e mira su 300 seed.
 
 | Criterio | Soglia | Prima | Dopo |
 |---|---|---|---|
@@ -608,13 +609,16 @@ La tabella sopra e le percentuali nel resto della sezione valgono per il portier
 
 - Su altri 4000 seed: S8.1 73,8%, S8.3 34,3%, S8.2 56,0; 55,2; 55,3%.
 - **Difficoltà media.** Su tutta la griglia i gol passano dal 30,8 al 35,8% nei rigori e dall'11-14 al 14-17% nelle punizioni: il tiro migliore cambia poco, i tiri qualsiasi segnano un po' di più. È l'effetto voluto da S5.14.
-- **Tiro facile da sinistra**, (−0,095; −0,134; 43%): dal 71,9 al 42,0%. Fuori griglia le punizioni non superano più il 70%, il caso di D24.
+- **Tiro facile da sinistra**, (−0,095; −0,134; 43%): dal 71,9 al 42,0%. Con il metodo di S8.5 le punizioni fuori griglia non superano più il 70%, il caso di D24 (D27).
+- **Ricerca fitta** attorno alle migliori, sul codice (#53): sinistra 55,0%, centro 55,8%, destra 56,0%; rigori 73,3%. La punizione migliore resta più difficile del rigore migliore, come vuole D12.
+- **Punti che segnano sempre (D31).** Nelle punizioni, sfiorando l'ultimo giocatore della barriera, il pallone cambia direzione e inganna il portiere, che prevede l'arrivo senza ostacoli. Caso noto: da (9; 22), punto (−0,2177; −0,0678) al 90,92% di potenza. Questi punti sono larghi 0,001-0,005 raggi, al massimo mezzo pixel, ed esistevano già prima della #53: né la griglia né le 1000 combinazioni di S8.5 li trovano. Con un errore realistico del dito e del tempo segnano il 23-27%. Accettati; si riesamina se l'utente trova un tiro che segna quasi sempre o se una modifica li rende più larghi di 0,005 raggi
+- **S5.12 è al limite come S5.3.** Dipende dal blocco di seed: nel 2-3% dei blocchi da 300 qualche tiro scende sotto il 10% di tuffi in ritardo, con un minimo del 6,7%. Il 14-15% della tabella vale per i seed 0-299 del test. Non abbassare `PROBABILITA_TARDI`.
 - **Punizioni da altre partenze**: S5.12 è rispettato su tutti i 13.860 tiri dal 60% di potenza in su, da 36 partenze tra 18 e 25 m. È il caso più stretto, perché il portiere ha più strada: `VOLO_PREPARAZIONE` non può partire da 0,60 s.
 - **Tiri forti.** La preparazione non si interrompe con un salto: il tuffo parte dalla piega raggiunta. Nei rigori con la zona indovinata dura in media 0,09 s al 100% e 0,30 s al 50%; è sotto un fotogramma nel 15% dei casi al 100%, mai al 50%. Le mani si spostano al massimo di 0,30 m per fotogramma, prima 0,32.
 - **Sensibilità.** Tuffi in ritardo dal 15 al 25%: S8.2 e S8.5 salgono fino a 6 punti, i rigori quasi non cambiano. Errore centrale e verticale da 0,16 a 0,20 m: S8.3 arriva a 39,1%.
 
 ### Tiri molto fuori: prima e dopo S5.15
-Misurato il 2026-12-30 su una copia del ramo `card/53`, cambiando solo la riga di `mira` (§5). Nessuna difficoltà da ritarare.
+Misurato il 2026-12-30 su una copia del ramo `card/53`, cambiando solo la riga di `mira` (§5); poi nel codice con la stessa card. Nessuna difficoltà da ritarare.
 
 | Criterio | Prima | Dopo |
 |---|---|---|
@@ -649,7 +653,7 @@ Esiti sulla griglia, 100 seed per tiro:
 
 **Punizioni e S6.9 [P27].** La formula del §4 senza aggiunta basta: da ogni partenza oltre 160 combinazioni escono da ciascun lato, e S4.10 vale. Le card #12-#14 non cambiano progetto. Provata con i 18,5° dei rigori, S8.2 resta uguale ma i tiri larghi finiscono fino a 13,4 m oltre il palo invece di 8,5.
 
-**S8.2 è rispettato** con il portiere della #35 e `L = 0,40`, senza ritocchi. S8.2 e "altri seed" (4000 seed diversi da quelli del test, stessa combinazione) sono misurati sul codice, PR #45; le colonne con altri valori di `L` sono P29.
+**S8.2 prima del tuffo a tempo**, con il portiere della #35 e `L = 0,40`; i valori attuali sono sopra. S8.2 e "altri seed" (4000 seed diversi da quelli del test, stessa combinazione) sono misurati sul codice, PR #45; le colonne con altri valori di `L` sono P29.
 
 | Zona | Migliore `(u; v; potenza)` | S8.2 | Altri seed | `L = 0,20` | `L = 0,30` | `L = 0,50` |
 |---|---|---|---|---|---|---|
@@ -657,13 +661,13 @@ Esiti sulla griglia, 100 seed per tiro:
 | centro | (−0,2; 0,6; 100%) | 55,9% | 58,4% | 66,5% | 61,8% | 51,3% |
 | destra | (0,2; 0,6; 100%) | 56,1% | 55,8% | 66,7% | 61,8% | 51,9% |
 
-- **Fuori griglia** dai lati si segna di più: 4 e 6 combinazioni su 1000 superano il 70%, nessuna dal centro. Cercando ancora attorno alle migliori, su 3000 seed, si arriva a 76,3% da sinistra, 59,3% dal centro e 75,7% da destra (card #14): sono i numeri di D24, più alti di S8.5 perché la ricerca è più fitta. È accettato fino alla prova dell'utente (D24). La causa, il confine a 1,0 m misurato dal centro della porta e non dal portiere, è confermata e corretta con il tuffo a tempo (§5).
-- `L` è un comando prevedibile: 0,1 in più toglie circa 5 punti, e tra 0,20 e 0,50 S8.2 resta nella soglia.
-- Dai lati la combinazione migliore passa **di fianco** alla barriera, verso la metà del portiere: a regolare la difficoltà lì è il portiere, non la barriera. Dal centro passa di fianco o sotto, secondo il palo coperto.
+- **Fuori griglia, prima della #53**, dai lati si segnava di più: 4 e 6 combinazioni su 1000 oltre il 70%, nessuna dal centro, e con una ricerca fitta 76,3% da sinistra, 59,3% dal centro e 75,7% da destra (card #14). Era il limite accettato in D24. La causa era il confine a 1,0 m misurato dal centro della porta e non dal portiere: corretta nella #53 (§5), quindi vale D27.
+- `L` è un comando prevedibile: con quel portiere 0,1 in più toglieva circa 5 punti, e tra 0,20 e 0,50 S8.2 restava nella soglia. Con il tuffo a tempo va rimisurato.
+- Dai lati la combinazione migliore passava **di fianco** alla barriera, verso la metà del portiere: a regolare la difficoltà lì è il portiere, non la barriera. Dal centro passa di fianco o sotto, secondo il palo coperto.
 - Con barriera e portiere, sulla griglia dalle tre partenze con seed 0-9 (23.100 tiri): durata massima 5 s, pallone sospeso al massimo 0,063 s, mai più di un passo immobile, energia mai in aumento. Gol dopo un tocco della barriera: 7 dal centro, nessuno dai lati; il test di S7.1 parte quindi dal centro o da un pallone preparato.
 - I rigori non cambiano: 0 differenze su 27.700 tiri rispetto al ramo `card/12`.
 
-**Pallone bloccato sulla traversa: risolto nella #34.** Prima, su un comando noto (seed 64, in `s7-traversa.test.ts`), il pallone restava immobile sulla traversa da 1,48 s a 5 s, poi "Palo". La velocità restava 1,85 m/s, ma la **posizione** non cambiava: `urtaPorta` riportava il pallone al punto del tocco, all'inizio del passo, e il passo si ripeteva identico. Con le regole "Appoggio" e "Incrocio" del §4 il caso noto scivola giù e finisce "Palo" a 4,15 s.
+**Pallone bloccato sulla traversa: risolto nella #34.** Prima, su un comando noto (seed 64, in `s7-traversa.test.ts`), il pallone restava immobile sulla traversa da 1,48 s a 5 s, poi "Palo". La velocità restava 1,85 m/s, ma la **posizione** non cambiava: `urtaPorta` riportava il pallone al punto del tocco, all'inizio del passo, e il passo si ripeteva identico. Con le regole "Appoggio" e "Incrocio" del §4 il caso noto scivolava giù e finiva "Palo" a 4,15 s; dalla #53, con lo stesso seed, tocca il portiere.
 
 | Prova (PR #40 e card #34) | Palloni | Bloccati prima | Bloccati dopo |
 |---|---|---|---|
@@ -689,6 +693,6 @@ Lo sviluppatore verifica S8 appena portiere o barriera cambiano, S8.5 compreso (
 3. errore di mira del portiere, entro S5.13 e S5.14;
 4. ritardo, entro S5.2 e S8.4.
 
-Non toccare le velocità di S3.5 né aggiungere errore al tiro. Margini stretti con il tuffo a tempo: S5.3 (nessuno in pratica), S5.12 in ritardo (4 punti), S5.13 (0,03 m), S8.3 (6 punti), S5.8 (0,12 m), S5.6 (0,24 m). Alzare `L` abbassa S5.3 e S8.1.
+Non toccare le velocità di S3.5 né aggiungere errore al tiro. Margini stretti con il tuffo a tempo: S5.3 (nessuno in pratica), S5.12 in ritardo (4 punti sui seed del test, nessuno in pratica), S5.13 (0,03 m), S8.3 (6 punti), S5.8 (0,12 m), S5.6 (0,24 m). Alzare `L` abbassa S5.3 e S8.1.
 
-Ritardo e accelerazione del portiere proteggono S8.4: con ritardo 0,02-0,08 s la migliore fuori griglia sale al 78%, e con accelerazione 60 m/s² all'85,5%. Non rallentarlo senza rimisurare S8.4.
+Ritardo e accelerazione del portiere proteggono S8.4: con ritardo 0,02-0,08 s la migliore fuori griglia saliva al 78%, e con accelerazione 60 m/s² all'85,5% (misure con il portiere della #35, quando S8.4 era al 68,4%; ora è al 72,2%, quindi il margine è minore). Non rallentarlo senza rimisurare S8.4.
