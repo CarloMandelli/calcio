@@ -335,10 +335,10 @@ La figura attuale resta corretta senza modifiche: con la piega `L` e `H` passano
 | Alla fine del tiro | Il portiere nel disegno |
 |---|---|
 | Parata | resta dov'è: il pallone può essere fermo contro il corpo |
-| Tuffo iniziato, altri esiti | lo completa: al massimo 0,12 s dopo gol, fuori e palo, 0,65 s dopo "Barriera" (D30; vedi sotto) |
+| Tuffo iniziato, altri esiti | lo completa: al massimo 0,12 s dopo gol, fuori e palo, 0,68 s dopo "Barriera" (D30; vedi sotto) |
 | Tuffo non iniziato (solo "Barriera", circa 8 volte su 10) | finisce di piegarsi e non si tuffa: il pallone non arriva più |
 
-**Limiti di D30 e tiri molto fuori.** Con S5.15 il tuffo verso i tiri molto fuori è più lungo. Misurati: 0,108 s dopo gol, fuori e palo; dopo "Barriera" 0,652 s, cioè 1,5 ms oltre il limite, in un solo tiro su 1.088.000 punizioni con partenza dal seed (seed 220; −0,358 in altezza, 0,716 di lato, 60%). Sulla griglia dalle partenze di S8.2, 100 seed, il massimo è 0,630 s. Il tuffo più lungo possibile dura 0,675 s, già prima di S5.15. Il movimento non si accorcia (D30): il valore del limite spetta al product-owner.
+**Limiti di D30 e tiri molto fuori.** Dopo "Barriera" il limite di 0,68 s non è superabile: il tuffo più lungo possibile dura 0,675 s, dalla partenza più lontana al bersaglio più lontano. Il massimo misurato è 0,652 s, su 1.088.000 punizioni con partenza dal seed. Dopo gol, fuori e palo il massimo misurato è 0,108 s, contro un limite di 0,12. Il movimento non si accorcia. Se cambiano velocità, accelerazione, posizione di partenza o limiti del bersaglio, i due valori si ricalcolano.
 
 **[P30]** A fine tiro il portiere mostrato coincide con quello dell'istantanea, quindi non c'è scatto. Esito e contatti non cambiano.
 

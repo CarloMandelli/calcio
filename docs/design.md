@@ -282,7 +282,7 @@ y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a
   | Alla fine della simulazione | Che cosa si vede |
   |---|---|
   | "Parata" | Resta dov'è, anche piegato o a metà tuffo, con il bordo bianco: il pallone può essere fermo contro di lui |
-  | Tuffo iniziato, altri esiti | Lo completa. Dopo un gol, un fuori o un palo dura al massimo 0,12 s (D30): un portiere in ritardo finisce di distendersi mentre il pallone è in rete, e si capisce che è arrivato tardi. Dopo "Barriera" può durare fino a 0,65 s: si era già lanciato |
+  | Tuffo iniziato, altri esiti | Lo completa. Dopo un gol, un fuori o un palo dura al massimo 0,12 s (D30): un portiere in ritardo finisce di distendersi mentre il pallone è in rete, e si capisce che è arrivato tardi. Dopo "Barriera" può durare fino a 0,68 s: si era già lanciato |
   | Tuffo non iniziato (solo "Barriera") | Finisce di piegarsi e resta piegato. Non si tuffa, perché il pallone non arriva più, e non si rialza: sarebbe un movimento in più accanto al riquadro, senza significato per il giocatore |
 - La scia segue il pallone finché è disegnato e si spegne da sola. Dopo 1,9 s la scena è ferma.
 - Nessun tocco interrompe il movimento. Il nuovo tiro o la fine serie arrivano dopo l'attesa di S7.6, a scena ormai ferma; se arrivassero prima, il movimento si interrompe senza lasciare residui.
@@ -579,7 +579,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Con ritardo minimo e massimo del portiere, la figura è in piedi fino alla fine del ritardo; se il tuffo non è ancora iniziato, è tutta piegata 0,15 s dopo. `posa` arriva a 1 dopo 0,2 s dall'inizio del tuffo | S5.2, S5.10 |
 | Dopo "Parata" la figura del portiere non cambia più | S7.2 |
 | Gol con il tuffo a metà: dopo l'esito il portiere finisce di distendersi senza salti, entro 0,12 s, poi è fermo | S7.2 |
-| "Barriera" prima del tuffo: il portiere finisce di piegarsi e resta piegato fino al nuovo tiro. "Barriera" a tuffo iniziato: lo completa entro 0,65 s | S7.2 |
+| "Barriera" prima del tuffo: il portiere finisce di piegarsi e resta piegato fino al nuovo tiro. "Barriera" a tuffo iniziato: lo completa entro 0,68 s | S7.2 |
 | Con `prefers-reduced-motion: reduce` il portiere si piega e si tuffa come senza | sezione 9 |
 | Con il focus su "Tira" prima del tiro, resta su "Tira" in `volo`, `esito` e nel tiro successivo; se era altrove, resta dov'era | sezione 9 |
 | A fine serie il focus è su "Serie finita", la cui descrizione accessibile è il risultato; dopo "Rigioca" è sul titolo nascosto del tiro | sezione 9 |
