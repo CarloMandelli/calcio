@@ -13,7 +13,7 @@ const PARTENZA = { x: 0, y: 0.11, z: 11 }
 const ESITI = [
   { esito: 'Gol', titolo: 'Gol!', frase: 'Il pallone è in rete.', fondo: 'rgb(91, 227, 138)', seed: 4, u: 0, v: 0, ms: 360 },
   { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha deviato il pallone.', fondo: 'rgb(255, 197, 61)', seed: 1, u: 0, v: 0, ms: 360 },
-  { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', fondo: 'rgb(255, 255, 255)', seed: 12, u: 0, v: 0, ms: 360 },
+  { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', fondo: 'rgb(255, 255, 255)', seed: 68, u: 0, v: 0, ms: 360 },
   { esito: 'Fuori', titolo: 'Fuori', frase: 'Sopra la traversa.', fondo: 'rgb(175, 193, 212)', seed: 1, u: -0.5, v: -0.5, ms: 1500 },
 ] as const
 
