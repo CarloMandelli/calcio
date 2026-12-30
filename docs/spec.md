@@ -70,7 +70,7 @@ Come tiratore voglio sfidare il portiere dal dischetto.
 10. La preparazione (si piega, piccolo passo) non rivela il lato: posizione e postura, rispetto alla partenza, non dipendono dalla zona scelta né da dove va il pallone, e il corpo si sposta di lato al massimo di 0,15 m. Con un volo di almeno 0,8 s dura almeno 0,15 s; sui tiri forti può essere brevissima o mancare. (U, M)
 11. Il portiere non aspetta il pallone in posizione: per ogni tiro provato, su 300 seed, l'attesa è in media al massimo di 0,10 s e mai oltre 0,20 s, qualunque zona abbia scelto. (U)
 12. I tempi non sono perfetti: con un volo di almeno 0,6 s e la zona indovinata, su 300 seed dello stesso tiro, il tuffo finisce almeno 0,05 s prima dell'arrivo in almeno il 10% dei casi e almeno 0,05 s dopo in almeno un altro 10%. (U)
-13. La mira è meno precisa di prima (in media 0,19 m di distanza tra punto mirato e arrivo): con la zona indovinata la distanza media supera 0,19 m sui tiri centrali ed è di almeno 0,25 m su quelli angolati, dove è sempre maggiore che sui centrali; mai oltre 0,8 m. (U)
+13. La mira è meno precisa di prima (in media 0,19 m di distanza tra punto mirato e arrivo): con la zona indovinata, la media sull'insieme dei tiri centrali della griglia di S8 supera 0,19 m; quella sull'insieme dei tiri angolati è di almeno 0,25 m e maggiore della prima. Le medie non valgono per ogni singolo tiro; il massimo sì: mai oltre 0,8 m. (U)
 14. Qualche tiro gli sfugge: sull'insieme dei tiri angolati della griglia di S8, con la zona indovinata e senza barriera, segna tra il 10 e il 40% dei tiri. (U)
 
 ### S6. Punizioni
