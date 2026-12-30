@@ -53,23 +53,33 @@ function pressionePer(indice: number, voluto: 'Gol' | 'altro'): { ms: number; es
   throw new Error(`Nessun tiro "${voluto}" con indice ${indice}`)
 }
 
-/** S7.5 S9.4: numero del tiro e gol sono giusti, interi sullo schermo e non coperti. */
+/**
+ * S7.5 S9.4: numero del tiro e gol sono giusti, interi sullo schermo e non coperti, e la pagina non scorre. Legge tutto
+ * in una volta: una serie intera chiama questa funzione 26 volte e in CI ogni richiesta a WebKit costa.
+ */
 async function controllaBarra(page: Page, fase: string, tiro: number, gol: number) {
-  expect(await dati(page)).toMatchObject({ fase, tiro: String(tiro), gol: String(gol) })
-  const testi = [`Tiro ${tiro} di 5`, `Gol ${gol}`]
-  await expect(page.locator('#barra p')).toHaveText(testi)
-  for (const testo of testi) {
-    const scritta = page.getByText(testo, { exact: true })
-    await expect(scritta).toBeInViewport({ ratio: 1 })
-    expect(
-      await scritta.evaluate((e) => {
-        const { left, top, width, height } = e.getBoundingClientRect()
-        return document.elementFromPoint(left + width / 2, top + height / 2) === e
+  const letto = await page.evaluate(() => {
+    const d = document.documentElement
+    return {
+      dati: { ...document.querySelector<HTMLElement>('#gioco')!.dataset },
+      scritte: [...document.querySelectorAll('#barra p')].map((e) => {
+        const { left, top, right, bottom } = e.getBoundingClientRect()
+        // Il centro e i quattro angoli, appena dentro: scoperti e non tagliati
+        const punti = [[(left + right) / 2, (top + bottom) / 2], ...[left + 1, right - 1].flatMap((x) => [[x, top + 1], [x, bottom - 1]])]
+        return {
+          testo: e.textContent,
+          intera: right > left && bottom > top && left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight,
+          scoperta: punti.every(([x, y]) => document.elementFromPoint(x!, y!) === e),
+        }
       }),
-      `${testo} in ${fase}`,
-    ).toBe(true)
-  }
-  expect(await scorrimento(page)).toEqual([0, 0])
+      scorrimento: [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight],
+    }
+  })
+  expect(letto.dati).toMatchObject({ fase, tiro: String(tiro), gol: String(gol) })
+  expect(letto.scritte, `barra in ${fase}`).toEqual(
+    [`Tiro ${tiro} di 5`, `Gol ${gol}`].map((testo) => ({ testo, intera: true, scoperta: true })),
+  )
+  expect(letto.scorrimento).toEqual([0, 0])
 }
 
 const scorrimento = (page: Page) =>
