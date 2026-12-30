@@ -1,9 +1,9 @@
 # Stato
 Fase: feedback dell'utente sul portiere, poi verifica finale (#17)
-Card corrente: nessuna. Design del tuffo a tempo pronto, pianificatore al lavoro sulla card
+Card corrente: #53 (tuffo a tempo, sviluppo, ramo card/53)
 Tentativi: 0
 Blocchi: nessuno
-Ordine: card nuova "tuffo a tempo" del portiere (product-owner, architetto, designer, pianificatore), prova dell'utente, #17
+Ordine: #53, prova dell'utente, #17
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
@@ -16,7 +16,7 @@ Note:
 - Prova dell'utente sul telefono (iPhone, Safari), 2026-12-27: gesti corretti, invito orizzontale leggibile, mira dal solo punto sul pallone confermata, difficoltà giusta, barra per ora bene così, secondo dito che non risponde accettato. Da cambiare: nei rigori si deve poter sbagliare anche di lato (oggi mai, su 120.000 tiri a caso).
 - CI: otto job in parallelo, circa 4 minuti, timeout di 8 minuti per job: se un'installazione lenta lo supera si rilancia il job.
 - Dopo il deploy della #36 l'utente riprova il gioco: uscita di lato e scatto del portiere, ora più rapido, mai guardato a schermo.
-- Id nel Project delle card nuove: #33 PVTI_lAHOAPLM184BxONHzhVdHp8, #34 PVTI_lAHOAPLM184BxONHzhVdHsk, #35 PVTI_lAHOAPLM184BxONHzhVdHvw, #36 PVTI_lAHOAPLM184BxONHzhVdHzs, #37 PVTI_lAHOAPLM184BxONHzhVdH3o, #47 PVTI_lAHOAPLM184BxONHzhWUJ4U, #51 PVTI_lAHOAPLM184BxONHzhWbFCs.
+- Id nel Project delle card nuove: #33 PVTI_lAHOAPLM184BxONHzhVdHp8, #34 PVTI_lAHOAPLM184BxONHzhVdHsk, #35 PVTI_lAHOAPLM184BxONHzhVdHvw, #36 PVTI_lAHOAPLM184BxONHzhVdHzs, #37 PVTI_lAHOAPLM184BxONHzhVdH3o, #47 PVTI_lAHOAPLM184BxONHzhWUJ4U, #51 PVTI_lAHOAPLM184BxONHzhWbFCs, #53 PVTI_lAHOAPLM184BxONHzhWdcy0.
 - Dalla #33 in poi le PR di soli documenti non hanno controlli CI: non aspettarli.
 - Da far provare all'utente dopo la #36: al bordo, tra il 10 e il 30% di potenza, il portiere tocca il 64-71% dei tiri che uscirebbero ("Parata" invece di "Fuori"); la spec lo ammette.
 - S6.1 e S5.3 passano sui seed fissi 0-299 con poco margine: cambiare l'ordine delle estrazioni casuali può farli fallire.
