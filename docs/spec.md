@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26). Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32). Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -107,7 +107,7 @@ C'è un solo livello, uguale per tutta la serie (D12). **Metodo di misura**: si 
 4. Rigori: nessun tiro quasi infallibile si nasconde tra i punti della griglia. Su 1000 combinazioni fuori griglia, estratte con un seed fisso tra i punti validi e le potenze dal 10 al 100%, la migliore, scelta e rimisurata con lo stesso metodo, segna al massimo l'85% delle volte (D18). (U)
 5. Punizioni: con il metodo di S8.4, in ciascuna delle tre posizioni di S8.2, la migliore combinazione fuori griglia segna al massimo l'85% delle volte. Il 40-70% di S8.2 vale solo per la griglia. La misura si fa a richiesta, fuori da `npm test`, quando cambiano lancio, contatti, barriera o portiere delle punizioni, e il risultato si riporta nella card (D24). Eccezione accettata: i punti larghi al massimo 0,005 raggi del pallone in cui il tiro sfiora la barriera e la deviazione inganna il portiere (D31). (U a richiesta)
 
-L'utente ha giudicato giusta la difficoltà dei rigori (D21): le soglie restano queste e si rimisurano dopo ogni modifica al tiro o al portiere. Anche il tuffo a tempo (D26) deve rispettarle tutte, S8.5 compreso.
+L'utente ha giudicato giusta la difficoltà dei rigori (D21) e, dopo il tuffo a tempo, quella del gioco pubblicato (D32): le soglie restano queste e si rimisurano dopo ogni modifica al tiro o al portiere. Anche il tuffo a tempo (D26) deve rispettarle tutte, S8.5 compreso.
 
 ### S9. Solo smartphone
 Come visitatore da desktop voglio capire che il gioco va aperto dal telefono.
@@ -144,7 +144,8 @@ Sul proprio iPhone, con Safari; modello e versione di iOS non indicati.
 ## Prova dell'utente su rigori e punizioni, 2026-12-30
 - Da cambiare: "il portiere inizia a muoversi subito dopo il calcio e, quando azzecca la posizione sembra che lo sappia e rimanga proprio in attesa del pallone". Misurato sul codice: con la zona indovinata aspetta in posizione da 0,16 a 0,87 s nei rigori e da 0,43 a 1,45 s nelle punizioni dal centro a 22 m.
 - Approvato dall'utente per entrambe le modalità: preparazione che non rivela il lato, tuffo al momento giusto, errore sui tempi, mira meno precisa. Lo coprono S5.2, S5.10-S5.14 e S6.7 (D26).
-- Ancora senza risposta: difficoltà delle punizioni, utilità del tiro sopra la barriera, visibilità da lontano, versione di iOS, prova su Android. S9.6 resta quindi superato in parte.
+- Confermati nella prova successiva, sulla versione pubblicata con il tuffo a tempo: "ora il portiere sembra naturale, la difficoltà va bene". Nessuna modifica richiesta (D32).
+- Ancora senza risposta: utilità del tiro sopra la barriera, visibilità da lontano, pagina ferma durante il trascinamento nelle punizioni, modello di telefono, versione di iOS, prova su Android. S9.6 resta quindi superato in parte.
 
 ## Fuori ambito
 Il brief non li chiede; aggiungerli richiede l'approvazione dell'utente.
