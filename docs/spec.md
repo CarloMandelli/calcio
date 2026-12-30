@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo"). Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26). Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -49,7 +49,7 @@ Come giocatore voglio una traiettoria credibile, per imparare a controllare il t
 ### S5. Rigori
 Come tiratore voglio sfidare il portiere dal dischetto.
 1. **[P]** Prima del tiro il portiere è sulla linea, al centro della porta (tolleranza 0,1 m). (U)
-2. **[P]** Il portiere non si sposta prima del tiro e inizia a muoversi entro 0,3 s dalla partenza (D08). (U)
+2. **[P]** Il portiere non si sposta prima del tiro e inizia a muoversi entro 0,3 s dalla partenza; la preparazione di S5.10 conta come movimento, il tuffo può iniziare dopo (D08, D26). (U)
 3. **[P]** Su 300 seed con lo stesso tiro, sinistra, centro e destra sono scelti almeno il 10% delle volte ciascuno (D08). (U)
 4. **[P]** Il corpo del portiere non supera mai 6 m/s (D08). (U)
 5. **[P]** Per ciascuno dei quattro angoli della porta (riquadri di 1 × 1 m) esiste almeno una combinazione di punto e potenza che, senza portiere, segna in quel riquadro; ne esiste almeno una che manda fuori. (U)
@@ -61,6 +61,18 @@ Come tiratore voglio sfidare il portiere dal dischetto.
 8. L'errore resta credibile e visibile: senza portiere, nessun tiro della griglia di S8 supera la linea di porta con il centro del pallone a più di 0,8 m oltre il bordo interno del palo. (U)
 9. Con il portiere, il colpo di S5.6 al 50% di potenza, su 300 seed e per ciascun lato, dà "Fuori" almeno il 40% delle volte e gol al massimo il 5%; se il portiere tocca il pallone resta "Parata" (S7.2). (U)
 
+**Tuffo a tempo (D26).** Il portiere si prepara appena si calcia, poi si tuffa al momento giusto: non deve sembrare che conosca già il tiro e lo aspetti in posizione. I criteri 10-14 valgono per rigori e punizioni, alle potenze dal 10 al 100%, per i tiri che arrivano alla linea di porta. Termini:
+- **preparazione**: il movimento dal calcio all'inizio del tuffo; **tuffo**: il movimento verso la zona scelta, centro compreso;
+- **arrivo**: punto e istante in cui il pallone raggiungerebbe la linea di porta senza ostacoli (come in S4.10); **volo**: il tempo dal calcio all'arrivo;
+- **attesa**: il tempo tra la fine del tuffo, quando corpo e mani sono fermi, e l'arrivo; è zero se il tuffo finisce dopo;
+- **tiro angolato**: arrivo in porta a più di 2,5 m dal centro; **tiro centrale**: a non più di 1 m.
+
+10. La preparazione (si piega, piccolo passo) non rivela il lato: posizione e postura, rispetto alla partenza, non dipendono dalla zona scelta né da dove va il pallone, e il corpo si sposta di lato al massimo di 0,15 m. Con un volo di almeno 0,8 s dura almeno 0,15 s; sui tiri forti può essere brevissima o mancare. (U, M)
+11. Il portiere non aspetta il pallone in posizione: per ogni tiro provato, su 300 seed, l'attesa è in media al massimo di 0,10 s e mai oltre 0,20 s, qualunque zona abbia scelto. (U)
+12. I tempi non sono perfetti: con un volo di almeno 0,6 s e la zona indovinata, su 300 seed dello stesso tiro, il tuffo finisce almeno 0,05 s prima dell'arrivo in almeno il 10% dei casi e almeno 0,05 s dopo in almeno un altro 10%. (U)
+13. La mira è meno precisa di prima (in media 0,19 m di distanza tra punto mirato e arrivo): con la zona indovinata la distanza media supera 0,19 m sui tiri centrali ed è di almeno 0,25 m su quelli angolati, dove è sempre maggiore che sui centrali; mai oltre 0,8 m. (U)
+14. Qualche tiro gli sfugge: sull'insieme dei tiri angolati della griglia di S8, con la zona indovinata e senza barriera, segna tra il 10 e il 40% dei tiri. (U)
+
 ### S6. Punizioni
 Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
 1. La partenza è a sinistra, al centro o a destra. Su 300 seed ogni zona esce tra il 25 e il 42% delle volte. (U)
@@ -69,7 +81,7 @@ Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
 4. Il portiere parte nella metà di porta non coperta dalla barriera, entro 1,5 m dal centro (D10). (U)
 5. Barriera e portiere sono visibili e fermi prima del tiro. (U, E)
 6. Alla partenza del tiro la barriera salta entro 0,3 s, con altezza di 0,3-0,5 m scelta dal seed; il pallone può passarle sotto (D10). (U)
-7. Alla partenza del tiro il portiere si muove con i limiti di S5.2 e S5.4. (U)
+7. Alla partenza del tiro il portiere si muove con i limiti di S5.2 e S5.4 e con il tuffo a tempo di S5.10-S5.14 (D26). (U)
 8. Per ogni zona di partenza, a 22 m, esiste almeno una combinazione che supera la barriera e, senza portiere, segna. (U)
 9. Si può sbagliare di lato anche qui: con il pallone fermo nelle tre posizioni di S8.2, senza barriera né portiere, almeno una combinazione della griglia di S8 manda fuori a sinistra della porta e almeno una a destra (D18). (U)
 
@@ -94,7 +106,7 @@ C'è un solo livello, uguale per tutta la serie (D12). **Metodo di misura**: si 
 4. Rigori: nessun tiro quasi infallibile si nasconde tra i punti della griglia. Su 1000 combinazioni fuori griglia, estratte con un seed fisso tra i punti validi e le potenze dal 10 al 100%, la migliore, scelta e rimisurata con lo stesso metodo, segna al massimo l'85% delle volte (D18). (U)
 5. Punizioni: con il metodo di S8.4, in ciascuna delle tre posizioni di S8.2, la migliore combinazione fuori griglia segna al massimo l'85% delle volte. Il 40-70% di S8.2 vale solo per la griglia. La misura si fa a richiesta, fuori da `npm test`, quando cambiano lancio, contatti, barriera o portiere delle punizioni, e il risultato si riporta nella card (D24). (U a richiesta)
 
-L'utente ha giudicato giusta la difficoltà dei rigori (D21): le soglie restano queste e si rimisurano dopo ogni modifica al tiro o al portiere.
+L'utente ha giudicato giusta la difficoltà dei rigori (D21): le soglie restano queste e si rimisurano dopo ogni modifica al tiro o al portiere. Anche il tuffo a tempo (D26) deve rispettarle tutte, S8.5 compreso.
 
 ### S9. Solo smartphone
 Come visitatore da desktop voglio capire che il gioco va aperto dal telefono.
@@ -116,7 +128,7 @@ Un rigore giocabile e pubblicato su Pages. Raggiunto e provato dall'utente il 20
 - la pagina apriva direttamente un rigore, senza scelta della modalità;
 - dopo l'esito compariva "Riprova", che preparava un nuovo rigore, senza punteggio né serie.
 
-I due comportamenti non fanno parte del gioco completo: la serie (S7.4-S7.7) sostituisce "Riprova", la scelta della modalità (S1) sostituisce l'apertura diretta su un rigore. Finché manca S1, la pagina apre direttamente una serie di rigori.
+I due comportamenti non fanno parte del gioco completo: la serie (S7.4-S7.7) sostituisce "Riprova", la scelta della modalità (S1) sostituisce l'apertura diretta su un rigore.
 
 ### Prova dell'utente, 2026-12-27
 Sul proprio iPhone, con Safari; modello e versione di iOS non indicati.
@@ -127,6 +139,11 @@ Sul proprio iPhone, con Safari; modello e versione di iOS non indicati.
 - S9.6, controllo manuale: superato in parte. Il prototipo dei rigori funziona in Safari su un iPhone reale. Restano da fare, sul gioco completo:
   - una prova in Safari su iPhone, punizioni e serie comprese, annotando la versione di iOS per sapere se è tra le ultime due;
   - una prova in Chrome su un telefono Android reale, mai fatta finora. Se nessuno ha un telefono Android, resta coperto solo dai test automatici con Chromium e va dichiarato alla consegna.
+
+## Prova dell'utente su rigori e punizioni, 2026-12-30
+- Da cambiare: "il portiere inizia a muoversi subito dopo il calcio e, quando azzecca la posizione sembra che lo sappia e rimanga proprio in attesa del pallone". Misurato sul codice: con la zona indovinata aspetta in posizione da 0,16 a 0,87 s nei rigori e da 0,43 a 1,45 s nelle punizioni dal centro a 22 m.
+- Approvato dall'utente per entrambe le modalità: preparazione che non rivela il lato, tuffo al momento giusto, errore sui tempi, mira meno precisa. Lo coprono S5.2, S5.10-S5.14 e S6.7 (D26).
+- Ancora senza risposta: difficoltà delle punizioni, utilità del tiro sopra la barriera, visibilità da lontano, versione di iOS, prova su Android. S9.6 resta quindi superato in parte.
 
 ## Fuori ambito
 Il brief non li chiede; aggiungerli richiede l'approvazione dell'utente.

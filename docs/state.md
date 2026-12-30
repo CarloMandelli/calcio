@@ -1,6 +1,6 @@
 # Stato
 Fase: feedback dell'utente sul portiere, poi verifica finale (#17)
-Card corrente: nessuna. Product-owner al lavoro sui criteri del tuffo a tempo
+Card corrente: nessuna. Spec del tuffo a tempo pronta (D26), architetto al lavoro su regola e misure, poi designer e pianificatore
 Tentativi: 0
 Blocchi: nessuno
 Ordine: card nuova "tuffo a tempo" del portiere (product-owner, architetto, designer, pianificatore), prova dell'utente, #17
