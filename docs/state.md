@@ -1,6 +1,6 @@
 # Stato
 Fase: scena più realistica e animata (D37-D41); online la versione 1.0.3 con l'erba nuova
-Card corrente: #62 (porta, S12 e S14); stile dell'erba confermato dall'utente il 2026-12-30; in corso l'architetto, poi designer e sviluppo
+Card corrente: #62 (porta, S12 e S14), branch card/62, in sviluppo; architettura e design pronti. Quattro valori delle ombre e dei pali da rimisurare (design §4); dopo l'unione l'architetto allinea il §2. Si chiude dopo la prova dell'utente sull'iPhone
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #62 (porta), #58, #59, #61, #63 (icona del gioco); dalla #58 in poi restano in New finché non si definiscono
