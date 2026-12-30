@@ -1,6 +1,6 @@
 # Stato
 Fase: ultime correzioni (#51) e verifica finale (#17); prova dell'utente sulle punizioni in corso
-Card corrente: #51 (sviluppo, ramo card/51)
+Card corrente: #51 (PR #52, in prova dal tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #51 (scia, tocchi a raffica, focus), #17. Il feedback dell'utente sulle punizioni va al product-owner
@@ -27,3 +27,4 @@ Note:
 - Per la #17: il controllo di errori, 404 e richieste esterne (s10-percorso-completo) va applicato anche alle serie intere delle due modalità.
 - Prova delle punizioni chiesta all'utente il 2026-12-30 (sito online con la #16): in attesa di risposte su difficoltà, tiro infallibile, tiro sopra la barriera, visibilità, salto, versione di iOS, prova su Android.
 - S8.5 misurata dall'architetto: 71,9 / 57,8 / 74,2% (limite 85%). Da sinistra il tiro migliore è quasi al centro del pallone al 43% di potenza: facile da scoprire, da chiedere all'utente e da riportare al product-owner se trova le punizioni facili.
+- Per la #17: la serie intera di punizioni dura fino a 27,6 s in CI su WebKit, contro i 30 accettati in architettura §9 (limite del test 60): attenzione ad aggiungere registraProblemi.

@@ -107,7 +107,7 @@ test('S1.3 ricaricando durante una serie si torna alla scelta e la serie è pers
   expect(await dati(page)).toMatchObject({ fase: 'mira', modalita: 'rigori', tiro: '1', gol: '0' })
 })
 
-test('S7.7 S1.2 "Cambia modalità" torna alla scelta; dito già appoggiato e doppio tocco non agiscono, il focus resta sul titolo', async ({ page }) => {
+test('S7.7 S1.2 "Cambia modalità" torna alla scelta; dito già appoggiato e tocchi a raffica non agiscono, il focus resta sul titolo', async ({ page }) => {
   await page.clock.install({ time: 0 })
   await apriTiro(page, { seed: SEED })
   await page.clock.pauseAt(60_000)
@@ -128,14 +128,16 @@ test('S7.7 S1.2 "Cambia modalità" torna alla scelta; dito già appoggiato e dop
   await controllaScelta(page)
   await expect(titolo(page)).toBeFocused()
   await expect(titolo(page)).toHaveCSS('outline-style', 'none')
-  // Secondo tocco, sopra "Rigori"
-  await page.clock.runFor(120)
+  // Dal secondo al quinto tocco, sopra "Rigori"
   expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.id, p)).toBe('rigori')
-  await page.touchscreen.tap(p.x, p.y)
-  await controllaScelta(page)
-  await expect(titolo(page)).toBeFocused()
+  for (let tocco = 2; tocco <= 5; tocco++) {
+    await page.clock.runFor(120)
+    await page.touchscreen.tap(p.x, p.y)
+    await controllaScelta(page)
+    await expect(titolo(page), `tocco ${tocco}`).toBeFocused()
+  }
 
-  // Dopo la pausa lo stesso tocco vale, e la serie nuova non ripete i tiri della precedente
+  // Dopo la pausa un tocco vale, e la serie nuova non ripete i tiri della precedente
   await page.clock.runFor(DOPPIO_TOCCO)
   await scelta(page, 'Punizioni').tap()
   expect(await dati(page)).toMatchObject({ fase: 'mira', modalita: 'punizioni', tiro: '1', gol: '0' })
@@ -177,6 +179,90 @@ for (const [nome, comando, y] of [
     expect(Number((await dati(page)).u)).toBeCloseTo(-0.4, 1)
   })
 }
+
+for (const [nome, sotto, x, y] of [
+  ['Punizioni', '#pallone', 60, 470],
+  ['Punizioni', '#scena', 180, 400],
+  ['Rigori', '#pallone', 60, 530],
+  ['Rigori', '#tira', 270, 530],
+] as const) {
+  test(`design §9 doppio tocco su "${nome}" sopra ${sotto}: il focus resta sul titolo del tiro`, async ({ page }) => {
+    await apri(page)
+    await page.touchscreen.tap(x, y)
+    await expect(titolo(page)).toHaveText([nome])
+    await expect(titolo(page)).toBeFocused()
+    await page.clock.runFor(120)
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button, #pallone, #scena')?.id, [x, y] as const)).toBe(sotto.slice(1))
+    const pronto = await dati(page)
+    // Un tocco vero: solo così il browser genera anche l'evento che sposta il focus
+    await page.touchscreen.tap(x, y)
+    await expect(titolo(page)).toBeFocused()
+    expect(await dati(page)).toEqual(pronto)
+  })
+}
+
+test.describe('320 × 568 con testi ingranditi', () => {
+  test.use({ viewport: { width: 320, height: 568 }, screen: { width: 320, height: 568 } })
+
+  test('S9.4 design §8 al 130% titolo e descrizione stanno nel proprio pulsante e tutto si vede senza scorrere', async ({ page }) => {
+    await apri(page)
+    const testi = page.locator('#scelta :is(h1, p, button, button *)')
+    const ingranditi = await testi.evaluateAll((elementi) => {
+      const misura = (e: Element) => parseFloat(getComputedStyle(e).fontSize)
+      // Prima si leggono tutte: ingrandito un pulsante, chi eredita cambierebbe
+      const prima = elementi.map(misura)
+      elementi.forEach((e, i) => ((e as HTMLElement).style.fontSize = `${prima[i]! * 1.3}px`))
+      return elementi.map((e, i) => misura(e) / prima[i]!)
+    })
+    expect(ingranditi.length).toBeGreaterThanOrEqual(8)
+    for (const rapporto of ingranditi) expect(rapporto).toBeCloseTo(1.3, 3)
+
+    for (const [nome, descrizione] of [
+      ['Punizioni', 'Da 18 a 25 metri, con barriera e portiere'],
+      ['Rigori', 'Dal dischetto, contro il portiere'],
+    ] as const) {
+      const pulsante = scelta(page, nome)
+      const { dentro, righe } = await pulsante.evaluate((e, voluti) => {
+        const s = getComputedStyle(e)
+        const r = e.getBoundingClientRect()
+        const dentro = {
+          left: r.left + parseFloat(s.borderLeftWidth),
+          right: r.right - parseFloat(s.borderRightWidth),
+          top: r.top + parseFloat(s.borderTopWidth),
+          bottom: r.bottom - parseFloat(s.borderBottomWidth),
+        }
+        const righe = voluti.map((testo) => {
+          const elemento = [...e.children].find((figlio) => figlio.textContent === testo)!
+          const intervallo = document.createRange()
+          intervallo.selectNodeContents(elemento)
+          return [...intervallo.getClientRects()].map(({ left, right, top, bottom }) => ({ left, right, top, bottom }))
+        })
+        return { dentro, righe }
+      }, [nome, descrizione])
+      expect(righe[0]!.length, nome).toBe(1)
+      expect(righe[1]!.length, nome).toBeGreaterThanOrEqual(1)
+      for (const riga of righe.flat()) {
+        expect(riga.left, nome).toBeGreaterThanOrEqual(dentro.left)
+        expect(riga.right, nome).toBeLessThanOrEqual(dentro.right)
+        expect(riga.top, nome).toBeGreaterThanOrEqual(dentro.top)
+        expect(riga.bottom, nome).toBeLessThanOrEqual(dentro.bottom)
+      }
+      await expect(pulsante).toBeInViewport({ ratio: 1 })
+    }
+    for (const elemento of [titolo(page), page.getByText('Cosa vuoi calciare?', { exact: true })]) {
+      await expect(elemento).toBeInViewport({ ratio: 1 })
+    }
+    // Lo scorrimento della pagina non basta: `#gioco` e la scelta nasconderebbero ciò che esce
+    expect(
+      await page.evaluate(() =>
+        [document.documentElement, ...document.querySelectorAll('#gioco, #scelta')].map((e) => [
+          e.scrollWidth - e.clientWidth,
+          e.scrollHeight - e.clientHeight,
+        ]),
+      ),
+    ).toEqual([[0, 0], [0, 0], [0, 0]])
+  })
+})
 
 test('S9.3 design §9 ruotando durante la scelta, sotto il velo le scelte non rispondono; al ritorno il focus è sul titolo', async ({ page }) => {
   await apri(page)

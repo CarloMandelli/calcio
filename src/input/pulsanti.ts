@@ -5,7 +5,8 @@ const DOPPIO_TOCCO = 300
 
 /**
  * I comandi di schermate diverse stanno negli stessi punti dello schermo: un gesto iniziato in una schermata, compreso
- * il secondo tocco di un doppio tocco, non deve valere per l'altra. Un tocco isolato vale invece da subito.
+ * il secondo tocco di un doppio tocco e quelli che lo seguono a raffica, non deve valere per l'altra. Un tocco isolato
+ * vale invece da subito.
  * Dà la funzione che dice se il gesto in corso va ignorato dai comandi della schermata indicata.
  */
 export function osservaScambio(contenitore: HTMLElement, visibile: () => Schermata): (schermata: Schermata) => boolean {
@@ -26,7 +27,9 @@ export function osservaScambio(contenitore: HTMLElement, visibile: () => Scherma
     (e) => {
       if (!e.isPrimary) return
       const schermata = visibile()
-      gesto = { schermata, valido: gesto === null || gesto.schermata === schermata || !appenaFinito() }
+      // L'esclusione passa da un tocco al successivo finché non c'è una pausa
+      const valido = gesto === null || !appenaFinito() || (gesto.valido && gesto.schermata === schermata)
+      gesto = { schermata, valido }
       puntatore = e.pointerId
     },
     true,
@@ -48,4 +51,14 @@ export function collegaPulsante(pulsante: HTMLButtonElement, ignora: () => boole
     if (ignora()) e.preventDefault()
   })
   pulsante.addEventListener('contextmenu', (e) => e.preventDefault())
+}
+
+/**
+ * Un tocco fuori dai pulsanti non toglie il focus (design §9): Chromium lo farebbe al `mousedown` che segue il tocco.
+ * I pulsanti che ignorano un tocco ci pensano da sé.
+ */
+export function conservaFocus(contenitore: HTMLElement): void {
+  contenitore.addEventListener('mousedown', (e) => {
+    if (!(e.target as Element).closest('button')) e.preventDefault()
+  })
 }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
-import { calcia, dopoLEsito, finoAllaFine, finoAllEsito, finoAllUltimoEsito, nascondi } from '../supporto/serie'
+import { calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, nascondi } from '../supporto/serie'
 
 const SEED = 42
 const BIANCO = 'rgb(255, 255, 255)'
@@ -131,6 +131,71 @@ test('S3.4 S7.6 dito e tasti su "Tira" in volo o a esito mostrato non fanno null
   // Un tocco nuovo risponde subito
   await calcia(page, 600)
   expect((await dati(page)).potenza).toBe('50')
+})
+
+for (const comando of ['#tira', '#pallone'] as const) {
+  test(`S3.4 S7.6 tocchi a raffica su ${comando} in volo e a esito mostrato non bloccano il primo del tiro successivo`, async ({ page }) => {
+    await apri(page)
+    const p = await centro(page, comando)
+    await calcia(page, 360)
+    // Sempre meno di 300 ms tra un tocco e l'altro, fino al nuovo tiro
+    const fasi = new Set<string | undefined>()
+    for (let i = 0; i < 80; i++) {
+      const { fase } = await dati(page)
+      if (fase === 'mira') break
+      fasi.add(fase)
+      await page.touchscreen.tap(p.x, p.y)
+      await page.clock.runFor(100)
+    }
+    expect([...fasi]).toEqual(['volo', 'esito'])
+    expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', u: '0', v: '0', potenza: '0' })
+    if (comando === '#pallone') {
+      await page.touchscreen.tap(p.x + 30, p.y)
+      expect(Number((await dati(page)).u)).toBeGreaterThan(0.2)
+    } else {
+      await calcia(page, 600)
+      expect((await dati(page)).potenza).toBe('50')
+    }
+  })
+}
+
+for (const [dove, selettore] of [['su "Tira"', '#tira'], ['sul titolo', '#gioco > h1']] as const) {
+  test(`design §9 con il focus ${dove}, un tocco su pallone, scena o sfondo lo lascia lì`, async ({ page }) => {
+    await apri(page)
+    const conFocus = page.locator(selettore)
+    await conFocus.focus()
+    await registra(page)
+    const sfondo = { x: 180, y: 634 }
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, sfondo)).toBe('pannello')
+    const pallone = await centro(page, '#pallone')
+    for (const [nome, p] of Object.entries({
+      pallone: { x: pallone.x + 30, y: pallone.y },
+      scena: await centro(page, '#scena'),
+      barra: await centro(page, '#barra'),
+      sfondo,
+    })) {
+      await page.touchscreen.tap(p.x, p.y)
+      await expect(conFocus, nome).toBeFocused()
+      await page.clock.runFor(DOPPIO_TOCCO)
+    }
+    expect((await visti(page)).focus).toEqual([])
+    // Il pallone risponde come prima
+    expect(Number((await dati(page)).u)).toBeGreaterThan(0.2)
+  })
+}
+
+test('design §9 un tocco sul velo di rotazione lascia il focus sul suo titolo', async ({ page }) => {
+  await apri(page)
+  await ruota(page, 640, 360)
+  const titolo = page.locator('#ruota-telefono h1')
+  await expect(titolo).toBeFocused()
+  await registra(page)
+  // Sfondo, titolo e disegno
+  for (const p of [{ x: 40, y: 40 }, await centro(page, '#ruota-telefono h1'), await centro(page, '#ruota-telefono svg')]) {
+    await page.touchscreen.tap(p.x, p.y)
+    await expect(titolo).toBeFocused()
+  }
+  expect((await visti(page)).focus).toEqual([])
 })
 
 test('design §9 fine serie e "Rigioca" portano il focus al titolo; ogni esito è annunciato una volta sola', async ({ page }) => {
