@@ -360,12 +360,18 @@ function esponiStato(gioco: HTMLElement, stato: StatoGioco, percentuale: number)
   for (const [nome, valore] of Object.entries(valori)) gioco.dataset[nome] = String(valore ?? '')
 }
 
-export function mostraInvitoTelefono(radice: HTMLElement): void {
+/** `indirizzo` è quello da scrivere nel telefono (S9.2). */
+export function mostraInvitoTelefono(radice: HTMLElement, indirizzo: string): void {
   const invito = document.createElement('main')
   invito.id = 'invito-telefono'
+  const riquadro = crea('p', '')
+  riquadro.id = 'indirizzo'
+  // Se non sta su una riga va a capo dopo una barra, non a metà di una parola
+  for (const pezzo of indirizzo.match(/[^/]+\/*/g) ?? []) riquadro.append(pezzo, document.createElement('wbr'))
   invito.append(
     crea('h1', 'Apri il gioco dal telefono'),
-    crea('p', 'Questo gioco funziona solo su smartphone.'),
+    crea('p', 'Questo gioco funziona solo su smartphone. Scrivi questo indirizzo nel browser del telefono:'),
+    riquadro,
   )
   radice.replaceChildren(invito)
 }

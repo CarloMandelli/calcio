@@ -1,6 +1,6 @@
 # Stato
 Fase: verifica finale (#17); prova dell'utente sul nuovo portiere (#53)
-Card corrente: #17 (sviluppo, ramo card/17). Non chiuderla prima della prova dell'utente
+Card corrente: #17 (PR #55, dal tester con la verifica completa della spec). Poi unione, suite sul sito pubblicato, risposte dell'utente
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #17
@@ -28,5 +28,5 @@ Note:
 - Per la #17: la serie intera di punizioni dura fino a 27,6 s in CI su WebKit, contro i 30 accettati in architettura §9 (limite del test 60): attenzione ad aggiungere registraProblemi.
 - Tuffo a tempo, misure sul codice (#53): S8.1 72,9%, S8.2 55,6/55,0/55,3%, S8.3 33,9%, S8.4 72,2%, S8.5 55,0/55,4/53,9%, ricerca fitta 55,0/55,8/56,0%.
 - Prova dell'utente dopo la #53, da chiedere anche: con "Barriera" il portiere tuffato dietro i giocatori sembra sparire? la posa finale dei tuffi bassi (gambe in aria) è naturale? (se no, card a parte). Il tester controlli il tuffo al centro, non presente nelle schermate.
-- Punizioni al 100% di precisione, già presenti prima della #53: sfiorando l'ultimo giocatore della barriera alcuni punti larghi 0,001-0,005 raggi segnano sempre; con un errore realistico del dito il 23-27%. Domanda passata al product-owner.
+- Punizioni al 100% di precisione, già presenti prima della #53: sfiorando l'ultimo giocatore della barriera alcuni punti larghi 0,001-0,005 raggi segnano sempre; con un errore realistico del dito il 23-27%. Accettato (D31).
 - Da chiedere all'utente: portiere immobile oltre 1 s nelle punizioni lente; braccia alzate anche sui palloni rasoterra al centro.

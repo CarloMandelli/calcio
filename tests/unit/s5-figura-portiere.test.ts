@@ -282,6 +282,9 @@ describe('S5.10 preparazione e inizio del tuffo', () => {
     const pallone = lancia('rigori', PARTENZA_RIGORE, { u: 0, v: 0, potenza: 0.5 })
     return { ...pianificaPortiere('rigori', scelte, pallone, { punto: { x, y, z: 0 }, tempo: 1 }), inizioTuffo: 0.04 + piegato }
   }
+  /** Ogni vertice di `a` ne ha uno vicino in `b`: a terra il taglio può aggiungerne uno doppio. */
+  const scarto = (a: Parte, b: Parte) =>
+    Math.max(...a.contorno.map((p) => Math.min(...b.contorno.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))))
   /** Quote della piega: nessuna, un quarto, metà, tre quarti, intera e intera da tempo. */
   const PIEGHE = [0, 0.05, 0.075, 0.1, 0.15, 0.5]
 
@@ -305,6 +308,29 @@ describe('S5.10 preparazione e inizio del tuffo', () => {
     expect(viste.size).toBeGreaterThanOrEqual(15)
   })
 
+  it('mentre si piega le mani salgono con continuità lungo il corpo e nessuna parte scatta', () => {
+    const piano = pianoCon('centro', 0.9, 0.5)
+    const PASSI = 150
+    let precedente = figuraPortiere(portiereAl(piano, 0.04))
+    for (let i = 0; i <= PASSI; i++) {
+      const portiere = portiereAl(piano, 0.04 + (0.15 * i) / PASSI)
+      const q = portiere.preparazione
+      // Design §4: la mano sta a (0,54 + 0,08 q) H, con H da 2,10 a 1,86, e di lato non si sposta
+      const [sinistra, destra] = misura(portiere, 'guanto')
+      for (const mano of [sinistra!, destra!])
+        expect((mano.da + mano.a) / 2, `quota, preparazione ${q}`).toBeCloseTo((0.54 + 0.08 * q) * (2.1 - 0.24 * q), 9)
+      expect(sinistra, `preparazione ${q}`).toMatchObject({ sinistra: vicino(-0.3), destra: vicino(-0.14) })
+      expect(destra, `preparazione ${q}`).toMatchObject({ sinistra: vicino(0.14), destra: vicino(0.3) })
+      // Un passo è 1 ms: al massimo della velocità, 0,36 m in 0,15 s, il corpo scende di 2,4 mm
+      const figura = figuraPortiere(portiere)
+      figura.forEach((parte, j) => {
+        expect(scarto(parte, precedente[j]!), `${parte.nome}, preparazione ${q}`).toBeLessThan(0.003)
+      })
+      precedente = figura
+    }
+    expect(portiereAl(piano, 0.04 + 0.15 + 1e-9).preparazione).toBeCloseTo(1, 9)
+  })
+
   it('prima del tuffo la figura è identica per le tre zone, a parità di tempo, e una volta piegata non cambia', () => {
     const [sinistra, centro, destra] = ZONE.map((zona) => pianoCon(zona, 0.9, 0.5))
     /** A meno dell'arrotondamento. */
@@ -325,9 +351,6 @@ describe('S5.10 preparazione e inizio del tuffo', () => {
       const piano = pianoCon(zona, 0.9, piegato)
       const [prima, dopo] = [-1e-7, 1e-7].map((dt) => figuraPortiere(portiereAl(piano, piano.inizioTuffo + dt)))
       expect(dopo!.map(({ nome }) => nome)).toEqual(prima!.map(({ nome }) => nome))
-      // Parte per parte, ogni vertice ne ha uno vicino nell'altra figura: a terra il taglio può aggiungerne uno doppio
-      const scarto = (a: Parte, b: Parte) =>
-        Math.max(...a.contorno.map((p) => Math.min(...b.contorno.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))))
       prima!.forEach((parte, i) => {
         expect(scarto(parte, dopo![i]!), parte.nome).toBeLessThan(1e-5)
         expect(scarto(dopo![i]!, parte), parte.nome).toBeLessThan(1e-5)

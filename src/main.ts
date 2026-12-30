@@ -302,5 +302,6 @@ if (!radice) throw new Error('Manca il contenitore #app')
 if (eSmartphone(leggiDispositivo())) {
   avviaGioco(radice)
 } else {
-  mostraInvitoTelefono(radice)
+  // Senza parametri: quelli di prova non servono a chi gioca
+  mostraInvitoTelefono(radice, location.origin + location.pathname)
 }

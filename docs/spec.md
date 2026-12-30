@@ -105,7 +105,7 @@ C'è un solo livello, uguale per tutta la serie (D12). **Metodo di misura**: si 
 2. Punizioni: per ciascuna zona, con pallone fermo a 22 m dalla linea e a -9, 0 e +9 m dal centro, la combinazione migliore segna tra il 40 e il 70% delle volte. (U)
 3. Rigori: un tiro con punto al centro e potenza del 30% segna al massimo il 40% delle volte su 1000 seed. (U)
 4. Rigori: nessun tiro quasi infallibile si nasconde tra i punti della griglia. Su 1000 combinazioni fuori griglia, estratte con un seed fisso tra i punti validi e le potenze dal 10 al 100%, la migliore, scelta e rimisurata con lo stesso metodo, segna al massimo l'85% delle volte (D18). (U)
-5. Punizioni: con il metodo di S8.4, in ciascuna delle tre posizioni di S8.2, la migliore combinazione fuori griglia segna al massimo l'85% delle volte. Il 40-70% di S8.2 vale solo per la griglia. La misura si fa a richiesta, fuori da `npm test`, quando cambiano lancio, contatti, barriera o portiere delle punizioni, e il risultato si riporta nella card (D24). (U a richiesta)
+5. Punizioni: con il metodo di S8.4, in ciascuna delle tre posizioni di S8.2, la migliore combinazione fuori griglia segna al massimo l'85% delle volte. Il 40-70% di S8.2 vale solo per la griglia. La misura si fa a richiesta, fuori da `npm test`, quando cambiano lancio, contatti, barriera o portiere delle punizioni, e il risultato si riporta nella card (D24). Eccezione accettata: i punti larghi al massimo 0,005 raggi del pallone in cui il tiro sfiora la barriera e la deviazione inganna il portiere (D31). (U a richiesta)
 
 L'utente ha giudicato giusta la difficoltà dei rigori (D21): le soglie restano queste e si rimisurano dopo ogni modifica al tiro o al portiere. Anche il tuffo a tempo (D26) deve rispettarle tutte, S8.5 compreso.
 
