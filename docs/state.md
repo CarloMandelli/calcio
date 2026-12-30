@@ -3,7 +3,7 @@ Fase: definizione delle schede in New (scena più realistica e animata, D37-D41)
 Card corrente: #60 (erba, S12-S13), criteri S12-S14 e divisione erba/porta approvati dall'utente il 2026-12-30; in corso pianificatore e architetto, poi designer e sviluppo
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
-Ordine: #60 (erba), porta (card da creare), #58, #59, #61; #58, #59 e #61 restano in New finché non si definiscono
+Ordine: #60 (erba), #62 (porta, solo dopo la conferma dello stile dell'erba da parte dell'utente), #58, #59, #61; #58, #59 e #61 restano in New finché non si definiscono
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55), #56 (PR #57)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
@@ -35,3 +35,4 @@ Note:
 - Kanban: la colonna New (opzione 87913283), creata dall'utente, contiene schede con poche informazioni. Non si sviluppano: prima si definiscono con l'utente, il product-owner scrive i criteri e poi passano in Todo.
 - Id nel Project: #58 PVTI_lAHOAPLM184BxONHzhWh7yc, #59 PVTI_lAHOAPLM184BxONHzhWh73g, #60 PVTI_lAHOAPLM184BxONHzhWh7_M, #61 PVTI_lAHOAPLM184BxONHzhWh8EE.
 - Tag v1.0.1 sul commit pubblicato 5ba3ade, chiesta dall'utente come milestone.
+- Id nel Project della #62: PVTI_lAHOAPLM184BxONHzhWiTHc.
