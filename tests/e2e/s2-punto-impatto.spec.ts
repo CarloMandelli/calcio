@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { senzaPubblico } from '../supporto/pubblico'
 
 const FORMATI = [
   { width: 360, height: 640, pallone: { x: 16, y: 456, lato: 168 }, pannello: 416 },
@@ -235,6 +236,7 @@ test.describe('taglia compatta', () => {
 })
 
 test('D04 scegliere il punto non cambia la scena: niente traiettorie né bersagli', async ({ page }) => {
+  await senzaPubblico(page)
   await apriTiro(page, { seed: 42 })
   await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(720)
   const pixel = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())

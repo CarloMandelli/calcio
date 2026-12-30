@@ -2,7 +2,10 @@ import type { Page } from '@playwright/test'
 import type { Vec3 } from '../../src/comune/tipi'
 import { interpola } from '../../src/comune/vettori'
 import type { Proiezione, Punto } from '../../src/rendering/proiezione'
+import { creaRete } from '../../src/rendering/rete'
+import { MISURE } from './misure'
 import { contrasto, luminanza, type Pixel } from './prato'
+import { riconosciFascia, type FinestraFascia } from './pubblico'
 
 // Misure della porta di S4.1, scritte qui: interne, più il raggio di pali e traversa
 export const [META_PORTA, ALTEZZA_PORTA, RAGGIO_PALO] = [3.66, 2.44, 0.06]
@@ -13,7 +16,7 @@ const PUNTA_OMBRA = 1.4
 type Ritaglio = { x: number; y: number; width: number; height: number }
 /** La scena prima e dopo il disegno di pali e traversa, e questi ultimi da soli su un fondo trasparente. */
 type Copia = 'dietro' | 'pali' | 'soli'
-type FinestraPorta = typeof window & { osservaPali: boolean } & Record<Copia, HTMLCanvasElement>
+type FinestraPorta = FinestraFascia & { osservaPali: boolean } & Record<Copia, HTMLCanvasElement>
 export type Pali = Record<Copia, Pixel> & { ritaglio: Ritaglio }
 
 /**
@@ -25,6 +28,7 @@ export async function osservaPali(page: Page, p: Proiezione) {
   const [xs, ys] = [angoli.map((q) => q.x), angoli.map((q) => q.y)]
   const [x, y] = [Math.floor(Math.min(...xs) - 12) * 2, Math.floor(Math.min(...ys) - 12) * 2]
   const ritaglio = { x, y, width: Math.ceil(Math.max(...xs) + 12) * 2 - x, height: Math.ceil(Math.max(...ys) + 12) * 2 - y }
+  await riconosciFascia(page)
   await page.addInitScript(({ x, y, width, height }) => {
     const finestra = window as FinestraPorta
     finestra.osservaPali = true
@@ -68,7 +72,8 @@ export async function osservaPali(page: Page, p: Proiezione) {
       stroke.call(ctx)
     }
     c.stroke = function (this: CanvasRenderingContext2D) {
-      const osserva = finestra.osservaPali && this.canvas.id === 'scena'
+      // Ridisegnando la fascia del pubblico i pali sono tagliati
+      const osserva = finestra.osservaPali && !finestra.fascia && this.canvas.id === 'scena'
       const colore = String(this.strokeStyle)
       if (osserva && luci.includes(colore)) copia(this.canvas, 'dietro')
       stroke.call(this)
@@ -119,14 +124,13 @@ type Profilo = {
 }
 
 /** Luminanza di cielo, tribuna o prato attorno a un punto della scena, su 8 × 8 px CSS come in S12.3: figure, rete e pali non contano. */
-export function sfondoDaLetti({ terreno, scena, cima }: { terreno: Pixel; scena: Pixel; cima: number }) {
+export function sfondoDaLetti({ terreno, cima, pubblico, alto }: { terreno: Pixel; cima: number; pubblico: Pixel; alto: number }) {
   return (x: number, y: number) => {
     const valori: number[] = []
     for (let j = Math.floor(y * 2) - 8; j < Math.floor(y * 2) + 8; j++) {
       for (let i = Math.floor(x * 2) - 8; i < Math.floor(x * 2) + 8; i++) {
-        // Sopra l'orizzonte il colore dipende solo dalla riga: si legge al bordo della scena, dove non c'è altro
-        const [{ dati, larghezza }, colonna, riga] = j >= cima + 1 ? [terreno, i, j - cima] : [scena, 2, Math.min(j, cima - 1)]
-        const k = 4 * (riga * larghezza + colonna)
+        const [{ dati, larghezza }, riga] = j >= cima + 1 ? [terreno, j - cima] : [pubblico, Math.min(j, cima - 1) - alto]
+        const k = 4 * (riga * larghezza + i)
         valori.push(luminanza(dati[k]!, dati[k + 1]!, dati[k + 2]!))
       }
     }
@@ -270,6 +274,59 @@ export function filiDiritti(): Vec3[][] {
     ...passi(8).map((t) => t * Y).map((y) => linea({ x: -X, y, z: 0 }, { x: -X, y, z: -P }, { x: X, y, z: -P }, { x: X, y, z: 0 })),
     ...passi(5).map((t) => -t * P).map((z) => linea({ x: -X, y: 0, z }, { x: -X, y: Y, z }, { x: X, y: Y, z }, { x: X, y: 0, z })),
   ]
+}
+
+/** #AFC1D4 (design §4, "Porta"). */
+const COLORE_RETE = [175, 193, 212]
+/** Da questa quota in su la rete, nei rigori, ha dietro gli spettatori e non il parapetto o il prato. */
+const RETE_ALTA = 2.05
+
+/**
+ * Cerca sulla scena i fili della rete a riposo, dove dovrebbero passare, confrontando ogni pixel con ciò che ha dietro:
+ * il pubblico sopra l'orizzonte, il terreno sotto. `visti` sono i punti in cui il colore della rete si riconosce.
+ */
+export function cercaRete(
+  { terreno, scena, cima, pubblico, alto }: { terreno: Pixel; scena: Pixel; cima: number; pubblico: Pixel; alto: number },
+  p: Proiezione,
+  coperto: (q: Punto) => boolean,
+) {
+  const vuoto = () => ({ punti: 0, visti: 0 })
+  const conto = { bassa: vuoto(), alta: vuoto(), davantiAlPubblico: vuoto() }
+  const spessore = Math.max(3, 2 * RAGGIO_PALO * p.scala({ x: 0, y: 0, z: 0 }))
+  const vertici = [[-ASSE.x, 0], [-ASSE.x, ASSE.y], [ASSE.x, ASSE.y], [ASSE.x, 0]].map(([x, y]) => p.proietta({ x: x!, y: y!, z: 0 }))
+  const suiPali = (q: Punto) =>
+    vertici.slice(1).some((b, i) => {
+      const a = vertici[i]!
+      const [dx, dy] = [b.x - a.x, b.y - a.y]
+      const t = Math.min(1, Math.max(0, ((q.x - a.x) * dx + (q.y - a.y) * dy) / (dx * dx + dy * dy)))
+      return Math.hypot(q.x - a.x - t * dx, q.y - a.y - t * dy) < spessore / 2 + 1.5
+    })
+  const leggi = ({ dati, larghezza }: Pixel, i: number, j: number) => [...dati.subarray(4 * (j * larghezza + i), 4 * (j * larghezza + i) + 3)]
+  for (const filo of creaRete(MISURE).fili) {
+    filo.slice(1).forEach((b, n) => {
+      const punto = interpola(filo[n]!, b, 0.5)
+      const q = p.proietta(punto)
+      const [i, j] = [Math.floor(q.x * 2), Math.floor(q.y * 2)]
+      // La riga dell'orizzonte mescola prato e tribuna
+      if (i < 0 || i >= scena.larghezza || Math.abs(j - cima) < 2 || suiPali(q) || coperto(q)) return
+      const davanti = j < cima
+      const fondo = davanti ? leggi(pubblico, i, j - alto) : leggi(terreno, i, j - cima)
+      const letto = leggi(scena, i, j)
+      // Quanto il pixel va dal fondo verso il colore della rete: 0,60 al centro del filo, meno se coperto in parte
+      const [verso, tutto] = [0, 1, 2].reduce(
+        ([v, t], c) => [v! + (letto[c]! - fondo[c]!) * (COLORE_RETE[c]! - fondo[c]!), t! + (COLORE_RETE[c]! - fondo[c]!) ** 2],
+        [0, 0],
+      )
+      const visto = verso! / tutto! > 0.25 && verso! / tutto! < 0.7
+      const zone = [punto.y >= RETE_ALTA ? conto.alta : conto.bassa]
+      if (davanti && punto.y >= RETE_ALTA) zone.push(conto.davantiAlPubblico)
+      for (const zona of zone) {
+        zona.punti++
+        if (visto) zona.visti++
+      }
+    })
+  }
+  return conto
 }
 
 /** Di quanti px, al massimo, un vertice disegnato si scosta dalla propria linea diritta. */

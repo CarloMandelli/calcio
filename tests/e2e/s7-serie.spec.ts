@@ -8,6 +8,7 @@ import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
 import { registraProblemi } from '../supporto/problemi'
+import { ridisegniMassimi, senzaPubblico } from '../supporto/pubblico'
 import { ATTESA, calcia, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, FOTOGRAMMA_RADO, fotogrammiRadi, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 /** Con questo seed ognuno dei primi sei tiri, dal centro, può essere gol oppure no: dipende dalla potenza. */
@@ -97,6 +98,7 @@ for (const { width, height } of FORMATI) {
         // La serie non si può dividere: fotogrammi radi e il doppio del limite predefinito
         test.setTimeout(60_000)
         const problemi = registraProblemi(page, new URL(baseURL!).host)
+        await senzaPubblico(page)
         await apri(page)
         await fotogrammiRadi(page)
         const scenaIniziale = await immagine(page)
@@ -265,7 +267,7 @@ test('S7.7 doppio tocco su "Rigioca", sopra il pallone: il punto resta al centro
   expect(Number((await dati(page)).v)).toBeGreaterThan(0.2)
 })
 
-test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ page }) => {
+test('S7.7 S15.8 S15.18 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ page }) => {
   await page.addInitScript(() => {
     const conti = { fotogrammi: 0, timer: 0, dissolvenze: 0, ascoltatori: 0 }
     Object.assign(window, { conti })
@@ -293,7 +295,9 @@ test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ pag
   const { ascoltatori } = await conti()
   expect(ascoltatori).toBeGreaterThan(0)
   const elementiIniziali = await elementi()
-  await finoAllUltimoEsito(page)
+  // L'ultimo è un gol: finita la serie, anche l'esultanza del pubblico deve fermarsi (S15.8)
+  await finoAllUltimoEsito(page, pressionePer(4, 'Gol').ms)
+  expect((await dati(page)).esito).toBe('Gol')
   await dopoLEsito(page)
   const finita = await conti()
   expect(finita.ascoltatori, 'cinque tiri non aggiungono ascoltatori').toBe(ascoltatori)
@@ -308,10 +312,20 @@ test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ pag
 
   await page.locator('#rigioca').tap()
   const nuova = await dati(page)
-  await page.clock.runFor(10_000)
+  // In mira si muove solo il pubblico, 12 volte al secondo: un timer e un fotogramma ciascuna, senza crescere nel tempo
+  let prima = finita
+  for (let i = 0; i < 2; i++) {
+    await page.clock.runFor(5000)
+    const { fotogrammi, timer, ...altro } = await conti()
+    for (const [nome, quanti] of [['fotogrammi', fotogrammi! - prima.fotogrammi!], ['timer', timer! - prima.timer!]] as const) {
+      expect(quanti, nome).toBeGreaterThan(40)
+      expect(quanti, nome).toBeLessThanOrEqual(ridisegniMassimi(5000))
+    }
+    // "Rigioca" non aggiunge ascoltatori
+    expect(altro).toEqual({ dissolvenze: finita.dissolvenze, ascoltatori: finita.ascoltatori })
+    prima = await conti()
+  }
   expect(await dati(page)).toEqual(nuova)
-  // Compresi gli ascoltatori: "Rigioca" non ne aggiunge
-  expect(await conti()).toEqual(finita)
   expect(await elementi()).toBe(elementiIniziali)
 })
 

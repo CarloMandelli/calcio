@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../src/comune/tipi'
 import { creaFineTiro } from '../../src/rendering/fine-tiro'
-import { disegnaScena, type Vista } from '../../src/rendering/scena'
+import { disegnaScena, type Strati, type Vista } from '../../src/rendering/scena'
 import type { PuntoScia } from '../../src/rendering/scia'
 import type { Strato } from '../../src/rendering/strato'
 import type { Scenario } from '../../src/simulazione/scenario'
@@ -11,6 +11,9 @@ export const LARGHEZZA = 360
 export const ALTEZZA = 368
 
 type Punto = { x: number; y: number }
+
+/** Al posto della tribuna: gli unit test del resto della scena non la disegnano. */
+export const SENZA_TRIBUNA: Pick<Strati, 'tribuna' | 'pubblico'> = { tribuna: { copia() {} }, pubblico: { cima: () => 0, disegna() {} } }
 
 /** Un tracciato riempito o solo tratteggiato; di un cerchio c'è il centro. `contorni` sono i punti divisi a ogni `moveTo`. */
 export type Forma = { tipo: 'fondo' | 'tratto'; colore: string; opacita: number; spessore: number; punti: Punto[]; contorni: Punto[][] }
@@ -65,7 +68,8 @@ export function disegnaPerFinta(
     istantanea,
     scia,
     fine: istantanea.esito && { movimento: creaFineTiro(istantanea, MISURE, false), tempo: tempoFine },
+    pubblico: { tempo: 0, esultanza: null },
   }
-  disegnaScena(canvas as unknown as HTMLCanvasElement, MISURE, vista, { terreno: strato, rete: strato })
+  disegnaScena(canvas as unknown as HTMLCanvasElement, MISURE, vista, { terreno: strato, rete: strato, ...SENZA_TRIBUNA })
   return { forme, triangolo }
 }

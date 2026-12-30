@@ -21,9 +21,14 @@ export function creaStrato(creaCanvas: () => HTMLCanvasElement): Strato {
       if (chiave !== disegnata) {
         const nascosto = canvas.getContext('2d')
         if (!nascosto) return disegna(ctx)
-        // Assegnare le misure, anche uguali, svuota il canvas e ne azzera le impostazioni
-        canvas.width = area.larghezza
-        canvas.height = area.altezza
+        // Assegnare le misure ricrea il canvas: per chi cambia più volte al secondo basta svuotarlo
+        if (canvas.width !== area.larghezza || canvas.height !== area.altezza) {
+          canvas.width = area.larghezza
+          canvas.height = area.altezza
+        } else {
+          nascosto.setTransform(1, 0, 0, 1, 0, 0)
+          nascosto.clearRect(0, 0, area.larghezza, area.altezza)
+        }
         const { a, b, c, d, e, f } = ctx.getTransform()
         nascosto.setTransform(a, b, c, d, e - area.x, f - area.y)
         disegna(nascosto)

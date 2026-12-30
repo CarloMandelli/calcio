@@ -6,6 +6,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { senzaPubblico } from '../supporto/pubblico'
 import { DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
 const PARTENZA = { x: 0, y: 0.11, z: 11 }
@@ -125,6 +126,7 @@ const GRUPPI = [
 for (const [gruppo, { seed, tiri }] of GRUPPI.entries()) {
   test(`S7.4 S7.5 sei tiri con annulli in mezzo, seed ${seed}: ogni esito è quello simulato, gli annulli non contano e lo stato torna quello iniziale`, async ({ page }) => {
     test.setTimeout(120_000)
+    await senzaPubblico(page)
     await apri(page, seed)
     const immagine = () => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
     // Finché la scena non è disegnata il canvas ha la misura predefinita, 300 px

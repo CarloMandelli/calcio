@@ -8,9 +8,10 @@ import { creaScenario, type Scenario } from '../../src/simulazione/scenario'
 import { creaTiro, istantaneaIniziale } from '../../src/simulazione/tiro'
 import { apriRegistrando, type Finestra, type Punto } from '../supporto/disegni'
 import { MISURE } from '../supporto/misure'
-import { ALTEZZA_PORTA, filiDiritti, META_PORTA, misuraOmbre, osservaPali, profiliPali, scostamentoDallaGriglia, sfondoDaLetti } from '../supporto/porta'
+import { ALTEZZA_PORTA, cercaRete, filiDiritti, META_PORTA, misuraOmbre, osservaPali, profiliPali, scostamentoDallaGriglia, sfondoDaLetti } from '../supporto/porta'
 import { leggiTerrenoEScena, osservaTerreno, type Pixel } from '../supporto/prato'
 import { registraProblemi } from '../supporto/problemi'
+import { leggiPubblico, nascondiPubblico, osservaPubblico, senzaPubblico } from '../supporto/pubblico'
 import { calcia, finoAllEsito, fotogrammiRadi } from '../supporto/serie'
 
 const FORMATI = [
@@ -57,15 +58,19 @@ for (const { width, height, scena } of FORMATI) {
         const scenario = creaScenario(modalita, mescola(seed, 0))
         const p = creaProiezione(modalita, scenario.partenza, width, scena)
         await osservaTerreno(page)
+        await osservaPubblico(page)
         const pali = await osservaPali(page, p)
         await apriRegistrando(page, seed, modalita)
         await expect.poll(() => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).width)).toBe(width * 2)
 
         const { terreno, scena: vista, cima } = await leggiTerrenoEScena(page)
-        const sfondo = sfondoDaLetti({ terreno, scena: vista, cima })
+        // Con l'orologio fermo è il pubblico che si vede nella scena appena letta
+        const dietroAllaRete = await leggiPubblico(page)
         const misure: Record<string, unknown> = {}
         const controllaPali = async (quando: string) => {
-          const profili = profiliPali(await pali.leggi(), p, sfondo)
+          // Il pubblico si muove: si legge quello dietro ai pali osservati
+          const letti = await pali.leggi()
+          const profili = profiliPali(letti, p, sfondoDaLetti({ terreno, cima, ...(await leggiPubblico(page)) }))
           for (const [parte, letti] of Object.entries(profili)) {
             const [quota, bordo, rapporto, spessore] = [
               Math.min(...letti.map((q) => q.quota)),
@@ -120,6 +125,18 @@ for (const { width, height, scena } of FORMATI) {
           expect(Math.min(...colore(vista, Math.floor(q.x * 2), Math.floor((q.y + 0.75) * 2))), `linea di porta a ${x} m`).toBeGreaterThanOrEqual(252)
         }
         expect(linea).toBeGreaterThan(10)
+        // I fili ci sono a ogni altezza, anche davanti agli spettatori
+        const fili = cercaRete({ terreno, scena: vista, cima, ...dietroAllaRete }, p, nascosto)
+        misure.fili = fili
+        for (const parte of ['bassa', 'alta'] as const) {
+          expect(fili[parte].punti, `rete ${parte}`).toBeGreaterThan(50)
+          expect(fili[parte].visti / fili[parte].punti, `rete ${parte}: fili visti`).toBeGreaterThan(0.95)
+        }
+        // Nelle punizioni la visuale è più alta della porta: dietro la rete c'è solo il prato
+        if (modalita === 'rigori') {
+          expect(fili.davantiAlPubblico.punti, 'rete davanti al pubblico').toBeGreaterThan(50)
+          expect(fili.davantiAlPubblico.visti / fili.davantiAlPubblico.punti, 'fili visti davanti al pubblico').toBeGreaterThan(0.95)
+        } else expect(fili.davantiAlPubblico.punti).toBe(0)
         const conto = { punti: 0, fondo: 0 }
         for (let x = -3.3; x <= 3.3; x += 0.04) {
           for (let y = 0.1; y <= 1.3; y += 0.04) {
@@ -136,9 +153,12 @@ for (const { width, height, scena } of FORMATI) {
         expect(misure.fondo, 'i fili si vedono').toBeLessThan(0.9)
 
         // S14.8
+        await nascondiPubblico(page, true)
+        await page.clock.runFor(100)
         const prima = await immagine(page)
         await page.clock.runFor(1000)
         expect((await immagine(page)) === prima, 'ferma dopo 1 s').toBe(true)
+        await nascondiPubblico(page, false)
 
         // S14.4: con "Palo" cambiano le tinte, non le fasce; la rete resta a riposo
         await fotogrammiRadi(page)
@@ -169,6 +189,7 @@ for (const { width, height, scena } of FORMATI) {
 
     for (const { modalita, seed, u, v } of GOL) {
       test(`S14.7 S14.10 S14.12 ${modalita}: sul gol la rete si gonfia di almeno 4 px dove arriva il pallone e torna a riposo`, async ({ page }) => {
+        await senzaPubblico(page)
         await apriRegistrando(page, seed, modalita)
         const scenario = creaScenario(modalita, mescola(seed, 0))
         const p = creaProiezione(modalita, scenario.partenza, width, scena)

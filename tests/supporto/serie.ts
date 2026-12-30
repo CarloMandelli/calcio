@@ -60,8 +60,14 @@ export async function fotogrammiRadi(page: Page) {
   type Finestra = typeof window & { ripristina: () => void }
   await page.evaluate((ms) => {
     const { requestAnimationFrame, cancelAnimationFrame } = window
-    window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), ms)
-    window.cancelAnimationFrame = (id) => window.clearTimeout(id)
+    const radi = new Set<number>()
+    window.requestAnimationFrame = (f) => {
+      const id = window.setTimeout(() => f(performance.now()), ms)
+      radi.add(id)
+      return id
+    }
+    // Il gioco può annullarne uno chiesto prima di questa sostituzione
+    window.cancelAnimationFrame = (id) => (radi.has(id) ? window.clearTimeout(id) : cancelAnimationFrame(id))
     ;(window as Finestra).ripristina = () => Object.assign(window, { requestAnimationFrame, cancelAnimationFrame })
   }, FOTOGRAMMA_RADO)
   return () => page.evaluate(() => (window as Finestra).ripristina())

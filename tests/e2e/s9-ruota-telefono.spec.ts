@@ -5,6 +5,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { senzaPubblico } from '../supporto/pubblico'
 import { dopoLEsito, finoAllEsito } from '../supporto/serie'
 
 const SEED = 42
@@ -113,6 +114,7 @@ test('S9.3 ruotando durante la carica il tiro è annullato e non conta', async (
 })
 
 test('S9.3 ruotando durante il volo il tiro prosegue e finisce come senza rotazione', async ({ page }) => {
+  await senzaPubblico(page)
   const tira = async () => {
     const p = await punto(page, '#tira')
     await dito(page, undefined, '#tira').appoggia(p)

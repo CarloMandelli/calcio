@@ -6,6 +6,7 @@ import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
 import { apriRegistrando, scartoPortiere, type Finestra } from '../supporto/disegni'
+import { senzaPubblico } from '../supporto/pubblico'
 import { ATTESA, calcia } from '../supporto/serie'
 
 /** `resto`: per quanti secondi, almeno, il portiere si muove ancora dopo l'esito. */
@@ -23,6 +24,7 @@ for (const { nome, modalita, seed, u, v, ms, esito, posa, resto, ridotto } of CA
     test.use({ contextOptions: { reducedMotion: ridotto ? 'reduce' : 'no-preference' } })
 
     test('S5.10 S7.2 S7.3 il portiere si piega, si tuffa e finisce il movimento senza salti, poi la scena è ferma', async ({ page }) => {
+      await senzaPubblico(page)
       await apriRegistrando(page, seed, modalita)
       await calcia(page, ms, { u, v })
       const { letti, partenza } = await page.locator('#gioco').evaluate((e) => {

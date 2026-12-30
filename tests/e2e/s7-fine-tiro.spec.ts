@@ -9,6 +9,7 @@ import { creaTiro } from '../../src/simulazione/tiro'
 import { apriRegistrando as apri, scartoPortiere, type Finestra, type Punto } from '../supporto/disegni'
 import { dito } from '../supporto/gesti'
 import { MISURE } from '../supporto/misure'
+import { ridisegniMassimi, senzaPubblico } from '../supporto/pubblico'
 import { ATTESA, dopoLEsito } from '../supporto/serie'
 
 const PARTENZA = { x: 0, y: 0.11, z: 11 }
@@ -96,6 +97,7 @@ for (const { width, height, scena } of FORMATI) {
 
     for (const caso of TIRI) {
       test(`S7.1 S7.2 S7.3 ${caso.nome}: situazione ${caso.situazione}`, async ({ page }) => {
+        await senzaPubblico(page)
         await apri(page, caso.seed)
         const { tiro, finale, movimento, partenza } = await tira(page, caso)
         // 1,9 s di movimento più un passo e un fotogramma; poi ferma finché si prepara il tiro successivo
@@ -161,6 +163,7 @@ for (const { width, height, scena } of FORMATI) {
 }
 
 test('S7.2 D16: un pallone tornato in campo e ancora in aria sparisce a 1,5 s, poi la scena è ferma', async ({ page }) => {
+  await senzaPubblico(page)
   await apri(page, 0)
   const { finale, movimento, partenza } = await tira(page, {
     nome: 'palo che torna in campo, alto',
@@ -212,6 +215,7 @@ test('il passaggio dal volo al movimento finale non ha scatti', async ({ page })
 
 for (const ms of [20, 200, 900]) {
   test(`S7.6 toccando i comandi ${ms} ms dopo l'esito il movimento finisce, e il tiro successivo riparte da capo`, async ({ page }) => {
+    await senzaPubblico(page)
     await apri(page, GOL.seed)
     const iniziale = await immagine(page)
     const { finale } = await tira(page, GOL)
@@ -226,8 +230,11 @@ for (const ms of [20, 200, 900]) {
     expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', u: '0', v: '0' })
     expect((await immagine(page)) === iniziale).toBe(true)
     const disegni = await quantiDisegni(page)
+    const quanteFasce = () => page.evaluate(() => (window as Finestra).fasce.length)
+    const fasce = await quanteFasce()
     await page.clock.runFor(2500)
     expect(await quantiDisegni(page), 'nessun ciclo rimasto acceso').toBe(disegni)
+    expect((await quanteFasce()) - fasce, 'solo il pubblico, 12 volte al secondo').toBeLessThanOrEqual(ridisegniMassimi(2500))
     expect((await immagine(page)) === iniziale).toBe(true)
 
     // Il tiro dopo parte dal dischetto con la rete ferma

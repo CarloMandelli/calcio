@@ -7,6 +7,7 @@ import { disegnaScena, type Vista } from '../../src/rendering/scena'
 import { creaStrato } from '../../src/rendering/strato'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { istantaneaIniziale, type Istantanea } from '../../src/simulazione/tiro'
+import { SENZA_TRIBUNA } from '../supporto/canvas-finto'
 import { MISURE } from '../supporto/misure'
 
 type Chiamata = [nome: string, ...valori: unknown[]]
@@ -82,7 +83,7 @@ describe('S13.5 prato e rete a riposo si preparano una volta per scenario e form
   function prova(modalita: Modalita = 'punizioni') {
     const scena = canvasFinto(360, 368)
     const nascosti = { terreno: canvasFinto(), rete: canvasFinto() }
-    const strati = { terreno: creaStrato(() => nascosti.terreno.canvas), rete: creaStrato(() => nascosti.rete.canvas) }
+    const strati = { terreno: creaStrato(() => nascosti.terreno.canvas), rete: creaStrato(() => nascosti.rete.canvas), ...SENZA_TRIBUNA }
     const scenario = creaScenario(modalita, 7)
     const vista: Vista = {
       modalita,
@@ -90,6 +91,7 @@ describe('S13.5 prato e rete a riposo si preparano una volta per scenario e form
       istantanea: istantaneaIniziale(scenario),
       scia: [],
       fine: null,
+      pubblico: { tempo: 0, esultanza: null },
     }
     const quante = () => [nascosti.terreno.chiamate.length, nascosti.rete.chiamate.length]
     /** Dice se terreno e rete a riposo sono stati ridisegnati: sempre insieme. */
@@ -103,12 +105,13 @@ describe('S13.5 prato e rete a riposo si preparano una volta per scenario e form
     return { scena, vista, disegna }
   }
 
-  it('stesso scenario: pallone, figure, esito e rete che si gonfia non li rifanno', () => {
+  it('stesso scenario: pallone, figure, pubblico, esito e rete che si gonfia non li rifanno', () => {
     const { scena, vista, disegna } = prova()
     expect(disegna()).toBe(true)
     expect(disegna()).toBe(false)
     const pallone = { ...vista.istantanea.pallone, posizione: { x: 0, y: 1, z: 5 } }
     expect(disegna({ istantanea: { ...vista.istantanea, tempo: 0.5, pallone, portiere: null } })).toBe(false)
+    expect(disegna({ pubblico: { tempo: 3, esultanza: 0.4 } })).toBe(false)
 
     // Solo mentre si gonfia la rete si disegna sulla scena; prima, dopo e senza tocchi si copia
     const inRete = { posizione: { x: 1, y: 1, z: -0.12 }, velocita: { x: 0, y: 0, z: -15 }, effetto: { x: 0, y: 0, z: 0 } }

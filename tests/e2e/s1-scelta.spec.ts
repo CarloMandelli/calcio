@@ -7,7 +7,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito } from '../supporto/gesti'
-import { calcia, dopoLEsito, DOPPIO_TOCCO, finoAllEsito, finoAllUltimoEsito } from '../supporto/serie'
+import { calcia, dopoLEsito, DOPPIO_TOCCO, finoAllEsito, finoAllUltimoEsito, fotogrammiRadi } from '../supporto/serie'
 
 const SEED = 42
 const FORMATI = [
@@ -203,6 +203,8 @@ test('S7.7 S1.2 "Cambia modalità" torna alla scelta; dito già appoggiato e toc
   await apriTiro(page, { seed: SEED })
   await page.clock.pauseAt(60_000)
   await finoAllUltimoEsito(page)
+  // Radi anche dopo la serie: qui contano i tocchi, non la fluidità, e WebKit in CI è lento
+  await fotogrammiRadi(page)
 
   // Il dito era su "Tira" quando la serie è finita: alzandolo, il tocco cade su "Cambia modalità"
   const tira = (await page.locator('#tira').boundingBox())!
