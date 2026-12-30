@@ -61,6 +61,11 @@ export function piediAl({ giocatori, ritardo, altezza }: Barriera, tempo: number
   return giocatori.map((g) => ({ ...g, y }))
 }
 
+/** Secondi dalla partenza del tiro dopo i quali i giocatori sono di nuovo a terra. */
+export function fineSalto({ ritardo, altezza }: Barriera): number {
+  return ritardo + 2 * Math.sqrt((2 * altezza) / GRAVITA)
+}
+
 /** I corpi dei giocatori `tempo` secondi dopo la partenza del tiro. */
 export function capsuleAl(b: Barriera, tempo: number): Capsula[] {
   return piediAl(b, tempo).map((piedi) => ({

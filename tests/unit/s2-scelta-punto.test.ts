@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { riduci, statoIniziale, type Fase } from '../../src/gioco/stato'
+import { riduci, type StatoPartita } from '../../src/gioco/stato'
 import { descriviEffetto } from '../../src/rendering/effetto'
+import { applica, primoTiro } from '../supporto/stato'
 
 describe('riga dell\'effetto (design §5)', () => {
   it.each([
@@ -32,15 +33,15 @@ describe('riga dell\'effetto (design §5)', () => {
 
 describe('S2.3 scelta del punto', () => {
   it('in mira cambia solo il punto, ogni volta che serve', () => {
-    const iniziale = statoIniziale(42)
-    const primo = riduci(iniziale, { tipo: 'punto', u: 0.3, v: -0.4 })
+    const iniziale = primoTiro(42)
+    const primo = applica(iniziale, { tipo: 'punto', u: 0.3, v: -0.4 })
     expect(primo).toEqual({ ...iniziale, comando: { u: 0.3, v: -0.4, potenza: 0 } })
-    expect(riduci(primo, { tipo: 'punto', u: -0.1, v: 0.2 }).comando).toEqual({ u: -0.1, v: 0.2, potenza: 0 })
+    expect(applica(primo, { tipo: 'punto', u: -0.1, v: 0.2 }).comando).toEqual({ u: -0.1, v: 0.2, potenza: 0 })
     expect(iniziale.comando).toEqual({ u: 0, v: 0, potenza: 0 })
   })
 
-  it.each<Fase>(['carica', 'volo', 'esito'])('in fase %s il punto non cambia', (fase) => {
-    const stato = { ...statoIniziale(42), fase }
+  it.each<StatoPartita['fase']>(['carica', 'volo', 'esito'])('in fase %s il punto non cambia', (fase) => {
+    const stato = { ...primoTiro(42), fase }
     expect(riduci(stato, { tipo: 'punto', u: 0.3, v: -0.4 })).toBe(stato)
   })
 })

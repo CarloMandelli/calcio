@@ -75,12 +75,20 @@ export function istantaneaIniziale(s: Scenario): Istantanea {
     tempo: 0,
     pallone: { posizione: { ...s.partenza }, velocita: { ...fermo }, effetto: { ...fermo } },
     portiere: portiereFermo(s.portiere),
-    barriera: s.modalita === 'punizioni' ? piediAl(s.barriera, 0) : null,
+    barriera: piediBarriera(s, 0),
     ultimoContatto: null,
     esito: null,
     arrivo: null,
     uscita: null,
   }
+}
+
+/**
+ * Piedi dei giocatori `tempo` secondi dopo la partenza del tiro, anche oltre la sua fine: il disegno completa così il
+ * salto dopo l'esito. null senza barriera.
+ */
+export function piediBarriera(s: Scenario, tempo: number): Vec3[] | null {
+  return s.modalita === 'punizioni' ? piediAl(s.barriera, tempo) : null
 }
 
 /** Arrivo senza ostacoli: dipende da modalità, partenza e comando, non dal seed. */

@@ -151,8 +151,10 @@ test.describe('aperto in orizzontale', () => {
   const schermo = { width: 568, height: 320 }
   test.use({ viewport: schermo, screen: schermo })
 
-  test('S9.1 S9.3 a 568 × 320 l\'invito a ruotare si legge per intero e copre tutto', async ({ page, browserName }) => {
-    await apriTiro(page, { seed: SEED })
+  test('S9.1 S9.3 a 568 × 320 l\'invito a ruotare si legge per intero e copre la scelta, che torna in verticale', async ({ page, browserName }) => {
+    // Non apriTiro: in orizzontale la scelta non risponde
+    await page.goto(`./?seed=${SEED}`)
+    await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'scelta')
     const titolo = velo(page).getByRole('heading', { level: 1, name: 'Ruota il telefono', exact: true })
     const testo = velo(page).getByText(TESTO, { exact: true })
     for (const elemento of [velo(page).locator('svg'), titolo, testo]) {
@@ -166,7 +168,15 @@ test.describe('aperto in orizzontale', () => {
     await expect(velo(page)).toHaveCSS('background-color', 'rgb(14, 27, 42)')
     expect(await velo(page).boundingBox()).toEqual({ x: 0, y: 0, ...schermo })
 
-    await ruota(page, { width: 320, height: 568 })
+    // Non `ruota`, che aspetta la scena: nella scelta non si disegna
+    await page.setViewportSize({ width: 320, height: 568 })
+    await expect(velo(page)).toBeHidden()
+    await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'scelta')
+    await expect(page.getByRole('heading', { level: 1, name: 'Punizioni e rigori', exact: true })).toBeFocused()
+    for (const scelta of ['Punizioni', 'Rigori']) {
+      await expect(page.getByRole('button', { name: scelta, exact: true })).toBeInViewport({ ratio: 1 })
+    }
+    await page.locator('#rigori').tap()
     await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'mira')
     await expect(page.locator('#tira')).toBeInViewport({ ratio: 1 })
   })

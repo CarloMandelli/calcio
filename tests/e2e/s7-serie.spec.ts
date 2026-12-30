@@ -123,15 +123,16 @@ for (const { width, height } of FORMATI) {
         const titolo = page.getByRole('heading', { level: 1 })
         await expect(titolo).toHaveText('Serie finita')
         const risultato = page.getByText(`${totale} su 5`, { exact: true })
-        const rigioca = page.getByRole('button')
-        await expect(rigioca).toHaveText('Rigioca')
-        for (const elemento of [titolo, risultato, page.getByText('Rigori', { exact: true }).last(), rigioca]) {
+        await expect(page.getByRole('button')).toHaveText(['Rigioca', 'Cambia modalità'])
+        const rigioca = page.getByRole('button', { name: 'Rigioca', exact: true })
+        const cambia = page.getByRole('button', { name: 'Cambia modalità', exact: true })
+        for (const elemento of [titolo, risultato, page.getByText('Rigori', { exact: true }).last(), rigioca, cambia]) {
           await expect(elemento).toBeInViewport({ ratio: 1 })
         }
         await expect(titolo).toHaveCSS('font-size', '24px')
         await expect(risultato).toHaveCSS('font-size', '72px')
-        const r = (await rigioca.boundingBox())!
-        expect(r).toEqual({ x: 16, y: height - 24 - 56, width: width - 32, height: 56 })
+        expect(await rigioca.boundingBox()).toEqual({ x: 16, y: height - 24 - 56 - 12 - 56, width: width - 32, height: 56 })
+        expect(await cambia.boundingBox()).toEqual({ x: 16, y: height - 24 - 56, width: width - 32, height: 56 })
         expect(await scorrimento(page)).toEqual([0, 0])
         for (const nascosto of ['#barra p', '#scena', '#tira', '#pallone', '#esito']) {
           await expect(page.locator(nascosto).first()).toBeHidden()
@@ -247,7 +248,7 @@ test('S7.7 doppio tocco su "Rigioca", sopra il pallone: il punto resta al centro
   // Un tocco dopo la pausa vale
   await page.clock.runFor(DOPPIO_TOCCO)
   await page.touchscreen.tap(p.x, p.y)
-  expect(Number((await dati(page)).v)).toBeLessThan(-0.2)
+  expect(Number((await dati(page)).v)).toBeGreaterThan(0.2)
 })
 
 test('S7.7 a serie finita e dopo "Rigioca" non resta acceso nulla', async ({ page }) => {

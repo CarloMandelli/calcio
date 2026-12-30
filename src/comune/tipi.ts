@@ -2,8 +2,8 @@ export type Vec3 = { x: number; y: number; z: number }
 
 export type Modalita = 'rigori' | 'punizioni'
 
-/** Modalità con interfaccia e scena: con la #16 diventa `Modalita` e il compilatore indica cosa manca. */
-export type ModalitaGiocabile = Exclude<Modalita, 'punizioni'>
+/** Ciò che occupa lo schermo, sotto l'eventuale "Ruota il telefono". */
+export type Schermata = 'scelta' | 'tiro' | 'fine'
 
 /** Punto di impatto in frazioni del raggio (u a destra, v in alto) e potenza 0-1. */
 export type Comando = { u: number; v: number; potenza: number }

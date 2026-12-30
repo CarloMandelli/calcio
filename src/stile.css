@@ -189,6 +189,10 @@ h1 {
   --fondo-icona: #ffffff;
 }
 
+[data-esito='Barriera'] {
+  --fondo-icona: #ff9f5a;
+}
+
 [data-esito='Fuori'] {
   --fondo-icona: #afc1d4;
 }
@@ -468,11 +472,13 @@ h1 {
     0 0 0 3px var(--contorno);
 }
 
-/* Fine della serie: copre la schermata di tiro, che conserva le misure ma non si vede né si usa. */
+/* Scelta e fine della serie coprono la schermata di tiro, che conserva le misure ma non si vede né si usa. */
+[data-fase='scelta'] > :not(#scelta),
 [data-fase='fine'] > :not(#fine) {
   visibility: hidden;
 }
 
+#scelta,
 #fine {
   position: absolute;
   inset: 0;
@@ -484,8 +490,84 @@ h1 {
   text-align: center;
 }
 
+#gioco:not([data-fase='scelta']) > #scelta,
 #gioco:not([data-fase='fine']) > #fine {
   display: none;
+}
+
+#scelta h1 {
+  margin-top: 32px;
+}
+
+/* L'unico elemento che si riduce se manca spazio: occupa ciò che resta e il disegno vi sta al centro. */
+#disegno-scelta {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  max-height: 200px;
+  margin: auto 0;
+  padding: 12px 0;
+}
+
+#disegno-scelta .rete,
+#disegno-scelta .terra,
+#disegno-scelta .porta,
+#disegno-scelta .contorno {
+  fill: none;
+}
+
+#disegno-scelta .rete {
+  stroke: var(--limite);
+  stroke-width: 1.5;
+}
+
+#disegno-scelta .terra {
+  stroke: var(--bordo-tenue);
+  stroke-width: 3;
+}
+
+#disegno-scelta .porta {
+  stroke: #ffffff;
+  stroke-width: 6;
+}
+
+#disegno-scelta .contorno {
+  stroke: var(--contorno);
+  stroke-width: 8;
+}
+
+#domanda {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+
+#scelta button {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  height: 112px;
+  padding: 0 16px;
+  border: 2px solid var(--accento);
+  background: var(--riquadro);
+  color: var(--testo-secondario);
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+}
+
+#scelta button:active {
+  background: #2a435c;
+}
+
+#scelta button .titolo {
+  color: var(--testo);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+#scelta #rigori {
+  margin-top: 16px;
 }
 
 #riepilogo {
@@ -512,17 +594,12 @@ h1 {
   font-weight: 700;
 }
 
-#rigioca {
-  flex: none;
-  height: 56px;
+#scelta button,
+#fine button {
   margin: 0;
-  border: 0;
   border-radius: 16px;
-  background: var(--accento);
-  color: var(--fondo);
-  font: inherit;
-  font-size: 20px;
-  font-weight: 700;
+  font-family: inherit;
+  line-height: inherit;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -530,9 +607,30 @@ h1 {
   -webkit-tap-highlight-color: transparent;
 }
 
-#rigioca:focus-visible {
+#scelta button:focus-visible,
+#fine button:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
+}
+
+#fine button {
+  flex: none;
+  height: 56px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#rigioca {
+  border: 0;
+  background: var(--accento);
+  color: var(--fondo);
+}
+
+#fine #cambia-modalita {
+  margin-top: 12px;
+  border: 1px solid var(--bordo-tenue);
+  background: var(--riquadro);
+  color: var(--testo);
 }
 
 #invito-telefono {

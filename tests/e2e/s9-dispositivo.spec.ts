@@ -8,7 +8,7 @@ function schermo(width: number, height: number) {
 
 async function verificaAvvio(page: Page) {
   await page.goto('./')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rigori')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Punizioni e rigori')
   await expect(page.locator('#gioco')).toBeVisible()
   await expect(page.getByText('Apri il gioco dal telefono')).toHaveCount(0)
 }
@@ -47,7 +47,7 @@ test.describe('S9.1 con tocco', () => {
     test('844 × 390: si avvia, con l\'invito a ruotare', async ({ page }) => {
       await page.goto('./')
       await expect(page.getByRole('heading', { level: 1, name: 'Ruota il telefono', exact: true })).toBeVisible()
-      await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'mira')
+      await expect(page.locator('#gioco')).toHaveAttribute('data-fase', 'scelta')
       await expect(page.getByText('Apri il gioco dal telefono')).toHaveCount(0)
     })
   })

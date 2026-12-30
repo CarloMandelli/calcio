@@ -1,16 +1,22 @@
 import { mescola } from '../comune/casuale'
-import type { Comando, Esito, ModalitaGiocabile, Uscita } from '../comune/tipi'
-import { creaScenario, type ScenarioRigore } from '../simulazione/scenario'
+import type { Comando, Esito, Modalita, Uscita } from '../comune/tipi'
+import { creaScenario, type Scenario } from '../simulazione/scenario'
 import { siAnnulla } from './potenza'
-
-export type Fase = 'mira' | 'carica' | 'volo' | 'esito' | 'fine'
 
 /** Tiri di una serie (D01). */
 export const TIRI_PER_SERIE = 5
 
-export type StatoGioco = {
-  fase: Fase
-  modalita: ModalitaGiocabile
+/** Si sceglie la modalità: non c'è ancora nessun tiro. */
+export type StatoScelta = {
+  fase: 'scelta'
+  seedSerie: number
+  /** Come in `StatoPartita`, del prossimo tiro. */
+  indice: number
+}
+
+export type StatoPartita = {
+  fase: 'mira' | 'carica' | 'volo' | 'esito' | 'fine'
+  modalita: Modalita
   seedSerie: number
   /**
    * Quanti tiri sono stati preparati prima di questo, serie precedenti comprese: con il seed della serie dà il seed
@@ -25,10 +31,16 @@ export type StatoGioco = {
   uscita: Uscita | null
   comando: Comando
   /** Il tiro preparato. */
-  scenario: ScenarioRigore
+  scenario: Scenario
 }
 
+export type StatoGioco = StatoScelta | StatoPartita
+
+export type Fase = StatoGioco['fase']
+
 export type EventoGioco =
+  /** Modalità toccata nella scelta. */
+  | { tipo: 'scegli'; modalita: Modalita }
   /** Scelta del punto di impatto, già riportato entro la zona valida. */
   | { tipo: 'punto'; u: number; v: number }
   /** "Tira" premuto. */
@@ -45,14 +57,14 @@ export type EventoGioco =
   | { tipo: 'prosegui' }
   /** "Rigioca" toccato. */
   | { tipo: 'rigioca' }
+  /** "Cambia modalità" toccato. */
+  | { tipo: 'cambia-modalita' }
 
-/** Senza scelta della modalità si parte dal primo rigore di una serie. */
-export function statoIniziale(seedSerie: number): StatoGioco {
-  return rigorePronto(seedSerie, 0, 1, 0)
+export function statoIniziale(seedSerie: number): StatoScelta {
+  return { fase: 'scelta', seedSerie, indice: 0 }
 }
 
-function rigorePronto(seedSerie: number, indice: number, tiro: number, gol: number): StatoGioco {
-  const modalita = 'rigori'
+function tiroPronto(modalita: Modalita, seedSerie: number, indice: number, tiro: number, gol: number): StatoPartita {
   return {
     fase: 'mira',
     modalita,
@@ -68,7 +80,12 @@ function rigorePronto(seedSerie: number, indice: number, tiro: number, gol: numb
 }
 
 export function riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco {
+  if (stato.fase === 'scelta') {
+    return evento.tipo === 'scegli' ? tiroPronto(evento.modalita, stato.seedSerie, stato.indice, 1, 0) : stato
+  }
   switch (evento.tipo) {
+    case 'scegli':
+      return stato
     case 'punto':
       if (stato.fase !== 'mira') return stato
       return { ...stato, comando: { ...stato.comando, u: evento.u, v: evento.v } }
@@ -95,13 +112,15 @@ export function riduci(stato: StatoGioco, evento: EventoGioco): StatoGioco {
     case 'prosegui':
       if (stato.fase !== 'esito') return stato
       return stato.tiro < TIRI_PER_SERIE
-        ? rigorePronto(stato.seedSerie, stato.indice + 1, stato.tiro + 1, stato.gol)
+        ? tiroPronto(stato.modalita, stato.seedSerie, stato.indice + 1, stato.tiro + 1, stato.gol)
         : { ...stato, fase: 'fine', esito: null, uscita: null, comando: { u: 0, v: 0, potenza: 0 } }
     case 'rigioca':
-      return stato.fase === 'fine' ? rigorePronto(stato.seedSerie, stato.indice + 1, 1, 0) : stato
+      return stato.fase === 'fine' ? tiroPronto(stato.modalita, stato.seedSerie, stato.indice + 1, 1, 0) : stato
+    case 'cambia-modalita':
+      return stato.fase === 'fine' ? { fase: 'scelta', seedSerie: stato.seedSerie, indice: stato.indice + 1 } : stato
   }
 }
 
-function conPotenza(stato: StatoGioco, fase: Fase, potenza: number): StatoGioco {
+function conPotenza(stato: StatoPartita, fase: StatoPartita['fase'], potenza: number): StatoPartita {
   return { ...stato, fase, comando: { ...stato.comando, potenza } }
 }

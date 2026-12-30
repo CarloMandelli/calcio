@@ -10,12 +10,14 @@ const CUCITURE =
   'M0 -34L0 -69M33 -11L50 -16L65 -21M20 28L31 43L40 56M-20 28L-31 43L-40 56M-33 -11L-50 -16L-65 -21' +
   'M33 -79L50 -69L65 -56M-33 -79L-50 -69L-65 -56M85 7L81 26L73 45M20 83L0 85L-20 83M-73 45L-81 26L-85 7'
 
+export const PANNELLI_E_CUCITURE = `<path class="pallone-pannelli" d="${PANNELLI}" />
+    <path class="pallone-cuciture" d="${CUCITURE}" />`
+
 /** Disegno del pallone da colpire, con il cerchio che delimita la zona valida. */
 export function disegnoPallone(impattoMassimo: number): string {
   return `<svg viewBox="-100 -100 200 200" aria-hidden="true">
     <circle class="pallone-fondo" r="100" />
-    <path class="pallone-pannelli" d="${PANNELLI}" />
-    <path class="pallone-cuciture" d="${CUCITURE}" />
+    ${PANNELLI_E_CUCITURE}
     <circle class="pallone-limite" r="${impattoMassimo * 100}" />
   </svg>`
 }

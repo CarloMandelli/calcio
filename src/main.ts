@@ -1,5 +1,7 @@
 import './stile.css'
+import { fineSalto } from './avversari/barriera'
 import { leggiSeed } from './comune/casuale'
+import type { Schermata } from './comune/tipi'
 import {
   ALTEZZA_PORTA,
   DISTANZA_RIGORE,
@@ -14,10 +16,10 @@ import {
 } from './fisica/costanti'
 import { puntoValido } from './fisica/lancio'
 import { percentuale, siAnnulla } from './gioco/potenza'
-import { riduci, statoIniziale, TIRI_PER_SERIE, type EventoGioco } from './gioco/stato'
+import { riduci, statoIniziale, TIRI_PER_SERIE, type EventoGioco, type StatoGioco } from './gioco/stato'
 import { collegaMira } from './input/mira'
 import { collegaTira } from './input/pulsante-tira'
-import { collegaRigioca, osservaScambio, type Schermata } from './input/rigioca'
+import { collegaPulsante, osservaScambio } from './input/pulsanti'
 import {
   eSmartphone,
   inVerticale,
@@ -37,7 +39,7 @@ import {
 } from './rendering/interfaccia'
 import { disegnaScena } from './rendering/scena'
 import { creaScia } from './rendering/scia'
-import { creaTiro, creaVolo, istantaneaIniziale, type Volo } from './simulazione/tiro'
+import { creaTiro, creaVolo, istantaneaIniziale, piediBarriera, type Istantanea, type Volo } from './simulazione/tiro'
 
 const MISURE_CAMPO: MisureCampo = {
   larghezzaPorta: LARGHEZZA_PORTA,
@@ -57,9 +59,10 @@ const DURATA_ESITO = 2
 
 function avviaGioco(radice: HTMLElement): void {
   const seed = leggiSeed(new URLSearchParams(location.search).get('seed'))
-  let stato = statoIniziale(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!)
+  let stato: StatoGioco = statoIniziale(seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!)
   let gesti: Gesti = { ditoSulPallone: false, palloneToccato: false, ditoFuori: false, annullato: false }
-  let istantanea = istantaneaIniziale(stato.scenario)
+  /** null finché non si sceglie la modalità. */
+  let istantanea: Istantanea | null = null
   let volo: Volo | null = null
   /** Secondi mostrati dalla partenza del tiro: continuano dopo l'esito, per il movimento finale. */
   let tempoTiro = 0
@@ -75,24 +78,27 @@ function avviaGioco(radice: HTMLElement): void {
   let fotogrammaRichiesto = 0
   let avvisoAnnullo: ReturnType<typeof setTimeout> | undefined
 
-  const schermata = mostraSchermataGioco(radice, stato.modalita, {
+  const schermata = mostraSchermataGioco(radice, {
     impattoMassimo: IMPATTO_MASSIMO,
     tiriPerSerie: TIRI_PER_SERIE,
   })
-  const { gioco, scena, pallone, tira, rigioca } = schermata
+  const { gioco, scena, pallone, tira, scelte, rigioca, cambiaModalita } = schermata
 
-  const schermataAperta = (): Schermata => (stato.fase === 'fine' ? 'fine' : 'tiro')
+  const schermataAperta = (): Schermata => (stato.fase === 'scelta' || stato.fase === 'fine' ? stato.fase : 'tiro')
 
   function aggiorna() {
-    const { potenza } = stato.comando
+    const potenza = stato.fase === 'scelta' ? 0 : stato.comando.potenza
     aggiornaSchermataGioco(schermata, stato, gesti, { percentuale: percentuale(potenza), annulla: siAnnulla(potenza) })
   }
   function disegna() {
-    const { modalita, partenza } = stato.scenario
+    if (stato.fase === 'scelta' || !istantanea) return
+    const { scenario } = stato
+    const { modalita, partenza } = scenario
     disegnaScena(scena, MISURE_CAMPO, {
       modalita,
       partenza,
-      istantanea,
+      // Dopo l'esito la simulazione è finita, ma i giocatori a metà del salto tornano a terra (design §4)
+      istantanea: movimento ? { ...istantanea, barriera: piediBarriera(scenario, tempoMostrato()) } : istantanea,
       scia: scia.punti(),
       fine: movimento && { movimento, tempo: secondiDallaFine() },
       ondaRete: !movimentoRidotto(),
@@ -100,7 +106,15 @@ function avviaGioco(radice: HTMLElement): void {
   }
   /** Il volo è disegnato con un passo di ritardo: contarlo anche qui evita uno scatto al passaggio. */
   function secondiDallaFine() {
-    return Math.max(0, tempoTiro - DT - istantanea.tempo)
+    return Math.max(0, tempoTiro - DT - (istantanea?.tempo ?? 0))
+  }
+  /** Dopo l'esito, secondi dalla partenza del tiro che la scena mostra. */
+  function tempoMostrato() {
+    return (istantanea?.tempo ?? 0) + secondiDallaFine()
+  }
+  function barrieraATerra() {
+    if (stato.fase === 'scelta' || stato.scenario.modalita !== 'punizioni') return true
+    return tempoMostrato() >= fineSalto(stato.scenario.barriera)
   }
   function chiediFotogramma() {
     cancelAnimationFrame(fotogrammaRichiesto)
@@ -120,7 +134,7 @@ function avviaGioco(radice: HTMLElement): void {
   }
 
   /**
-   * Dopo l'esito la scena si ridisegna finché pallone, rete e scia si fermano; i fotogrammi continuano per contare
+   * Dopo l'esito la scena si ridisegna finché pallone, barriera, rete e scia si fermano; i fotogrammi continuano per contare
    * l'attesa. Contando i fotogrammi, e non con un timer, l'attesa si ferma quando la pagina è nascosta.
    */
   function avanzaScena(secondi: number) {
@@ -141,20 +155,25 @@ function avviaGioco(radice: HTMLElement): void {
       scia.invecchia(passati)
       lasciaScia()
       disegna()
-      scenaFerma = movimento !== null && secondiDallaFine() >= movimento.durata && scia.punti().length === 0
+      scenaFerma =
+        movimento !== null &&
+        secondiDallaFine() >= movimento.durata &&
+        barrieraATerra() &&
+        scia.punti().length === 0
     }
     if (stato.fase === 'esito' && esitoVisto >= DURATA_ESITO) prosegui({ tipo: 'prosegui' })
     else chiediFotogramma()
   }
   function lasciaScia() {
-    if (movimentoRidotto()) return
+    if (movimentoRidotto() || !istantanea) return
     if (!movimento) scia.aggiungi(istantanea.pallone.posizione)
-    else if (movimento.situazione !== 'D' && secondiDallaFine() < DURATA_MOVIMENTO) {
+    // La durata comprende anche l'onda della rete, quando il pallone è già fermo
+    else if (secondiDallaFine() < Math.min(movimento.durata, DURATA_MOVIMENTO)) {
       scia.aggiungi(movimento.posizione(secondiDallaFine()))
     }
   }
 
-  /** Dall'esito al tiro successivo o alla fine della serie, e da qui alla serie nuova: del tiro precedente non resta nulla. */
+  /** Passa a un tiro nuovo o a un'altra schermata: del tiro precedente non resta nulla. */
   function prosegui(evento: EventoGioco) {
     const dopoEsito = stato.fase === 'esito'
     const prima = schermataAperta()
@@ -164,13 +183,13 @@ function avviaGioco(radice: HTMLElement): void {
     stato = riduci(stato, evento)
     volo = null
     movimento = null
-    istantanea = istantaneaIniziale(stato.scenario)
+    if (stato.fase !== 'scelta') istantanea = istantaneaIniziale(stato.scenario)
     scia.svuota()
     if (dopoEsito && stato.fase === 'mira' && !movimentoRidotto()) dissolviScena(schermata)
     disegna()
     aggiorna()
     // Non a ogni tiro: spostare il focus troncherebbe l'annuncio dell'esito (design §9)
-    if (schermataAperta() !== prima) portaFocusAlTitolo(schermata)
+    if (schermataAperta() !== prima) portaFocusAlTitolo(schermata, schermataAperta())
   }
 
   /** La carica è finita: il tiro parte oppure è annullato. */
@@ -210,7 +229,12 @@ function avviaGioco(radice: HTMLElement): void {
     },
   })
 
-  collegaRigioca(rigioca, () => !inVerticale() || ignora('fine'), () => prosegui({ tipo: 'rigioca' }))
+  const collega = (pulsante: HTMLButtonElement, suo: Schermata, evento: EventoGioco) =>
+    collegaPulsante(pulsante, () => !inVerticale() || ignora(suo), () => prosegui(evento))
+  collega(scelte.punizioni, 'scelta', { tipo: 'scegli', modalita: 'punizioni' })
+  collega(scelte.rigori, 'scelta', { tipo: 'scegli', modalita: 'rigori' })
+  collega(rigioca, 'fine', { tipo: 'rigioca' })
+  collega(cambiaModalita, 'fine', { tipo: 'cambia-modalita' })
   // "Tira" con aria-disabled riceve ancora i tocchi: fuori da `mira` non devono aprire un gesto
   const carica = collegaTira(tira, () => stato.fase !== 'mira' || !inVerticale() || ignora('tiro'), {
     premi() {
@@ -247,7 +271,7 @@ function avviaGioco(radice: HTMLElement): void {
   seguiOrientamento()
   osservaOrientamento(() => {
     seguiOrientamento()
-    portaFocusAlTitolo(schermata)
+    portaFocusAlTitolo(schermata, schermataAperta())
   })
   // Il tempo passato con la pagina nascosta non conta, nemmeno nel primo fotogramma al rientro
   document.addEventListener('visibilitychange', () => {
