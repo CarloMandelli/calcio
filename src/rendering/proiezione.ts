@@ -30,6 +30,8 @@ export type Proiezione = {
   profondita(q: Vec3): number
   /** Pixel per metro alla profondità di `q`. */
   scala(q: Vec3): number
+  /** Pixel per metro del suolo alla riga `y` dello schermo, sotto l'orizzonte. */
+  scalaSuolo(y: number): number
   /** Presuppone un punto davanti alla visuale. */
   proietta(q: Vec3): Punto
   /** Proietta un poligono dopo aver tolto la parte troppo vicina; vuoto se non resta nulla. */
@@ -51,6 +53,7 @@ export function creaProiezione(modalita: Modalita, partenza: Vec3, larghezza: nu
 
   const profondita = (q: Vec3) => (q.x - visuale.x) * avanti.x + (q.z - visuale.z) * avanti.z
   const scala = (q: Vec3) => f / profondita(q)
+  const scalaSuolo = (y: number) => (y - yOrizzonte) / altezzaVisuale
   const proietta = (q: Vec3) => ({
     x: larghezza / 2 + scala(q) * ((q.x - visuale.x) * destra.x + (q.z - visuale.z) * destra.z),
     y: yOrizzonte - scala(q) * (q.y - altezzaVisuale),
@@ -71,5 +74,5 @@ export function creaProiezione(modalita: Modalita, partenza: Vec3, larghezza: nu
     return punti
   }
 
-  return { yOrizzonte, profondita, scala, proietta, proiettaPoligono }
+  return { yOrizzonte, profondita, scala, scalaSuolo, proietta, proiettaPoligono }
 }

@@ -65,8 +65,11 @@ async function misura(page: Page, larghezza: number) {
   // A un quarto dello schermo: dentro la porta, lontano dal portiere.
   const bianchi = tratti(await leggi(page, 'colonna', larghezza * 0.27), BIANCO)
   const traversa = bianchi[0]![1]
-  // Fuori dalla porta non c'è la rete. La linea è più sottile di 1 px: si mescola al prato, che ha il rosso sotto 50.
-  const linea = bordo.colori.findIndex(([rosso], i) => i / bordo.densita > orizzonte + 1 && rosso > 65) / bordo.densita
+  // Fuori dalla porta non c'è la rete. La linea è sottile e si mescola al prato: conta il rosso, che i fili cambiano poco.
+  // Per 40 px sotto l'orizzonte c'è di sicuro solo prato, da lì si prende la soglia
+  const inizioPrato = Math.ceil((orizzonte + 1) * bordo.densita)
+  const rossoPrato = Math.max(...bordo.colori.slice(inizioPrato, inizioPrato + 40 * bordo.densita).map(([rosso]) => rosso))
+  const linea = bordo.colori.findIndex(([rosso], i) => i > inizioPrato && rosso > rossoPrato + 19) / bordo.densita
 
   const pali = tratti(await leggi(page, 'riga', (traversa + linea) / 2), BIANCO).filter(([a, b]) => b - a >= 3)
   const porta = pali.at(-1)![0] - pali[0]![1]
@@ -107,10 +110,10 @@ for (const { width, height, ...attese } of TABELLA) {
         const letto = cielo.colori[Math.floor(y * cielo.densita)]!
         expect(vicino(letto, atteso), `cielo a ${y}: ${letto} contro ${atteso}`).toBe(true)
       }
-      // Rete #AFC1D4 al 60% sulla tribuna; ombra #0B2A16 al 45% sul dischetto bianco.
+      // Rete #AFC1D4 al 60% sulla tribuna; ombra #0B2A16 al 50% sul dischetto bianco.
       const rete = tratti(await leggi(page, 'riga', traversa + 5), [119, 138, 158])
       expect(rete.length).toBeGreaterThan(10)
-      const ombra = tratti(await leggi(page, 'colonna', width / 2), [145, 159, 150])
+      const ombra = tratti(await leggi(page, 'colonna', width / 2), [133, 149, 139])
       expect(ombra.some(([a, b]) => a >= suoloPallone - 1 && b <= suoloPallone + 8)).toBe(true)
 
       // Un guanto per lato, vicino al corpo, bordato di #14202E

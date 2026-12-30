@@ -16,16 +16,16 @@ import {
 import { lineaFrontale } from './linea-campo'
 import { nastro, type TrattoNastro } from './nastro-scia'
 import { ondeggia } from './onda-rete'
+import { disegnaPrato } from './prato'
 import { creaProiezione, type Proiezione, type Punto } from './proiezione'
 import { DURATA_SCIA, type PuntoScia } from './scia'
+import type { Terreno } from './terreno'
 
-/** Design §4. */
+/** Design §4; i colori del prato sono in prato.ts. */
 export const COLORI = {
   cieloAlto: '#0F2436',
   cieloBasso: '#1D4060',
   tribuna: '#22384D',
-  pratoChiaro: '#2E7D46',
-  pratoScuro: '#2A7341',
   linee: '#FFFFFF',
   rete: '#AFC1D4',
   pali: '#FFFFFF',
@@ -68,18 +68,15 @@ const BORDO_PARATA = 3
 /** Contorno dell'intera barriera quando devia il pallone. */
 const BORDO_DEVIAZIONE = 3
 const OPACITA_SCIA = 0.6
+/** Di pallone e giocatori: con i fili sotto, il contrasto non scende sotto quello del prato liscio della 1.0.1. */
+export const OPACITA_OMBRA = 0.5
 /** Triangolo che segue il pallone fuori inquadratura, e la sua distanza dal bordo della scena. */
 const LATO_INDICATORE = 16
 const MARGINE_INDICATORE = 8
 
 // Lunghezze in m
 const ALTEZZA_TRIBUNA = 5
-const LARGHEZZA_STRISCIA = 3
-/** Più lontano le strisce sono più sottili di un pixel e farebbero solo sfarfallio. */
-const FINE_STRISCE = -48
-/** Oltre il pallone più lontano possibile. */
-const INIZIO_STRISCE = 40
-const META_CAMPO_DISEGNATO = 200
+const META_LINEA_PORTA = 200
 const LARGHEZZA_LINEA = 0.12
 /** Spessore minimo sullo schermo della linea di porta e di quelle frontali delle aree, in px. */
 const MINIMO_LINEA_PORTA = 1.5
@@ -94,7 +91,7 @@ const AREE = [
 const MAGLIA_RETE = 0.3
 
 /** Disegna la scena adattandola alla misura attuale del canvas. */
-export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista): void {
+export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vista: Vista, terreno: Terreno): void {
   const larghezza = canvas.clientWidth
   const altezza = canvas.clientHeight
   const ctx = canvas.getContext('2d')
@@ -114,7 +111,12 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   const visibile = fine ? visibili(fine.movimento, fine.tempo, p, misure) : { pallone: true, ombra: true }
 
   disegnaSfondo(ctx, p, larghezza, altezza)
-  disegnaCampo(ctx, p, misure)
+  // Dipende solo da ciò che sta fermo durante un tiro: altro, qui, rifarebbe il prato a ogni fotogramma
+  const chiave = [vista.modalita, vista.partenza.x, vista.partenza.z, larghezza, altezza, canvas.width, canvas.height].join()
+  terreno.copia(ctx, Math.floor((p.yOrizzonte * canvas.height) / altezza), chiave, (c) => {
+    disegnaPrato(c, p, vista.partenza, larghezza, altezza)
+    disegnaLinee(c, p, misure)
+  })
   const tocco = vista.ondaRete && fine ? fine.movimento.toccoRete : null
   disegnaRete(ctx, p, misure, tocco && fine ? { punto: tocco.punto, tempo: fine.tempo - tocco.tempo } : null)
   // A terra anche durante il salto: mostra il distacco
@@ -176,12 +178,9 @@ function disegnaSfondo(ctx: CanvasRenderingContext2D, p: Proiezione, larghezza: 
   const cima = p.proietta({ x: 0, y: ALTEZZA_TRIBUNA, z: -DISTANZA_TRIBUNA }).y
   ctx.fillStyle = COLORI.tribuna
   ctx.fillRect(0, cima, larghezza, p.yOrizzonte - cima)
-
-  ctx.fillStyle = COLORI.pratoChiaro
-  ctx.fillRect(0, p.yOrizzonte, larghezza, altezza - p.yOrizzonte)
 }
 
-function disegnaCampo(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo): void {
+function disegnaLinee(ctx: CanvasRenderingContext2D, p: Proiezione, misure: MisureCampo): void {
   const riempi = (punti: Punto[]) => {
     ctx.beginPath()
     punti.forEach(({ x, y }) => ctx.lineTo(x, y))
@@ -197,11 +196,6 @@ function disegnaCampo(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misu
       ]),
     )
 
-  ctx.fillStyle = COLORI.pratoScuro
-  for (let z = FINE_STRISCE; z < INIZIO_STRISCE; z += 2 * LARGHEZZA_STRISCIA) {
-    rettangolo(-META_CAMPO_DISEGNATO, META_CAMPO_DISEGNATO, z, z + LARGHEZZA_STRISCIA)
-  }
-
   ctx.fillStyle = COLORI.linee
   const frontale = (meta: number, lontano: number, minimo: number) => {
     ctx.beginPath()
@@ -211,7 +205,7 @@ function disegnaCampo(ctx: CanvasRenderingContext2D, p: Proiezione, misure: Misu
     }
     ctx.fill()
   }
-  frontale(META_CAMPO_DISEGNATO, 0, MINIMO_LINEA_PORTA)
+  frontale(META_LINEA_PORTA, 0, MINIMO_LINEA_PORTA)
   for (const { larghezza, profondita } of AREE) {
     const x = larghezza / 2
     frontale(x, profondita - LARGHEZZA_LINEA, MINIMO_LINEA_AREA)
@@ -413,7 +407,7 @@ function disco(ctx: CanvasRenderingContext2D, { x, y }: Punto, raggio: number, c
 function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, corpo: Vec3, raggio: number): void {
   const punti = p.proiettaPoligono(cerchioATerra(corpo, raggio))
   ctx.save()
-  ctx.globalAlpha = 0.45
+  ctx.globalAlpha = OPACITA_OMBRA
   ctx.fillStyle = COLORI.ombra
   ctx.beginPath()
   punti.forEach(({ x, y }) => ctx.lineTo(x, y))

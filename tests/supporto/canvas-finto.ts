@@ -1,7 +1,8 @@
 import type { Vec3 } from '../../src/comune/tipi'
 import { creaFineTiro } from '../../src/rendering/fine-tiro'
-import { disegnaScena } from '../../src/rendering/scena'
+import { disegnaScena, type Vista } from '../../src/rendering/scena'
 import type { PuntoScia } from '../../src/rendering/scia'
+import type { Terreno } from '../../src/rendering/terreno'
 import type { Scenario } from '../../src/simulazione/scenario'
 import type { Istantanea } from '../../src/simulazione/tiro'
 import { MISURE } from './misure'
@@ -56,13 +57,16 @@ export function disegnaPerFinta(
     Object.assign(ctx, { [nome]() {} })
   }
   const canvas = { clientWidth: LARGHEZZA, clientHeight: ALTEZZA, width: 0, height: 0, getContext: () => ctx }
-  disegnaScena(canvas as unknown as HTMLCanvasElement, MISURE, {
+  // Il terreno si disegna subito sulla scena, come il resto
+  const terreno: Terreno = { copia: (_ctx, _cima, _chiave, disegna) => disegna(ctx as unknown as CanvasRenderingContext2D) }
+  const vista: Vista = {
     modalita: scenario.modalita,
     partenza: scenario.partenza,
     istantanea,
     scia,
     fine: istantanea.esito && { movimento: creaFineTiro(istantanea, MISURE), tempo: tempoFine },
     ondaRete: false,
-  })
+  }
+  disegnaScena(canvas as unknown as HTMLCanvasElement, MISURE, vista, terreno)
   return { forme, triangolo }
 }

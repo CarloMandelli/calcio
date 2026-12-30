@@ -37,8 +37,9 @@ import {
   portaFocusAlTitolo,
   type Gesti,
 } from './rendering/interfaccia'
-import { disegnaScena } from './rendering/scena'
+import { disegnaScena, type Vista } from './rendering/scena'
 import { creaScia } from './rendering/scia'
+import { creaTerreno } from './rendering/terreno'
 import { creaTiro, creaVolo, istantaneaIniziale, piediBarriera, type Istantanea, type Volo } from './simulazione/tiro'
 
 const MISURE_CAMPO: MisureCampo = {
@@ -73,6 +74,7 @@ function avviaGioco(radice: HTMLElement): void {
   /** Dopo l'esito non si muove più nulla: inutile ridisegnare. */
   let scenaFerma = false
   const scia = creaScia()
+  const terreno = creaTerreno(() => document.createElement('canvas'))
   /** Istante dell'ultimo avanzamento della scena. */
   let ultimoIstante = 0
   let fotogrammaRichiesto = 0
@@ -103,14 +105,15 @@ function avviaGioco(radice: HTMLElement): void {
           barriera: piediBarriera(scenario, tempoMostrato()),
         }
       : istantanea
-    disegnaScena(scena, MISURE_CAMPO, {
+    const vista: Vista = {
       modalita,
       partenza,
       istantanea: mostrata,
       scia: scia.punti(),
       fine: movimento && { movimento, tempo: secondiDallaFine() },
       ondaRete: !movimentoRidotto(),
-    })
+    }
+    disegnaScena(scena, MISURE_CAMPO, vista, terreno)
   }
   /** Il volo è disegnato con un passo di ritardo: contarlo anche qui evita uno scatto al passaggio. */
   function secondiDallaFine() {

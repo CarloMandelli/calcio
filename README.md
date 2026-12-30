@@ -19,6 +19,7 @@ Serve Node 24. La prima volta: `npm ci` e, per i test nel browser, `npx playwrig
 | `npm run test:e2e` | Prova il gioco in Chromium e WebKit, su una build fatta al momento |
 | `npm run build` | Crea la versione da pubblicare in `dist/` |
 | `npm run test:difficolta` | Misura a parte la difficoltà delle punizioni; serve solo se cambiano tiro, barriera o portiere |
+| `npm run test:fluidita` | Misura a parte la fluidità della scena, a confronto con la 1.0.1; serve se cambia il disegno. Solo in locale, senza altri programmi al lavoro |
 
 Per provare il sito pubblicato, con `main` in locale allo stesso commit pubblicato:
 

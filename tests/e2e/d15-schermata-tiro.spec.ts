@@ -110,9 +110,6 @@ for (const { width, height, scena, pannello } of FORMATI) {
       const punti = {
         cielo: { x: 5, y: 1 },
         tribuna: { x: 5, y: p.yOrizzonte - 5 },
-        // Al centro di una striscia chiara e di una scura
-        pratoChiaro: p.proietta({ x: 1, y: 0, z: 10 }),
-        pratoScuro: p.proietta({ x: 1, y: 0, z: 7 }),
         paloSinistro: sulPalo(-1),
         paloDestro: sulPalo(1),
         traversa: p.proietta({ x: 1.5, y: 2.5, z: 0 }),
@@ -122,19 +119,26 @@ for (const { width, height, scena, pannello } of FORMATI) {
         pallone: p.proietta(PARTENZA_RIGORE),
         dischetto: p.proietta({ x: 0.13, y: 0, z: 11 }),
       }
-      const colori = await page.locator('#scena').evaluate((e, punti) => {
+      // Le due strisce davanti alla porta. Con i fili d'erba il colore cambia da punto a punto: si legge la media di un'area
+      // dentro la striscia, dove i fili sono tenui
+      const prati = { pratoChiaro: p.proietta({ x: 1.5, y: 0, z: 4.1 }), pratoScuro: p.proietta({ x: 1.5, y: 0, z: 1.6 }) }
+      const colori = await page.locator('#scena').evaluate((e, { punti, prati, area }) => {
         const canvas = e as HTMLCanvasElement
         const ctx = canvas.getContext('2d')!
         const scala = canvas.width / canvas.clientWidth
-        return Object.fromEntries(
-          Object.entries(punti).map(([nome, { x, y }]) => [
-            nome,
-            [...ctx.getImageData(Math.floor(x * scala), Math.floor(y * scala), 1, 1).data.slice(0, 3)],
-          ]),
-        )
-      }, punti)
+        const media = ({ x, y }: { x: number; y: number }, larghezza: number, altezza: number) => {
+          const { data } = ctx.getImageData(Math.floor(x * scala), Math.floor(y * scala), larghezza, altezza)
+          return [0, 1, 2].map((c) => data.reduce((s, v, i) => (i % 4 === c ? s + v : s), 0) / (larghezza * altezza))
+        }
+        const singoli = Object.entries(punti).map(([nome, q]) => [nome, media(q, 1, 1)])
+        const medi = Object.entries(prati).map(([nome, { x, y }]) => {
+          const angolo = { x: x - area.larghezza / 2, y: y - area.altezza / 2 }
+          return [nome, media(angolo, area.larghezza * scala, area.altezza * scala)]
+        })
+        return Object.fromEntries([...singoli, ...medi]) as Record<string, number[]>
+      }, { punti, prati, area: { larghezza: 80, altezza: 10 } })
 
-      const attesi: Record<keyof typeof punti, string> = {
+      const attesi: Record<keyof typeof punti | keyof typeof prati, string> = {
         cielo: '#0F2436',
         tribuna: '#22384D',
         pratoChiaro: '#2E7D46',
