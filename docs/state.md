@@ -3,7 +3,7 @@ Fase: scena più realistica e animata (D37-D47); online la versione 1.0.7 con la
 Card corrente: #58 (pubblico, S15 approvata dall'utente il 2026-12-30), in corso l'architetto con il prototipo, poi designer e sviluppo. #62 (porta): PR #65 unita, tester OK, si chiude dopo la prova dell'utente sull'iPhone
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
-Ordine: #62 (prova dell'utente), #58 (pubblico), #59, #61, #63 (icona del gioco); dalla #59 in poi restano in New finché non si definiscono
+Ordine: #62 (prova dell'utente), #58 (pubblico), #66 (tuffo più fisico e presa), #59, #61, #63 (icona del gioco); dalla #66 in poi restano in New finché non si definiscono
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55), #56 (PR #57), #60 (PR #64)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
@@ -37,3 +37,4 @@ Note:
 - Tag v1.0.1 sul commit pubblicato 5ba3ade, chiesta dall'utente come milestone.
 - Id nel Project della #62: PVTI_lAHOAPLM184BxONHzhWiTHc.
 - Id nel Project della #63: PVTI_lAHOAPLM184BxONHzhWjNlo. Oggi il gioco non ha un'icona; da chiedere all'utente dove va, soggetto e nome breve per la schermata Home.
+- Id nel Project della #66: PVTI_lAHOAPLM184BxONHzhWnd4w. Da decidere con l'utente: caduta solo nel disegno (risultati invariati) o anche nella simulazione (S8 da rimisurare); se unirla alla #59.
