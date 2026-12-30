@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunto il numero di versione chiesto dall'utente (S11). Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S14) chiesti dall'utente. Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -137,6 +137,76 @@ Richiesta dell'utente del 2026-12-30, successiva alla consegna. La versione ha l
 7. La versione di partenza è 1.0.0: il primo commit di codice con l'aumento attivo porta a 1.0.1 (D35). (M)
 
 I numeri pubblicati possono non essere consecutivi: una card può avere più commit (D36).
+
+## Scena più realistica
+Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in quest'ordine: erba (S13), porta (S14), pubblico (#58), portiere e barriera (#59), pallone (#61). Lo stile è un'**illustrazione curata**: disegno con luci, ombre e trama, pulito e leggibile su schermo piccolo; non quasi fotografico (D37). Resta sera.
+
+**Formati**: 320 × 568, 360 × 640, 390 × 844 e 430 × 932 px CSS. **Versione di confronto**: 1.0.1, tag `v1.0.1`. **A riposo**: com'è la rete prima del tiro.
+
+### S12. Regole comuni della scena
+Come giocatore voglio una scena più bella che si legga bene come prima, per continuare a valutare il tiro. Ogni card della scena rispetta tutti questi criteri, per ciò che modifica.
+1. Ogni miglioria è presente sia nei rigori sia nelle punizioni, da tutte e tre le zone di partenza, in ogni formato. (E)
+2. La simulazione non cambia: a parità di modalità, seed e comandi, esito, istante dell'esito e posizioni di pallone, portiere e barriera sono identici alla versione di confronto. I test di S4-S8 passano senza modificare soglie o valori attesi della simulazione. (U)
+3. Contrasto con il prato di almeno 3:1, in ogni formato e in entrambe le modalità, per: linee del campo e dischetto, pallone, maglia del portiere, bordo della barriera. Il colore del prato è la media di ogni riquadro di 8 × 8 px CSS accanto all'elemento, ombre comprese; vale il riquadro peggiore. (E)
+4. L'ombra del pallone resta distinguibile, perché ne mostra l'altezza: il suo contrasto con il prato attorno non è inferiore a quello della versione di confronto. (E)
+5. Inquadratura, spessori minimi delle linee, comandi e segnali dell'esito restano quelli attuali; il segnale del gol cambia come dice S14. (E)
+6. Nessuna risorsa esterna: S10.2 e S10.3 restano validi. (E)
+7. Il gioco resta fluido. In Chromium con processore rallentato 4 volte, a 390 × 844 con densità 3, dalla mira a 2 s dopo un gol, almeno il 95% degli intervalli tra fotogrammi dura al massimo 20 ms; se nella stessa prova la versione di confronto non ci arriva, la sua percentuale non peggiora di oltre 5 punti. Si misura per entrambe le modalità, a richiesta, e il risultato si riporta nella card. (E a richiesta) Sull'iPhone dell'utente, in una serie per modalità, non si vedono scatti. (M)
+8. La scena funziona nei browser di S9.6, senza errori in console. (E con WebKit e Chromium)
+9. L'utente, sul proprio iPhone, trova la scena coerente con lo stile scelto e riconosce senza sforzo pallone, linee, portiere e barriera in entrambe le modalità. (M)
+
+### S13. Erba
+Come giocatore voglio un prato che sembri erba, per sentirmi in campo.
+1. Vicino al pallone fermo si distinguono i singoli fili d'erba. (M) Nel prato entro 1 m dal pallone, dentro una sola striscia, la luminosità varia da punto a punto: non è una tinta piatta. (E)
+2. I fili sfumano con la distanza: dentro una sola striscia, la variazione di luminosità tra pixel vicini non aumenta passando dal pallone, a metà strada, alla linea di porta, e accanto al pallone è almeno doppia che alla linea di porta. (E)
+3. Le strisce del taglio restano: parallele alla porta, larghe 3 m, alternate in due verdi. In ogni coppia di strisce vicine visibili, il colore medio di quella chiara è più luminoso di quello della scura. (E)
+4. L'erba non si muove e non sfarfalla: prima del tiro, due immagini della scena a 1 s di distanza hanno il prato identico; durante il volo e dopo l'esito cambia solo dove passano pallone, scia, giocatori, ombre e segnali. (E)
+5. A parità di scenario e di formato il prato è sempre lo stesso, anche dopo "Rigioca" e dopo aver ruotato il telefono e averlo rimesso in verticale. (E)
+6. Con il movimento ridotto l'erba è identica. (E)
+7. Non ci sono zone consumate, luci da stadio o bordi delle strisce sfumati: l'utente non li ha scelti (D38). (M)
+
+### S14. Porta
+Come giocatore voglio una porta che sembri vera e una rete che reagisca al gol, per godermi il tiro riuscito.
+
+**Pali**
+1. Pali e traversa appaiono tondi: nello spessore, a pallone lontano, si distinguono una parte in luce e una in ombra, con la luce dallo stesso lato su entrambi i pali. (E, M)
+2. Ogni palo proietta la propria ombra sul prato: parte dalla sua base, ha la stessa direzione per i due pali e non si confonde con una linea del campo. Dove l'ombra incrocia una linea vale ancora S12.3. (E, M)
+3. La porta mantiene le misure di S4.1: i bordi interni di pali e traversa sono dove li pone la simulazione, con tolleranza di 1 px CSS. (E)
+4. Almeno metà dello spessore di pali e traversa ha un contrasto di almeno 3:1 con ciò che c'è dietro, cielo, tribuna o prato. Con esito "Palo" il segnale attuale resta riconoscibile. (E)
+
+**Rete a riposo**
+5. La rete è morbida: pende e si incurva tra i punti in cui è fissata. In ogni formato e in entrambe le modalità almeno una parte si scosta di 2 px CSS o più dalla rete a griglia diritta. (E)
+6. La rete parte da pali e traversa, arriva a terra e non entra nella porta davanti alla linea. Non si aggiungono sostegni dietro la porta (D39). (U, M)
+7. Attraverso la rete si vede il fondo. La rete non passa mai davanti a portiere, linea di porta o pallone che le stanno davanti. (E)
+8. Prima del tiro la rete è ferma. (E)
+
+**Rete sul gol**
+9. Quando, dopo un gol, il pallone tocca la rete, questa si gonfia verso l'esterno; il punto di massimo spostamento è a non più di 0,3 m da quello toccato. Vale per fondo, fianchi e tetto. (U)
+10. Il rigonfiamento sostituisce l'ondeggiamento attuale, comincia entro 50 ms dal tocco e si vede: al massimo sposta la rete di almeno 4 px CSS per un gol al 50% di potenza che arriva al fondo, in ogni formato e in entrambe le modalità. (U, E)
+11. Il pallone non attraversa la rete: durante e dopo il rigonfiamento resta dal lato interno, poi cade a terra dentro la porta. (U)
+12. La rete torna a riposo, o resta appena appoggiata al pallone, ed è ferma entro 1,9 s dalla comparsa dell'esito: il tiro successivo (S7.6) comincia con la rete a riposo. (U, E)
+13. Se è gol ma il pallone non raggiunge la rete, la rete resta a riposo. (U)
+14. Con "Parata", "Palo", "Barriera" e "Fuori" la rete resta a riposo in ogni istante, anche se il pallone finisce contro l'esterno della rete, che continua a non attraversare. (U, E)
+
+**Movimento ridotto**
+15. Con `prefers-reduced-motion: reduce` la rete non si gonfia e resta a riposo anche sul gol; pali, ombre e forma della rete sono identici e il pallone si ferma comunque dentro la rete. (E)
+
+### Da definire: pubblico, portiere e barriera, pallone
+Scelte già fatte dall'utente (D37, D40), da tradurre in criteri quando si definirà ogni card. Fino ad allora **i criteri attuali restano in vigore**.
+
+| Momento | Pubblico (#58) | Portiere (#59) | Barriera (#59) |
+|---|---|---|---|
+| Mira e carica | Ondeggia | Si muove leggermente, restando al suo posto | Si muove leggermente, restando al suo posto |
+| Tiro | Continua a ondeggiare | Solo preparazione e tuffo attuali (D26, D32) | Solo il salto attuale |
+| Dopo l'esito | Esulta al gol | Se si è tuffato, si rimette in piedi | Può restare ferma |
+
+Criteri e controlli da cambiare allora:
+- **S5.2** (#59): "non si sposta prima del tiro" dovrà ammettere il movimento sul posto. Da verificare anche S5.1, S5.10 e S5.11: il movimento non deve rivelare il lato né alterare partenza e tuffo.
+- **S6.5** (#59): "fermi prima del tiro" dovrà diventare "al loro posto". Restano la distanza della barriera (S6.3) e la zona scoperta (S6.4).
+- **Test di scena ferma** (#58 e #59): oggi due immagini sono identiche prima del tiro e da 1,95 s dopo l'esito. Con pubblico e figure animati il confronto dovrà limitarsi a ciò che deve restare fermo, comprese erba e rete (S13.4, S14.8, S14.12).
+- **D30** (#59): i limiti alla fine del tuffo restano, ma dopo dovrà seguire il rialzarsi. Il portiere dev'essere in piedi entro l'attesa di 2 s di S7.6, che non si allunga. Cambia anche il "resta dov'è" dopo "Parata": va deciso che cosa fa il pallone fermo contro di lui.
+- **Movimento ridotto** (#58 e #59): va deciso quali animazioni togliere.
+- **S12.2** resta valido: movimento sul posto e rialzarsi non cambiano l'esito di alcun tiro.
 
 ## Primo traguardo: prototipo
 Un rigore giocabile e pubblicato su Pages. Raggiunto e provato dall'utente il 2026-12-27. Comprendeva tutti e soli i criteri **[P]**, con due comportamenti provvisori (D15), da non verificare più una volta sostituiti:
