@@ -1,6 +1,6 @@
 # Stato
 Fase: feedback dell'utente sul portiere, poi verifica finale (#17)
-Card corrente: #53 (PR #54, CI verde; domanda al product-owner sui tempi del tuffo dopo l'esito, poi architetto anche per il tuffo dal lato opposto sui palloni molto fuori)
+Card corrente: #53 (PR #54; D29 e D30 decisi, architetto corregge la mira sui palloni molto fuori, poi sviluppatore e tester)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #53, prova dell'utente, #17
