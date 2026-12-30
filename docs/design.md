@@ -447,9 +447,10 @@ Hanno lo stesso peso visivo: fondo `#1B2E42`, bordo `#FFC53D` da 2 px, raggio 16
 - **Fuori dal flusso.** La riga è posizionata in assoluto dentro `#scelta`, a `bottom: env(safe-area-inset-bottom)`. Messa in colonna con gli altri elementi, spingerebbe in alto i pulsanti.
 - **Area sicura.** La riga sale insieme ai pulsanti e resta sempre sopra l'indicatore di sistema.
 - **Tocco.** È testo, non un comando: toccarla non fa nulla e non sposta il focus. Non si sovrappone ai pulsanti, la cui area sensibile resta intera. La distanza di 12 px della sezione 9 riguarda due comandi, quindi qui non si applica.
+- **Ascoltatore di clic vuoto.** `#versione` ha un ascoltatore di clic che non fa nulla e che non va tolto: senza, WebKit e Chromium assegnano il tocco al pulsante vicino e si apre "Rigori". Non si aggiungono ruolo, `tabindex` o aspetto da pulsante.
 - **Numeri lunghi.** "Versione 10.20.300" è largo circa 135 px (stima), contro i 288 disponibili a 320 px di larghezza.
 - **Testo ingrandito.** L'interlinea non cresce con il testo: fino al 200% le lettere, senza discendenti, restano nella striscia e non toccano "Rigori". Al 200%, a 320 px e con un carattere di sistema largo, un numero lungo può entrare nei margini laterali: si accetta.
-- **Lettori di schermo.** È un paragrafo normale, ultimo elemento della schermata: si legge dopo "Rigori", scorrendo. Non riceve il focus, non è una regione annunciata e non fa parte della descrizione di titolo o pulsanti.
+- **Lettori di schermo.** È un paragrafo normale, ultimo elemento della schermata: si legge dopo "Rigori", scorrendo. Non riceve il focus, non è una regione annunciata e non fa parte della descrizione di titolo o pulsanti. Rischio non verificato: per via dell'ascoltatore di clic, un lettore di schermo potrebbe annunciarla come toccabile. Si accetta, perché attivarla non ha effetto; resta da provare con VoiceOver e TalkBack.
 - **Solo qui.** Nelle altre schermate non si vede e non viene letta; nell'invito per desktop e tablet non esiste.
 
 ### Fine serie
@@ -585,7 +586,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Testi della scelta al 130% a 320 × 568: dentro i pulsanti, tutto visibile senza scorrere | S9.4 |
 | `#versione` mostra "Versione " e il numero dichiarato nel codice, all'avvio e dopo "Cambia modalità"; non è visibile durante la serie e a fine serie, non esiste nell'invito | S11.1, S11.2, S11.3 |
 | A 320 × 568, 360 × 640 e 390 × 844 `#versione` sta tutta nella finestra, su una riga, sotto "Rigori" e senza sovrapporsi ad altri elementi, anche con il testo "Versione 10.20.300" e carattere al 130%; i pulsanti restano alle y della sezione 8 (tolleranza 2 px) e la pagina non scorre | S11.1, S9.4 |
-| Un tocco su `#versione` non cambia schermata e lascia il focus dov'era | S11.1, sezione 9 |
+| Un tocco su `#versione`, in WebKit e in Chromium, non cambia schermata e lascia il focus dov'era; i pulsanti rispondono fino al bordo | S11.1, sezione 9 |
 | "Rigioca" e "Cambia modalità" stanno alle y della sezione 8 a 360 × 640 e 320 × 568 (tolleranza 2 px) | S7.7, S9.4 |
 | Linea di porta spessa almeno 1,5 px e linee frontali delle aree almeno 1 px, a 320 × 568, nei rigori e nelle punizioni da 25 m e 12 m di lato; il bordo lontano della linea di porta resta a `z = 0` | sezione 4 |
 | Ogni parte dei giocatori sta entro 0,10 m dalla capsula, a terra e nel salto; l'ombra resta a terra | S6.5, S6.6 |
