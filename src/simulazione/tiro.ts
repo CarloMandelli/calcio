@@ -1,5 +1,7 @@
 import { capsuleAl, distanzaDalPiano, piediAl, type Barriera } from '../avversari/barriera'
+import { DURATA_PREPARAZIONE } from '../avversari/parametri'
 import {
+  fineTuffo,
   pianificaPortiere,
   portiereAl,
   portiereFermo,
@@ -53,6 +55,13 @@ export type Tiro = {
   /** Avanza di `DT`; a tiro finito non fa nulla. */
   passo(): void
   istantanea(): Istantanea
+  /**
+   * Il portiere `tempo` secondi dopo la partenza, anche oltre la fine del tiro: serve solo al disegno, che completa così il
+   * movimento già iniziato. Dopo una parata resta dov'è, e un tuffo non ancora iniziato non comincia. null a porta vuota.
+   */
+  portiereMostrato(tempo: number): Portiere | null
+  /** A tiro finito, secondi dalla partenza dopo i quali `portiereMostrato` non cambia più. */
+  fermoDa(): number
 }
 
 /** Dice se il tiro è finito senza costruire l'istantanea, che ricalcola il portiere. */
@@ -123,6 +132,14 @@ export function creaTiroDaPallone(
     if (esito === 'Fuori') uscita = oltreLinea ? uscitaOltreLinea(punto.x) : 'non-arrivato'
   }
 
+  function fermoDa(): number {
+    const fine = passi * DT
+    if (piano === null || esito === 'Parata') return fine
+    if (fine >= piano.inizioTuffo) return Math.max(fine, fineTuffo(piano))
+    // Finisce solo di piegarsi: il pallone non arriva più
+    return Math.max(fine, Math.min(piano.inizioTuffo, piano.ritardo + DURATA_PREPARAZIONE))
+  }
+
   return {
     passo() {
       if (esito !== null) return
@@ -157,6 +174,8 @@ export function creaTiroDaPallone(
       if (tornaIndietro || fermo || passi * DT >= DURATA_MASSIMA) concludi({ ...posizione }, false)
     },
     finito: () => esito !== null,
+    portiereMostrato: (tempo) => piano && portiereAl(piano, esito === null ? tempo : Math.min(tempo, fermoDa())),
+    fermoDa,
     istantanea: () => ({
       tempo: passi * DT,
       pallone: {
@@ -184,7 +203,7 @@ function uscitaOltreLinea(x: number): Uscita {
  * Esegue i passi interi contenuti nel tempo reale di un fotogramma più il residuo del precedente.
  * Restituisce il nuovo residuo, sempre minore di `DT`.
  */
-export function avanzaFotogramma(tiro: Tiro, residuo: number, secondi: number): number {
+export function avanzaFotogramma(tiro: Pick<Tiro, 'passo'>, residuo: number, secondi: number): number {
   let tempo = residuo + Math.min(secondi, FOTOGRAMMA_MASSIMO)
   while (tempo >= DT) {
     tiro.passo()
@@ -196,7 +215,7 @@ export function avanzaFotogramma(tiro: Tiro, residuo: number, secondi: number): 
 export type Volo = {
   /** Fa passare il tempo reale di un fotogramma e dà ciò che va disegnato. */
   avanza(secondi: number): Istantanea
-}
+} & Pick<Tiro, 'portiereMostrato' | 'fermoDa'>
 
 /**
  * Un tiro seguito in tempo reale. Le posizioni sono interpolate tra gli ultimi due passi, altrimenti
@@ -206,19 +225,20 @@ export function creaVolo(tiro: Tiro): Volo {
   let attuale = tiro.istantanea()
   let precedente = attuale
   let residuo = 0
-  const osservato: Tiro = {
+  const osservato = {
     passo() {
       tiro.passo()
       precedente = attuale
       attuale = tiro.istantanea()
     },
-    istantanea: () => attuale,
   }
   return {
     avanza(secondi) {
       residuo = avanzaFotogramma(osservato, residuo, secondi)
       return attuale.esito === null ? interpolaIstantanee(precedente, attuale, residuo / DT) : attuale
     },
+    portiereMostrato: tiro.portiereMostrato,
+    fermoDa: tiro.fermoDa,
   }
 }
 
@@ -231,6 +251,7 @@ function interpolaIstantanee(a: Istantanea, b: Istantanea, t: number): Istantane
       raggio: a.portiere.capsula.raggio + (b.portiere.capsula.raggio - a.portiere.capsula.raggio) * t,
     },
     posa: a.portiere.posa + (b.portiere.posa - a.portiere.posa) * t,
+    preparazione: a.portiere.preparazione + (b.portiere.preparazione - a.portiere.preparazione) * t,
   }
   const barriera = a.barriera && b.barriera && a.barriera.map((piedi, i) => interpola(piedi, b.barriera![i]!, t))
   return { ...b, pallone: { ...b.pallone, posizione: interpola(a.pallone.posizione, b.pallone.posizione, t) }, portiere, barriera }

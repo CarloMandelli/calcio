@@ -5,11 +5,11 @@ export type PuntoFigura = { x: number; y: number }
 
 export type Parte = {
   nome: 'braccio' | 'gambe' | 'pantaloncini' | 'busto' | 'testa' | 'guanto' | 'guanti' | 'divisione'
-  /** Contorno convesso; una `divisione` è solo una linea scura tra due punti. */
+  /** Contorno convesso; la `divisione` dei guanti è solo una linea scura tra due punti. */
   contorno: PuntoFigura[]
 }
 
-type PortiereVisto = Pick<NonNullable<Istantanea['portiere']>, 'capsula' | 'posa'>
+type PortiereVisto = Pick<NonNullable<Istantanea['portiere']>, 'capsula' | 'posa' | 'preparazione'>
 
 /** Punto del corpo: distanza dalla base lungo l'asse e scostamento di lato, in m. */
 type PuntoCorpo = { s: number; lato: number }
@@ -32,13 +32,23 @@ const FINE_PANTALONCINI = 0.43
 const SPALLA = 0.8
 const MANO_AI_FIANCHI = 0.54
 
+// Da piegato: quanto cambia ogni misura quando `preparazione` è 1
+/** Le ginocchia piegate accorciano le gambe, in m; il busto si abbassa intero. */
+const GAMBE_PIU_CORTE = 0.14
+/** Ogni piede si sposta verso l'esterno, in m. */
+const PASSO_DI_LATO = 0.06
+/** Metà del varco tra i piedi, in m. */
+const META_VARCO = 0.1
+/** Le mani salgono rispetto al corpo, in quota di `H`. */
+const MANI_PRONTE = 0.08
+
 /** Spalle e piedi arrotondati. */
 const RAGGIO_ANGOLI = 0.08
 /** Lati con cui si approssima mezzo giro. */
 const LATI_SEMICERCHIO = 16
 
 /** Misure principali: `lunghezza` va dai piedi alla punta della capsula, `altezza` dai piedi alla cima della testa. */
-export function misuraFigura({ capsula: { da, a, raggio }, posa }: PortiereVisto): {
+export function misuraFigura({ capsula: { da, a, raggio }, posa }: Omit<PortiereVisto, 'preparazione'>): {
   /** Dai piedi verso la testa, di modulo 1. */
   asse: PuntoFigura
   base: PuntoFigura
@@ -60,7 +70,7 @@ export function misuraFigura({ capsula: { da, a, raggio }, posa }: PortiereVisto
 
 /** Parti della figura nell'ordine di disegno, lungo l'asse della capsula e mai sotto terra (design §4). */
 export function figuraPortiere(portiere: PortiereVisto): Parte[] {
-  const { raggio } = portiere.capsula
+  const { preparazione: q, capsula: { raggio } } = portiere
   const { asse, base, lunghezza: L, altezza: H } = misuraFigura(portiere)
   const salita = Math.min(1, 2 * portiere.posa)
   const verso = (da: number, a: number) => da + (a - da) * salita
@@ -74,12 +84,16 @@ export function figuraPortiere(portiere: PortiereVisto): Parte[] {
 
   const lati = [-1, 1]
   const mani = lati.map((lato) => ({
-    s: verso(MANO_AI_FIANCHI * H, L - raggio),
+    s: verso((MANO_AI_FIANCHI + MANI_PRONTE * q) * H, L - raggio),
     lato: lato * verso(raggio + SPORGENZA_MANI, raggio - RIENTRO_BRACCIA),
   }))
   const braccia = lati.map((lato, i) =>
     parte('braccio', asta({ s: SPALLA * H, lato: lato * (raggio - RIENTRO_BRACCIA) }, mani[i]!, SPESSORE_BRACCIO / 2)),
   )
+
+  const fineGambe = FINE_GAMBE * H - GAMBE_PIU_CORTE * q
+  const finePantaloncini = FINE_PANTALONCINI * H - GAMBE_PIU_CORTE * q
+  const gambe = lati.map((lato) => parte('gambe', gamba(fineGambe, raggio, q).map((p) => ({ ...p, lato: lato * p.lato }))))
 
   const inizioGuanti = L - raggio - POLSO
   const guanti =
@@ -99,13 +113,9 @@ export function figuraPortiere(portiere: PortiereVisto): Parte[] {
 
   return [
     ...braccia,
-    parte('gambe', fascia(0, FINE_GAMBE * H, raggio, 'inizio')),
-    parte('divisione', [
-      { s: 0, lato: 0 },
-      { s: FINE_GAMBE * H, lato: 0 },
-    ]),
-    parte('pantaloncini', fascia(FINE_GAMBE * H, FINE_PANTALONCINI * H, raggio)),
-    parte('busto', fascia(FINE_PANTALONCINI * H, H - CIMA_BUSTO, raggio, 'fine')),
+    ...gambe,
+    parte('pantaloncini', fascia(fineGambe, finePantaloncini, raggio)),
+    parte('busto', fascia(finePantaloncini, H - CIMA_BUSTO, raggio, true)),
     parte('testa', arco({ s: H - RAGGIO_TESTA, lato: 0 }, RAGGIO_TESTA, 0, 2 * Math.PI)),
     ...guanti,
   ]
@@ -126,21 +136,29 @@ function asta(da: PuntoCorpo, a: PuntoCorpo, raggio: number): PuntoCorpo[] {
   return [...arco(a, raggio, direzione - Math.PI / 2, Math.PI), ...arco(da, raggio, direzione + Math.PI / 2, Math.PI)]
 }
 
-/** Tratto del corpo a tutta larghezza, con gli angoli di un'estremità arrotondati. */
-function fascia(inizio: number, fine: number, raggio: number, tonda?: 'inizio' | 'fine'): PuntoCorpo[] {
-  const angoli = (s: number, verso: 1 | -1, arrotonda: boolean): PuntoCorpo[] =>
-    [verso, -verso].flatMap((lato, i) =>
-      arrotonda
-        ? arco(
-            { s: s - verso * RAGGIO_ANGOLI, lato: lato * (raggio - RAGGIO_ANGOLI) },
-            RAGGIO_ANGOLI,
-            (verso === 1 ? 0 : Math.PI) + (i === 0 ? Math.PI / 2 : 0),
-            -Math.PI / 2,
-          )
-        : [{ s, lato: lato * raggio }],
-    )
+/** Gamba destra, dai pantaloncini al piede: piegandosi il piede va verso l'esterno e lascia un varco in mezzo. */
+function gamba(cima: number, raggio: number, preparazione: number): PuntoCorpo[] {
+  const punta = raggio + PASSO_DI_LATO * preparazione
+  return [
+    { s: cima, lato: 0 },
+    { s: cima, lato: raggio },
+    ...arco({ s: RAGGIO_ANGOLI, lato: punta - RAGGIO_ANGOLI }, RAGGIO_ANGOLI, Math.PI / 2, Math.PI / 2),
+    { s: 0, lato: META_VARCO * preparazione },
+  ]
+}
+
+/** Tratto del corpo a tutta larghezza; le spalle sono arrotondate. */
+function fascia(inizio: number, fine: number, raggio: number, spalle = false): PuntoCorpo[] {
+  const cima = spalle
+    ? [1, -1].flatMap((lato, i) =>
+        arco({ s: fine - RAGGIO_ANGOLI, lato: lato * (raggio - RAGGIO_ANGOLI) }, RAGGIO_ANGOLI, i === 0 ? Math.PI / 2 : 0, -Math.PI / 2),
+      )
+    : [
+        { s: fine, lato: raggio },
+        { s: fine, lato: -raggio },
+      ]
   // Dal lato destro della testa si gira verso sinistra e si torna dai piedi.
-  return [...angoli(fine, 1, tonda === 'fine'), ...angoli(inizio, -1, tonda === 'inizio')]
+  return [...cima, { s: inizio, lato: -raggio }, { s: inizio, lato: raggio }]
 }
 
 /** Toglie da un contorno convesso ciò che è sotto terra: nei tuffi rasi il corpo è più largo della sua quota. */

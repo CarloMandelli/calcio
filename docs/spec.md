@@ -61,7 +61,7 @@ Come tiratore voglio sfidare il portiere dal dischetto.
 8. L'errore resta credibile e visibile: senza portiere, nessun tiro della griglia di S8 supera la linea di porta con il centro del pallone a più di 0,8 m oltre il bordo interno del palo. (U)
 9. Con il portiere, il colpo di S5.6 al 50% di potenza, su 300 seed e per ciascun lato, dà "Fuori" almeno il 40% delle volte e gol al massimo il 5%; se il portiere tocca il pallone resta "Parata" (S7.2). (U)
 
-**Tuffo a tempo (D26).** Il portiere si prepara appena si calcia, poi si tuffa al momento giusto: non deve sembrare che conosca già il tiro e lo aspetti in posizione. I criteri 10-14 valgono per rigori e punizioni, alle potenze dal 10 al 100%, per i tiri che arrivano alla linea di porta. Termini:
+**Tuffo a tempo (D26).** Il portiere si prepara appena si calcia, poi si tuffa al momento giusto: non deve sembrare che conosca già il tiro e lo aspetti in posizione. I criteri 10-15 valgono per rigori e punizioni, alle potenze dal 10 al 100%, per i tiri che arrivano alla linea di porta. Termini:
 - **preparazione**: il movimento dal calcio all'inizio del tuffo; **tuffo**: il movimento verso la zona scelta, centro compreso;
 - **arrivo**: punto e istante in cui il pallone raggiungerebbe la linea di porta senza ostacoli (come in S4.10); **volo**: il tempo dal calcio all'arrivo;
 - **attesa**: il tempo tra la fine del tuffo, quando corpo e mani sono fermi, e l'arrivo; è zero se il tuffo finisce dopo;
@@ -72,6 +72,7 @@ Come tiratore voglio sfidare il portiere dal dischetto.
 12. I tempi non sono perfetti: con un volo di almeno 0,6 s e la zona indovinata, su 300 seed dello stesso tiro, il tuffo finisce almeno 0,05 s prima dell'arrivo in almeno il 10% dei casi e almeno 0,05 s dopo in almeno un altro 10%. (U)
 13. La mira è meno precisa di prima (in media 0,19 m di distanza tra punto mirato e arrivo): con la zona indovinata, la media sull'insieme dei tiri centrali della griglia di S8 supera 0,19 m; quella sull'insieme dei tiri angolati è di almeno 0,25 m e maggiore della prima. Le medie non valgono per ogni singolo tiro; il massimo sì: mai oltre 0,8 m. (U)
 14. Qualche tiro gli sfugge: sull'insieme dei tiri angolati della griglia di S8, con la zona indovinata e senza barriera, segna tra il 10 e il 40% dei tiri. (U)
+15. Chi indovina una zona laterale si tuffa dalla parte del pallone, anche se il tiro finisce molto fuori: per ogni tiro della griglia di S8, dalle partenze di S8.2 e dal dischetto, su 300 seed, il tuffo non va mai dal lato opposto rispetto a dove parte il portiere (D29). (U)
 
 ### S6. Punizioni
 Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
@@ -81,7 +82,7 @@ Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
 4. Il portiere parte nella metà di porta non coperta dalla barriera, entro 1,5 m dal centro (D10). (U)
 5. Barriera e portiere sono visibili e fermi prima del tiro. (U, E)
 6. Alla partenza del tiro la barriera salta entro 0,3 s, con altezza di 0,3-0,5 m scelta dal seed; il pallone può passarle sotto (D10). (U)
-7. Alla partenza del tiro il portiere si muove con i limiti di S5.2 e S5.4 e con il tuffo a tempo di S5.10-S5.14 (D26). (U)
+7. Alla partenza del tiro il portiere si muove con i limiti di S5.2 e S5.4 e con il tuffo a tempo di S5.10-S5.15 (D26). (U)
 8. Per ogni zona di partenza, a 22 m, esiste almeno una combinazione che supera la barriera e, senza portiere, segna. (U)
 9. Si può sbagliare di lato anche qui: con il pallone fermo nelle tre posizioni di S8.2, senza barriera né portiere, almeno una combinazione della griglia di S8 manda fuori a sinistra della porta e almeno una a destra (D18). (U)
 

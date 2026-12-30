@@ -14,7 +14,7 @@ import { calcia, dopoLEsito, finoAllEsito } from '../supporto/serie'
 /** Una partenza per zona, con un formato ciascuna; i lati sono vicini al caso peggiore, 25 m e 12 m di lato. */
 const TIRI = [
   { zona: 'sinistra', seed: 3445, quanti: 3, width: 320, height: 568, scena: 320, u: 0, v: 0, ms: 600 },
-  { zona: 'centro', seed: 5, quanti: 4, width: 390, height: 844, scena: 540, u: 0.2, v: 0.6, ms: 900 },
+  { zona: 'centro', seed: 1954, quanti: 4, width: 390, height: 844, scena: 540, u: 0.2, v: 0.6, ms: 900 },
   { zona: 'destra', seed: 99, quanti: 3, width: 360, height: 640, scena: 368, u: 0.3, v: -0.4, ms: 420 },
 ]
 
@@ -181,7 +181,7 @@ test('S7.2 "Barriera" a metà del salto: riquadro, giocatori a terra entro 0,94 
 })
 
 test('S7.2 design §9 con il movimento ridotto, a pallone già fermo, i giocatori finiscono comunque il salto', async ({ page }) => {
-  // Senza scia nient'altro si muove: è il salto a tenere viva la scena
+  // Senza scia, e con il portiere già fermo da un po', è il salto a tenere viva la scena fino alla fine
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const SEED = 610
   await apriRegistrando(page, SEED, 'punizioni')

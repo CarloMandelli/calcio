@@ -94,11 +94,19 @@ function avviaGioco(radice: HTMLElement): void {
     if (stato.fase === 'scelta' || !istantanea) return
     const { scenario } = stato
     const { modalita, partenza } = scenario
+    // Dopo l'esito la simulazione è finita, ma il portiere completa il movimento e i giocatori a metà del salto tornano a
+    // terra (design §4)
+    const mostrata = movimento
+      ? {
+          ...istantanea,
+          portiere: volo?.portiereMostrato(tempoMostrato()) ?? null,
+          barriera: piediBarriera(scenario, tempoMostrato()),
+        }
+      : istantanea
     disegnaScena(scena, MISURE_CAMPO, {
       modalita,
       partenza,
-      // Dopo l'esito la simulazione è finita, ma i giocatori a metà del salto tornano a terra (design §4)
-      istantanea: movimento ? { ...istantanea, barriera: piediBarriera(scenario, tempoMostrato()) } : istantanea,
+      istantanea: mostrata,
       scia: scia.punti(),
       fine: movimento && { movimento, tempo: secondiDallaFine() },
       ondaRete: !movimentoRidotto(),
@@ -115,6 +123,9 @@ function avviaGioco(radice: HTMLElement): void {
   function barrieraATerra() {
     if (stato.fase === 'scelta' || stato.scenario.modalita !== 'punizioni') return true
     return tempoMostrato() >= fineSalto(stato.scenario.barriera)
+  }
+  function portiereFermo() {
+    return volo === null || tempoMostrato() >= volo.fermoDa()
   }
   function chiediFotogramma() {
     cancelAnimationFrame(fotogrammaRichiesto)
@@ -134,8 +145,9 @@ function avviaGioco(radice: HTMLElement): void {
   }
 
   /**
-   * Dopo l'esito la scena si ridisegna finché pallone, barriera, rete e scia si fermano; i fotogrammi continuano per contare
-   * l'attesa. Contando i fotogrammi, e non con un timer, l'attesa si ferma quando la pagina è nascosta.
+   * Dopo l'esito la scena si ridisegna finché pallone, portiere, barriera, rete e scia si fermano; i fotogrammi
+   * continuano per contare l'attesa. Contando i fotogrammi, e non con un timer, l'attesa si ferma quando la pagina è
+   * nascosta.
    */
   function avanzaScena(secondi: number) {
     const passati = Math.min(secondi, FOTOGRAMMA_MASSIMO)
@@ -158,6 +170,7 @@ function avviaGioco(radice: HTMLElement): void {
       scenaFerma =
         movimento !== null &&
         secondiDallaFine() >= movimento.durata &&
+        portiereFermo() &&
         barrieraATerra() &&
         scia.punti().length === 0
     }

@@ -1,11 +1,24 @@
 import { expect, type Page } from '@playwright/test'
+import type { Portiere } from '../../src/avversari/portiere'
 import type { Modalita } from '../../src/comune/tipi'
+import { figuraPortiere } from '../../src/rendering/figura-portiere'
+import type { Proiezione } from '../../src/rendering/proiezione'
 import { apriTiro } from './apertura'
 
 export type Punto = { x: number; y: number }
 /** Ciò che il gioco ha disegnato in un fotogramma. */
 export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number; barriera: Punto[]; contornoBarriera: Punto[]; triangolo: Punto | null }
 export type Finestra = typeof window & { fotogrammi: Fotogramma[]; esitoVisto: number }
+
+/** Di quanti px al massimo le parti gialle del portiere registrate distano da quelle attese, vertice per vertice. */
+export function scartoPortiere({ portiere }: Fotogramma, atteso: Portiere, p: Proiezione): number {
+  const visti = (JSON.parse(`[${portiere.replaceAll('][', '],[')}]`) as Punto[][]).flat()
+  const attesi = figuraPortiere(atteso)
+    .filter(({ nome }) => nome === 'braccio' || nome === 'gambe' || nome === 'busto')
+    .flatMap(({ contorno }) => contorno.map(({ x, y }) => p.proietta({ x, y, z: atteso.centro.z })))
+  if (visti.length === 0 || visti.length !== attesi.length) return Infinity
+  return Math.max(...attesi.map((q, i) => Math.hypot(q.x - visti[i]!.x, q.y - visti[i]!.y)))
+}
 
 /** Orologio fermo e registrazione dei disegni sul canvas, riconosciuti dal colore. */
 export async function apriRegistrando(page: Page, seed: number, modalita: Modalita = 'rigori') {

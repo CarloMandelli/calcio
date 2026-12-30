@@ -28,8 +28,8 @@ function osserva(tiro: Tiro) {
 
 describe('Pallone appoggiato', () => {
   it.each([
-    { seed: 19, u: 0.4, v: -0.6, potenza: 0.3 },
-    { seed: 19, u: -0.4, v: -0.4, potenza: 0.6 },
+    { seed: 660, u: 0.4, v: -0.6, potenza: 0.3 },
+    { seed: 113, u: -0.4, v: -0.4, potenza: 0.6 },
   ])('S7.2 seed $seed, $u $v $potenza: Parata appena il pallone si ferma sul portiere', ({ seed, ...c }) => {
     const { sospeso, fine } = osserva(creaTiro(creaScenario('rigori', seed), c))
     expect(fine).toMatchObject({ esito: 'Parata', ultimoContatto: 'portiere' })

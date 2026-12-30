@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { estraiPortiere, pianificaPortiere, portiereAl, type SceltePortiere } from '../../src/avversari/portiere'
+import { estraiPortiere, mira, pianificaPortiere, portiereAl, type SceltePortiere } from '../../src/avversari/portiere'
 import { creaCasuale } from '../../src/comune/casuale'
 import type { Comando, Vec3 } from '../../src/comune/tipi'
 import { lancia } from '../../src/fisica/lancio'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro, type Istantanea } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
+import { pianoPer, zonaScelta } from '../supporto/portiere'
 
 const SEED = Array.from({ length: 300 }, (_, i) => i)
 /** Un tiro ogni 7 della griglia: 110 tiri che coprono tutte le potenze e tutte le direzioni. */
@@ -25,19 +26,8 @@ function osserva(seed: number, c: Comando, durata = Infinity): Istantanea[] {
   return viste
 }
 
-/** Il tiro 0,3 s dopo la partenza, quando il portiere si è già mosso. */
-function dopoLaScelta(seed: number, c: Comando): Istantanea {
-  const tiro = creaTiro(creaScenario('rigori', seed), c)
-  for (let i = 0; i < 72; i++) tiro.passo()
-  return tiro.istantanea()
-}
-
-/** Zona scelta, ricavata dal corpo: chi resta al centro è verticale, chi si tuffa si inclina. */
-function zonaVista({ portiere }: Istantanea): 'sinistra' | 'centro' | 'destra' {
-  const { da, a } = portiere!.capsula
-  if (Math.abs(a.x - da.x) < 0.1) return 'centro'
-  return a.x < da.x ? 'sinistra' : 'destra'
-}
+/** Zona scelta con quel seed. */
+const zonaCon = (seed: number, c: Comando) => zonaScelta(pianoPer(creaScenario('rigori', seed), c))
 
 describe('S5.1 posizione iniziale', () => {
   it('su 300 seed il portiere è sulla linea, al centro della porta, in piedi', () => {
@@ -61,9 +51,10 @@ describe('S5.2 inizio del movimento', () => {
     for (const c of TIRI)
       for (const seed of SEED.slice(0, 30)) {
         const viste = osserva(seed, c, 0.3)
-        const spostamento = distanza(viste.at(-1)!.portiere!.centro, viste[0]!.portiere!.centro)
+        // Il massimo, non quello a 0,3 s: chi resta al centro si abbassa e poi sale, e ripassa da dov'era
+        const spostamento = Math.max(...viste.map(({ portiere }) => distanza(portiere!.centro, viste[0]!.portiere!.centro)))
         expect(spostamento, `seed ${seed}, ${JSON.stringify(c)}`).toBeGreaterThan(0.05)
-        zone.add(zonaVista(viste.at(-1)!))
+        zone.add(zonaCon(seed, c))
       }
     expect(zone.size).toBe(3)
   })
@@ -86,7 +77,7 @@ describe('S5.3 zona scelta', () => {
   it('su 300 seed ogni zona esce almeno il 10% delle volte, per ogni tiro provato', () => {
     for (const c of [CENTRALE, ...TIRI]) {
       const conta = { sinistra: 0, centro: 0, destra: 0 }
-      for (const seed of SEED) conta[zonaVista(dopoLaScelta(seed, c))]++
+      for (const seed of SEED) conta[zonaCon(seed, c)]++
       for (const [zona, volte] of Object.entries(conta))
         expect(volte, `${zona} con ${JSON.stringify(c)}`).toBeGreaterThanOrEqual(30)
     }
@@ -97,7 +88,7 @@ describe('S5.3 zona scelta', () => {
     for (const c of comandiGriglia()) {
       const { partenza } = creaScenario('rigori', 0)
       const pallone = lancia('rigori', partenza, c)
-      const zona = (s: SceltePortiere) => pianificaPortiere('rigori', s, pallone).zona
+      const zona = (s: SceltePortiere) => zonaScelta(pianificaPortiere('rigori', s, pallone))
       // Con lettura 0 e 1 si ricavano la zona letta e quella a caso; poi basta trovare, per bisezione
       // sulle letture ordinate, quanti seed leggono il tiro: simularli tutti richiederebbe molto di più.
       const lette = zona({ ...scelte[0]!, lettura: 0, zonaCasuale: 'centro' })
@@ -117,7 +108,7 @@ describe('S5.3 zona scelta', () => {
 
   it('un tiro lento viene letto più spesso di uno forte', () => {
     const letti = (potenza: number) =>
-      SEED.filter((seed) => zonaVista(dopoLaScelta(seed, { u: 0, v: 0, potenza })) === 'centro').length
+      SEED.filter((seed) => zonaCon(seed, { u: 0, v: 0, potenza }) === 'centro').length
     expect(letti(0.2)).toBeGreaterThan(letti(1) + 30)
   })
 })
@@ -154,23 +145,24 @@ describe('Seed ed estrazioni', () => {
     for (const valore of [0, 0.3, 0.5, 0.999999999]) {
       let chiamate = 0
       const scelte = estraiPortiere(() => (chiamate++, valore))
-      expect(chiamate).toBe(5)
-      for (const n of [scelte.lettura, scelte.errore.x, scelte.errore.y, scelte.ritardo]) expect(Number.isFinite(n)).toBe(true)
+      expect(chiamate).toBe(6)
+      for (const n of [scelte.lettura, scelte.errore.x, scelte.errore.y, scelte.ritardo, scelte.tempismo]) expect(Number.isFinite(n)).toBe(true)
       expect(['sinistra', 'centro', 'destra']).toContain(scelte.zonaCasuale)
     }
   })
 
-  it('l\'ordine è lettura, zona casuale, due valori per l\'errore di mira, ritardo', () => {
+  it('l\'ordine è lettura, zona casuale, due valori per l\'errore di mira, ritardo, tempismo', () => {
     for (const seed of SEED) {
       const casuale = creaCasuale(seed)
-      const [lettura, zona, a, b, r] = [casuale(), casuale(), casuale(), casuale(), casuale()]
-      const ampiezza = 0.15 * Math.sqrt(-2 * Math.log(1 - a))
+      const [lettura, zona, a, b, r, tempismo] = [casuale(), casuale(), casuale(), casuale(), casuale(), casuale()]
+      const ampiezza = Math.sqrt(-2 * Math.log(1 - a))
       const scelte = creaScenario('rigori', seed).portiere
       expect(scelte.lettura).toBe(lettura)
       expect(scelte.zonaCasuale).toBe(['sinistra', 'centro', 'destra'][Math.floor(zona * 3)])
       expect(scelte.errore.x).toBeCloseTo(ampiezza * Math.cos(2 * Math.PI * b), 12)
       expect(scelte.errore.y).toBeCloseTo(ampiezza * Math.sin(2 * Math.PI * b), 12)
       expect(scelte.ritardo).toBeCloseTo(0.02 + 0.04 * r, 12)
+      expect(scelte.tempismo).toBe(tempismo)
     }
   })
 
@@ -217,11 +209,12 @@ describe('Parametri dell\'architettura §5', () => {
     zonaCasuale: 'destra',
     errore: { x: 0, y: 0 },
     ritardo: 0.04,
+    tempismo: 0.15,
   }
-  /** Pallone all'altezza del corpo che arriva a `x` in circa `tempo` secondi. */
-  const verso = (x: number, tempo: number) => ({
+  /** Pallone che parte dall'altezza del corpo e arriva a `x` e `y` in circa `tempo` secondi. */
+  const verso = (x: number, tempo: number, y = 0.95) => ({
     posizione: { x, y: 0.95, z: 11 },
-    velocita: { x: 0, y: (9.81 * tempo) / 2, z: -11 / tempo },
+    velocita: { x: 0, y: (9.81 * tempo) / 2 + (y - 0.95) / tempo, z: -11 / tempo },
     effetto: { x: 0, y: 0, z: 0 },
   })
 
@@ -235,7 +228,7 @@ describe('Parametri dell\'architettura §5', () => {
   })
 
   it('su un tiro alto anche il centro sale verso il bersaglio', () => {
-    const { centro } = portiereAl(pianificaPortiere('rigori', { ...scelte, errore: { x: 0, y: 1.2 } }, verso(3, 0.4)), 2)
+    const { centro } = portiereAl(pianificaPortiere('rigori', scelte, verso(3, 0.4, 2.15)), 2)
     expect(centro.y).toBeGreaterThan(1.4)
     expect(Math.abs(Math.hypot(centro.x - 3, centro.y - 2.15) - 1.26)).toBeLessThan(0.1)
   })
@@ -246,16 +239,83 @@ describe('Parametri dell\'architettura §5', () => {
     expect(0.95 + 2 / Math.tan(inclinazione)).toBeCloseTo(0.9, 9)
   })
 
-  it('accelera a 80 m/s² dopo il ritardo e completa la posa in 0,2 s', () => {
-    const piano = pianificaPortiere('rigori', scelte, verso(3, 0.4))
-    const spazio = (t: number) => distanza(portiereAl(piano, t).centro, scelte.posizione)
-    expect(spazio(0.04)).toBe(0)
-    expect(spazio(0.09)).toBeCloseTo(0.1, 9)
+  it.each([0.4, 0.8])('con %f s di volo accelera a 80 m/s² dall\'inizio del tuffo e completa la posa in 0,2 s', (tempo) => {
+    const piano = pianificaPortiere('rigori', scelte, verso(3, tempo))
+    // Secondi dall'inizio del tuffo
+    const visto = (t: number) => portiereAl(piano, piano.inizioTuffo + t)
+    const spazio = (t: number) => distanza(visto(t).centro, visto(0).centro)
+    expect(spazio(0)).toBe(0)
+    expect(spazio(0.05)).toBeCloseTo(0.1, 9)
     // 6 m/s dopo 0,075 s, in 0,225 m; poi velocità costante
-    expect(spazio(0.215)).toBeCloseTo(0.225 + 0.1 * 6, 9)
-    const lunghezza = (t: number) => distanza(portiereAl(piano, t).capsula.a, portiereAl(piano, t).centro)
-    expect(lunghezza(0.23)).toBeLessThan(1.39)
-    expect(lunghezza(0.24)).toBeCloseTo(1.4, 9)
+    expect(spazio(0.175)).toBeCloseTo(0.225 + 0.1 * 6, 9)
+    const lunghezza = (t: number) => distanza(visto(t).capsula.a, visto(t).centro)
+    expect(lunghezza(0.19)).toBeLessThan(1.39)
+    expect(lunghezza(0.2)).toBeCloseTo(1.4, 9)
+  })
+
+  it('la preparazione abbassa il centro di 0,12 m in 0,15 s, a base ferma, e poi aspetta', () => {
+    const piano = pianificaPortiere('rigori', scelte, verso(3, 1.2))
+    expect(piano.inizioTuffo).toBeGreaterThan(0.5)
+    // Legge q² (3 − 2q): a un terzo 7/27, a metà 1/2
+    for (const [t, quota] of [[0.04, 0], [0.09, 7 / 27], [0.115, 0.5], [0.19, 1], [0.3, 1], [piano.inizioTuffo, 1]] as const) {
+      const { centro, capsula, posa, preparazione } = portiereAl(piano, t)
+      expect(preparazione).toBeCloseTo(quota, 9)
+      expect(posa).toBe(0)
+      expect(centro).toEqual({ x: 0, y: expect.closeTo(0.95 - 0.12 * quota, 9), z: 0 })
+      expect(capsula).toEqual({
+        da: { x: 0, y: expect.closeTo(0.15, 9), z: 0 },
+        a: { x: 0, y: expect.closeTo(1.9 - 0.24 * quota, 9), z: 0 },
+        raggio: 0.2,
+      })
+    }
+  })
+
+  it('il tuffo parte dalla piega raggiunta, anche parziale, e la preparazione torna a 0 con la posa', () => {
+    // Volo di 0,40 s: il tuffo comincia prima di essersi piegato del tutto
+    const piano = pianificaPortiere('rigori', scelte, verso(3, 0.4))
+    const raggiunta = portiereAl(piano, piano.inizioTuffo).preparazione
+    expect(raggiunta).toBeGreaterThan(0.1)
+    expect(raggiunta).toBeLessThan(0.9)
+    for (const posa of [0.25, 0.5, 1]) {
+      const visto = portiereAl(piano, piano.inizioTuffo + 0.2 * posa + 1e-12)
+      expect(visto.posa).toBeCloseTo(posa, 9)
+      expect(visto.preparazione).toBeCloseTo(raggiunta * (1 - posa), 9)
+    }
+  })
+
+  /** Piano verso un punto e un istante di arrivo esatti. */
+  const pianoEsatto = (tempo: number, altre: Partial<SceltePortiere>, x = 3) =>
+    pianificaPortiere('rigori', { ...scelte, ...altre }, verso(x, tempo), { punto: { x, y: 0.95, z: 0 }, tempo })
+
+  it.each([
+    // Mai in ritardo da 0,15 in su: prima dell'arrivo, uniforme tra 0 e 0,12 s
+    { tempismo: 0.15, volo: 1, scarto: 0 },
+    { tempismo: 0.575, volo: 1, scarto: -0.06 },
+    { tempismo: 1, volo: 1, scarto: -0.12 },
+    // Sotto, dopo l'arrivo, tra 0,05 e 0,06 s
+    { tempismo: 0, volo: 1, scarto: 0.05 },
+    { tempismo: 0.075, volo: 1, scarto: 0.055 },
+    { tempismo: 0.1499999, volo: 0.6, scarto: 0.06 },
+    // Sui tiri forti il ritardo sale da 0 a 0,42 s di volo al valore pieno a 0,60
+    { tempismo: 0, volo: 0.51, scarto: 0.025 },
+    { tempismo: 0, volo: 0.42, scarto: 0 },
+  ])('tempismo $tempismo, volo $volo s: il tuffo finisce $scarto s dopo l\'arrivo', ({ tempismo, volo, scarto }) => {
+    const { inizioTuffo, da, a } = pianoEsatto(volo, { tempismo })
+    // Dalla posizione piegata a quella finale: 0,075 s per i primi 0,225 m, poi 6 m/s
+    const durata = 0.075 + (Math.hypot(a.x - da.x, a.y - da.y + 0.12) - 0.225) / 6
+    expect(durata).toBeGreaterThan(0.2)
+    expect(inizioTuffo + durata - volo).toBeCloseTo(scarto, 6)
+  })
+
+  it('un tuffo corto dura comunque 0,2 s, il tempo di completare la posa', () => {
+    expect(pianoEsatto(1, { zonaCasuale: 'centro' }, 0).inizioTuffo).toBeCloseTo(0.8, 9)
+  })
+
+  it('il tuffo non comincia prima del ritardo, e da 0,70 a 0,80 s di volo nemmeno prima della preparazione', () => {
+    // Un bersaglio irraggiungibile in tempo: conta solo il primo istante possibile
+    const lontano = { posizione: { x: -6, y: 0.95, z: 0 } }
+    for (const [volo, minimo] of [[0.5, 0], [0.7, 0], [0.75, 0.075], [0.8, 0.15], [1, 0.15]] as const)
+      expect(pianoEsatto(volo, lontano).inizioTuffo).toBeCloseTo(0.04 + minimo, 9)
   })
 
   it('al centro alza le braccia: capsula verticale di raggio 0,30 m, da 0,1 a 2,3 m', () => {
@@ -279,14 +339,50 @@ describe('Parametri dell\'architettura §5', () => {
     expect(legge(0.4, 0.56)).toBe(false)
   })
 
-  it('l\'errore di mira ha deviazione standard 0,15 m per asse e il ritardo va da 0,02 a 0,06 s', () => {
+  it('l\'errore di mira vale 0,16 m per deviazione standard, in orizzontale fino a 0,28 m oltre 2,5 m', () => {
+    const scarto = (x: number, errore: { x: number; y: number }) => {
+      const punto = mira({ x, y: 1.2, z: 0 }, errore)
+      return { x: expect.closeTo(punto.x - x, 9), y: expect.closeTo(punto.y - 1.2, 9) }
+    }
+    for (const lato of [-1, 1]) {
+      expect({ x: 0.16, y: -0.16 }).toEqual(scarto(0, { x: 1, y: -1 }))
+      expect({ x: 0.16, y: 0.16 }).toEqual(scarto(lato, { x: 1, y: 1 }))
+      expect({ x: -0.22, y: 0.08 }).toEqual(scarto(1.75 * lato, { x: -1, y: 0.5 }))
+      expect({ x: 0.28, y: 0 }).toEqual(scarto(2.5 * lato, { x: 1, y: 0 }))
+      expect({ x: 0.28, y: 0 }).toEqual(scarto(3.2 * lato, { x: 1, y: 0 }))
+    }
+    // Più lungo di 0,50 m si accorcia senza cambiare direzione
+    expect({ x: 0.3, y: 0.4 }).toEqual(scarto(0, { x: 0.6 / 0.16, y: 0.8 / 0.16 }))
+  })
+
+  it('la mira che supera i limiti rientra di altrettanto', () => {
+    const vicino = (x: number, y: number) => ({ x: expect.closeTo(x, 9), y: expect.closeTo(y, 9) })
+    for (const lato of [-1, 1]) expect(mira({ x: 3.7 * lato, y: 1, z: 0 }, { x: lato, y: 0 })).toEqual(vicino(3.62 * lato, 1))
+    expect(mira({ x: 0, y: 0.11, z: 0 }, { x: 0, y: -1 })).toEqual(vicino(0, 0.35))
+    expect(mira({ x: 0, y: 2.4, z: 0 }, { x: 0, y: 1 })).toEqual(vicino(0, 2.44))
+    // Anche per un arrivo lontanissimo il punto resta nei limiti, vicino al palo dalla parte del pallone (S5.15)
+    for (const lato of [-1, 1])
+      for (const lontano of [4, 6.3, 8, 12])
+        for (const errore of [-3, 0, 3]) {
+          const punto = mira({ x: lontano * lato, y: 6, z: 0 }, { x: errore, y: 0 })
+          expect(punto.x * lato).toBeGreaterThanOrEqual(3.3 - 1e-9)
+          expect(punto.x * lato).toBeLessThanOrEqual(3.8)
+          expect(punto.y).toBeGreaterThanOrEqual(0.15)
+          expect(punto.y).toBeLessThanOrEqual(2.5)
+        }
+  })
+
+  it('l\'errore di mira ha deviazione standard 1 per asse, il tempismo è uniforme e il ritardo va da 0,02 a 0,06 s', () => {
     const portieri = Array.from({ length: 4000 }, (_, seed) => creaScenario('rigori', seed).portiere)
     for (const asse of ['x', 'y'] as const) {
       const media = portieri.reduce((s, p) => s + p.errore[asse], 0) / 4000
       const deviazione = Math.sqrt(portieri.reduce((s, p) => s + (p.errore[asse] - media) ** 2, 0) / 4000)
-      expect(Math.abs(media)).toBeLessThan(0.01)
-      expect(Math.abs(deviazione - 0.15)).toBeLessThan(0.007)
+      expect(Math.abs(media)).toBeLessThan(0.01 / 0.15)
+      expect(Math.abs(deviazione - 1)).toBeLessThan(0.007 / 0.15)
     }
+    // 400 attesi per decimo, deviazione standard 19
+    for (let d = 0; d < 10; d++)
+      expect(Math.abs(portieri.filter((p) => Math.floor(p.tempismo * 10) === d).length - 400)).toBeLessThan(80)
     const ritardi = portieri.map((p) => p.ritardo)
     expect(Math.min(...ritardi)).toBeGreaterThanOrEqual(0.02)
     expect(Math.min(...ritardi)).toBeLessThan(0.0204)

@@ -5,6 +5,7 @@ import type { Comando, Vec3 } from '../../src/comune/tipi'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, creaTiroDaPallone, istantaneaIniziale, prevediArrivoTiro, simulaTiro, type Istantanea } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
+import { zonaScelta } from '../supporto/portiere'
 import { PARTENZE, PASSO } from '../supporto/punizioni'
 
 const SEED = Array.from({ length: 300 }, (_, i) => i)
@@ -54,13 +55,13 @@ describe('S6.4 posizione iniziale', () => {
   })
 })
 
-describe('Estrazioni 7-12', () => {
-  it('sono distanza, lettura, zona casuale, due per l\'errore e ritardo, dopo le sei di partenza e barriera', () => {
+describe('Estrazioni 7-13', () => {
+  it('sono distanza, lettura, zona casuale, due per l\'errore, ritardo e tempismo, dopo le sei di partenza e barriera', () => {
     for (const seed of SEED) {
       const casuale = creaCasuale(seed)
-      const valori = Array.from({ length: 12 }, casuale)
-      const [d, lettura, zona, a, b, r] = valori.slice(6) as [number, number, number, number, number, number]
-      const ampiezza = 0.15 * Math.sqrt(-2 * Math.log(1 - a))
+      const valori = Array.from({ length: 13 }, casuale)
+      const [d, lettura, zona, a, b, r, tempismo] = valori.slice(6) as [number, number, number, number, number, number, number]
+      const ampiezza = Math.sqrt(-2 * Math.log(1 - a))
       for (const partenza of TUTTE_LE_PARTENZE) {
         const { portiere } = creaScenario('punizioni', seed, partenza)
         expect(Math.abs(portiere.posizione.x)).toBeCloseTo(0.3 + 0.7 * d, 12)
@@ -69,11 +70,53 @@ describe('Estrazioni 7-12', () => {
         expect(portiere.errore.x).toBeCloseTo(ampiezza * Math.cos(2 * Math.PI * b), 12)
         expect(portiere.errore.y).toBeCloseTo(ampiezza * Math.sin(2 * Math.PI * b), 12)
         expect(portiere.ritardo).toBeCloseTo(0.02 + 0.04 * r, 12)
+        expect(portiere.tempismo).toBe(tempismo)
       }
     }
   })
 
-  // Valori ottenuti prima della #14.
+  it('le punizioni usano 13 valori e i rigori sei, il tempismo per ultimo: gli altri non cambiano', () => {
+    for (const [modalita, quanti] of [['punizioni', 13], ['rigori', 6]] as const)
+      for (const seed of SEED) {
+        const casuale = creaCasuale(seed)
+        const ultimo = Array.from({ length: quanti }, casuale).at(-1)
+        expect(creaScenario(modalita, seed).portiere.tempismo).toBe(ultimo)
+      }
+  })
+
+  // Valori ottenuti prima della #53, con l'errore di mira allora in metri, 0,15 per deviazione standard.
+  it('le punizioni non cambiano: stessa partenza, stessa barriera e stesse scelte del portiere', () => {
+    const attesi = [
+      {
+        partenza: { x: -0.41287848399952054, z: 20.48611643584445 },
+        barriera: { palo: -1, ritardo: 0.052032802649773655, altezza: 0.4112372309435159 },
+        portiere: { x: 0.8352256891084835, lettura: 0.9907137528061867, zonaCasuale: 'centro', errore: [0.04487381674890728, -0.14084897831147639], ritardo: 0.03537832945585251 },
+      },
+      {
+        partenza: { x: 2.2734948322176933, z: 24.343983734957874 },
+        barriera: { palo: -1, ritardo: 0.2899247523397207, altezza: 0.3373656335286796 },
+        portiere: { x: 0.6058522752253339, lettura: 0.6432512626051903, zonaCasuale: 'sinistra', errore: [-0.01156760733628007, 0.08858224205550241], ritardo: 0.056112275468185535 },
+      },
+      {
+        partenza: { x: -2.4066496761515737, z: 20.11205329350196 },
+        barriera: { palo: -1, ritardo: 0.23934719190001486, altezza: 0.3904033008031547 },
+        portiere: { x: 0.9276208063354716, lettura: 0.38859982579015195, zonaCasuale: 'destra', errore: [-0.0022483687924496525, 0.19689882672717066], ritardo: 0.05702751404605805 },
+      },
+    ]
+    attesi.forEach(({ partenza, barriera, portiere: { x, errore, ...scelte } }, seed) => {
+      const visto = creaScenario('punizioni', seed)
+      const vicini = (attesi: Record<string, number | string>) =>
+        Object.fromEntries(Object.entries(attesi).map(([k, n]) => [k, typeof n === 'number' ? expect.closeTo(n, 12) : n]))
+      expect(visto.partenza).toMatchObject(vicini(partenza))
+      expect(visto.barriera).toMatchObject(vicini(barriera))
+      expect(visto.portiere).toMatchObject({ ...vicini(scelte), posizione: vicini({ x }) })
+      expect(0.15 * visto.portiere.errore.x).toBeCloseTo(errore[0]!, 12)
+      expect(0.15 * visto.portiere.errore.y).toBeCloseTo(errore[1]!, 12)
+    })
+  })
+
+  // Scelte ottenute prima della #14, con l'errore di mira allora in metri, 0,15 per deviazione standard. I risultati
+  // dipendono dal tuffo: sono quelli della #53.
   it('i rigori non cambiano: stesse scelte del portiere e stessi risultati', () => {
     const scelte = [
       { lettura: 0.6225702704396099, zonaCasuale: 'centro', x: -0.003305475678511068, y: 0.1593054518896476, ritardo: 0.02693770701996982 },
@@ -84,17 +127,17 @@ describe('Estrazioni 7-12', () => {
       const { posizione, lettura, zonaCasuale, errore, ritardo } = creaScenario('rigori', seed).portiere
       expect(posizione).toEqual({ x: 0, y: 0.95, z: 0 })
       expect(zonaCasuale).toBe(attese.zonaCasuale)
-      const visti = [lettura, errore.x, errore.y, ritardo]
+      const visti = [lettura, 0.15 * errore.x, 0.15 * errore.y, ritardo]
       ;[attese.lettura, attese.x, attese.y, attese.ritardo].forEach((n, i) => expect(visti[i]).toBeCloseTo(n, 12))
     })
 
     const risultati = [
       { seed: 0, u: 0.4, v: -0.2, potenza: 0.6, esito: 'Gol', tempo: 0.5625, x: -1.4574897116352559, y: 0.9801521262400573 },
       { seed: 0, u: -0.6, v: -0.4, potenza: 0.8, esito: 'Fuori', tempo: 0.5041666666666667, x: 2.818761632042177, y: 2.8020229676417476 },
-      { seed: 1, u: -0.6, v: -0.4, potenza: 0.8, esito: 'Parata', tempo: 1.7208333333333332, x: 5.521140715263487, y: 0.7645877478290143 },
-      { seed: 2, u: 0.4, v: -0.2, potenza: 0.6, esito: 'Parata', tempo: 0.8541666666666666, x: -1.5681135058444984, y: 0.5141746397396884 },
-      { seed: 3, u: 0, v: 0, potenza: 0.3, esito: 'Parata', tempo: 1.3, x: 0.9550771741577789, y: 0.11 },
-      { seed: 5, u: 0.6, v: 0, potenza: 1, esito: 'Parata', tempo: 0.7625, x: -2.7769844244131905, y: 0.42174119734386945 },
+      { seed: 185, u: -0.6, v: -0.4, potenza: 0.8, esito: 'Parata', tempo: 1.3375, x: 2.043001500213604, y: 3.4211906907158447 },
+      { seed: 2, u: 0.4, v: -0.2, potenza: 0.6, esito: 'Parata', tempo: 0.8541666666666666, x: -1.5685363667857366, y: 0.5008700447310542 },
+      { seed: 3, u: 0, v: 0, potenza: 0.3, esito: 'Parata', tempo: 1.3166666666666667, x: 1.039634781847987, y: 0.11 },
+      { seed: 5, u: 0.6, v: 0, potenza: 1, esito: 'Parata', tempo: 0.8, x: -2.771737889605353, y: 0.4463344236204131 },
     ]
     for (const { seed, u, v, potenza, esito, tempo, x, y } of risultati) {
       const visto = simulaTiro(creaScenario('rigori', seed), { u, v, potenza })
@@ -132,7 +175,8 @@ describe('S6.5 S6.7 movimento', () => {
           expect(ritardo).toBeGreaterThanOrEqual(0.02)
           expect(ritardo).toBeLessThanOrEqual(0.06)
           for (const { tempo, portiere } of viste) if (tempo <= ritardo) expect(portiere).toEqual(viste[0]!.portiere)
-          const spostamento = distanza(viste.at(-1)!.portiere!.centro, viste[0]!.portiere!.centro)
+          // Il massimo, non quello a 0,3 s: chi resta al centro si abbassa e poi sale, e ripassa da dov'era
+          const spostamento = Math.max(...viste.map(({ portiere }) => distanza(portiere!.centro, viste[0]!.portiere!.centro)))
           expect(spostamento, `seed ${seed}, ${JSON.stringify(c)}`).toBeGreaterThan(0.05)
         }
   })
@@ -159,15 +203,36 @@ describe('Lettura del tiro', () => {
     zonaCasuale: 'destra',
     errore: { x: 0, y: 0 },
     ritardo: 0.04,
+    tempismo: 0.5,
   }
   const pallone = { posizione: { x: 0, y: 1, z: 22 }, velocita: { x: 0, y: 0, z: -20 }, effetto: { x: 0, y: 0, z: 0 } }
 
   it.each([0.1, 0.42, 0.57, 0.72, 1, 1.5, 3])('vale 0,40 anche con %f s di volo, senza crescita', (tempo) => {
     const zona = (lettura: number) =>
-      pianificaPortiere('punizioni', { ...scelte, lettura }, pallone, { punto: { x: -3, y: 1, z: 0 }, tempo }).zona
+      zonaScelta(pianificaPortiere('punizioni', { ...scelte, lettura }, pallone, { punto: { x: -3, y: 1, z: 0 }, tempo }))
     expect(zona(0)).toBe('sinistra')
     expect(zona(0.3999)).toBe('sinistra')
     expect(zona(0.4001)).toBe('destra')
+  })
+
+  it.each([
+    { modalita: 'punizioni', centro: 0.5 },
+    { modalita: 'punizioni', centro: -0.8 },
+    // Nei rigori conta la distanza dal centro della porta, dovunque sia il portiere
+    { modalita: 'rigori', centro: 0 },
+  ] as const)('D27 $modalita: la zona giusta è il centro entro 1,0 m da x = $centro', ({ modalita, centro }) => {
+    const portiere = { ...scelte, posizione: { x: modalita === 'rigori' ? 0.5 : centro, y: 0.95, z: 0 } }
+    const zona = (x: number) => {
+      // La zona casuale è un'altra: se la zona letta fosse sbagliata il corpo andrebbe altrove
+      const zonaCasuale = Math.abs(x - centro) > 1 ? 'centro' : 'destra'
+      return zonaScelta(pianificaPortiere(modalita, { ...portiere, zonaCasuale }, pallone, { punto: { x, y: 1, z: 0 }, tempo: 1 }))
+    }
+    expect(zona(centro)).toBe('centro')
+    for (const [lato, nome] of [[-1, 'sinistra'], [1, 'destra']] as const) {
+      expect(zona(centro + 0.999 * lato)).toBe('centro')
+      // Appena oltre, con un errore di mira nullo, si tuffa verso quel lato
+      expect(zona(centro + 1.6 * lato)).toBe(nome)
+    }
   })
 })
 

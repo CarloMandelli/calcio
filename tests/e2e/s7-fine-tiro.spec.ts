@@ -6,7 +6,7 @@ import { creaFineTiro, visibili, type Situazione } from '../../src/rendering/fin
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
-import { apriRegistrando as apri, type Finestra, type Punto } from '../supporto/disegni'
+import { apriRegistrando as apri, scartoPortiere, type Finestra, type Punto } from '../supporto/disegni'
 import { dito } from '../supporto/gesti'
 import { MISURE } from '../supporto/misure'
 import { ATTESA, dopoLEsito } from '../supporto/serie'
@@ -25,14 +25,14 @@ const TIRI: Tiro[] = [
   GOL,
   { nome: 'gol alto', situazione: 'A', rete: true, seed: 2, u: -0.53, v: -0.27, ms: 1200 },
   { nome: 'gol dopo un palo', situazione: 'A', rete: true, seed: 2, u: 0.698, v: -0.1, ms: 150 },
-  { nome: 'gol che non arriva alla rete', situazione: 'A', rete: false, seed: 12, u: 0.4, v: -0.5, ms: 360 },
+  { nome: 'gol che non arriva alla rete', situazione: 'A', rete: false, seed: 40, u: 0.4, v: -0.5, ms: 360 },
   { nome: 'fuori sopra la traversa', situazione: 'B', rete: false, seed: 0, u: 0.4, v: -0.5, ms: 900 },
   { nome: 'palo oltre la traversa', situazione: 'B', rete: false, seed: 2, u: 0.4, v: -0.5, ms: 600 },
-  { nome: 'parata sopra la traversa', situazione: 'B', rete: false, seed: 80, u: 0.5, v: -0.42, ms: 900 },
-  { nome: 'parata a lato', situazione: 'B', rete: false, seed: 130, u: 0.74, v: -0.2, ms: 838 },
+  { nome: 'parata sopra la traversa', situazione: 'B', rete: false, seed: 713, u: 0.5, v: -0.42, ms: 900 },
+  { nome: 'parata a lato', situazione: 'B', rete: false, seed: 218, u: 0.74, v: -0.2, ms: 838 },
   { nome: 'palo che torna in campo', situazione: 'C', rete: false, seed: 2, u: 0.5, v: -0.378, ms: 900 },
   { nome: 'parata respinta', situazione: 'C', rete: false, seed: 0, u: 0.5, v: 0.2, ms: 360 },
-  { nome: 'parata trattenuta', situazione: 'D', rete: false, seed: 3748714503, u: 0.4, v: -0.6, ms: 360 },
+  { nome: 'parata trattenuta', situazione: 'D', rete: false, seed: 228, u: 0.4, v: -0.6, ms: 360 },
 ]
 
 const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
@@ -40,7 +40,7 @@ const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HT
 const quantiDisegni = (page: Page) => page.evaluate(() => (window as Finestra).fotogrammi.length)
 
 /** Tira e dà il tiro simulato, il movimento atteso e l'istante della partenza. */
-async function tira(page: Page, { u, v, ms, seed, situazione }: Tiro, indice = 0) {
+async function tira(page: Page, { nome, u, v, ms, seed, situazione }: Tiro, indice = 0) {
   const pallone = (await page.locator('#pallone').boundingBox())!
   const punto = { x: pallone.x + (pallone.width / 2) * (1 + u), y: pallone.y + (pallone.height / 2) * (1 - v) }
   await dito(page).appoggia(punto)
@@ -66,7 +66,8 @@ async function tira(page: Page, { u, v, ms, seed, situazione }: Tiro, indice = 0
   const finale = tiro.istantanea()
   const movimento = creaFineTiro(finale, MISURE)
   expect(movimento.situazione).toBe(situazione)
-  return { finale, movimento, partenza, comando }
+  if (nome.startsWith('parata')) expect(finale.esito).toBe('Parata')
+  return { tiro, finale, movimento, partenza, comando }
 }
 
 /** Fino a `ms` dopo la fine della simulazione. */
@@ -96,7 +97,7 @@ for (const { width, height, scena } of FORMATI) {
     for (const caso of TIRI) {
       test(`S7.1 S7.2 S7.3 ${caso.nome}: situazione ${caso.situazione}`, async ({ page }) => {
         await apri(page, caso.seed)
-        const { finale, movimento, partenza } = await tira(page, caso)
+        const { tiro, finale, movimento, partenza } = await tira(page, caso)
         // 1,9 s di movimento più un passo e un fotogramma; poi ferma finché si prepara il tiro successivo
         await finoA(page, finale.tempo, 1930)
         const ferma = await immagine(page)
@@ -120,7 +121,8 @@ for (const { width, height, scena } of FORMATI) {
         const dopo = fotogrammi.filter((f) => f.esito !== '')
         expect(dopo.length).toBeGreaterThan(20)
         const reteFerma = fotogrammi[0]!.rete
-        const portiere = dopo[0]!.portiere
+        const fermo = dopo.at(-1)!.portiere
+        if (finale.esito === 'Parata') expect(tiro.fermoDa()).toBe(finale.tempo)
         const mossi: number[] = []
         for (const f of dopo) {
           const t = Math.max(0, (f.t - partenza) / 1000 - DT - finale.tempo)
@@ -134,7 +136,10 @@ for (const { width, height, scena } of FORMATI) {
             for (const q of [f.pallone, f.ombra]) if (q) expect(inPorta(q), `in porta a ${t}`).toBe(false)
           }
           if (caso.situazione === 'D') expect(f.pallone).toEqual(dopo[0]!.pallone)
-          expect(f.portiere === portiere, `portiere a ${t}`).toBe(true)
+          // Il portiere completa il tuffo iniziato e poi è fermo: dopo una parata, dal primo fotogramma
+          expect(scartoPortiere(f, tiro.portiereMostrato(finale.tempo + t)!, p), `portiere a ${t}`).toBeLessThan(0.1)
+          const resto = tiro.fermoDa() - finale.tempo
+          if (resto === 0 || t > resto + 0.002) expect(f.portiere === fermo, `portiere fermo a ${t}`).toBe(true)
           if (f.rete !== reteFerma) mossi.push(t)
         }
         expect(fotogrammi.filter((f) => f.esito === '').every((f) => f.rete === reteFerma)).toBe(true)

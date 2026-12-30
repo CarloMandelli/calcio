@@ -19,8 +19,12 @@ export const LETTURA: Record<Modalita, Lettura> = {
   punizioni: { massima: 0.4 },
 }
 
-/** Deviazione standard dell'errore di mira, per asse. */
-export const ERRORE_MIRA = 0.15
+/** Deviazione standard dell'errore di mira. In orizzontale cresce con la distanza dell'arrivo dal centro della porta. */
+export const ERRORE_MIRA = { verticale: 0.16, centrale: 0.16, angolato: 0.28 }
+/** Fino alla prima distanza vale l'errore centrale, dalla seconda quello angolato. */
+export const DISTANZE_MIRA = { minimo: 1, massimo: 2.5 }
+/** Lunghezza massima dell'errore di mira. */
+export const ERRORE_MIRA_MASSIMO = 0.5
 export const BERSAGLIO_X_MASSIMO = 3.8
 export const BERSAGLIO_Y_MINIMO = 0.15
 export const BERSAGLIO_Y_MASSIMO = 2.5
@@ -32,6 +36,17 @@ export const RITARDO_MINIMO = 0.02
 export const RITARDO_MASSIMO = 0.06
 export const ACCELERAZIONE_PORTIERE = 80
 export const VELOCITA_PORTIERE = 6
+/** Quanto si abbassa il centro del corpo nella preparazione, e in quanto tempo. */
+export const ABBASSAMENTO = 0.12
+export const DURATA_PREPARAZIONE = 0.15
+/** Tempi di volo tra cui la preparazione garantita sale da zero alla durata intera. */
+export const VOLO_PREPARAZIONE = { minimo: 0.7, massimo: 0.8 }
+/** Il tuffo finisce di solito poco prima dell'arrivo del pallone, a volte poco dopo. */
+export const ANTICIPO_MASSIMO = 0.12
+export const PROBABILITA_TARDI = 0.15
+export const RITARDO_TUFFO = { minimo: 0.05, massimo: 0.06 }
+/** Tempi di volo tra cui quel ritardo sale da zero al valore pieno: sui tiri forti il portiere è già al limite. */
+export const VOLO_TARDI = { minimo: 0.42, massimo: 0.6 }
 /** Tempo per passare dalla posizione in piedi a quella finale. */
 export const DURATA_POSA = 0.2
 

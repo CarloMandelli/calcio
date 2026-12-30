@@ -248,7 +248,7 @@ test('S2.3 senza aver toccato il pallone la riga invita a farlo in mira e descri
 })
 
 test('S7.3 un pallone che si ferma sul portiere è subito una parata', async ({ page }) => {
-  await apriFermo(page, 3748714503)
+  await apriFermo(page, 228)
   await scegliPunto(page, 0.4, -0.6)
   await tira(page, 360)
   await attesoVolo(page, 30)
@@ -354,7 +354,7 @@ test('S2.3 S3.4 da quando si preme "Tira" all\'esito il punto non cambia; in vol
 const TIRI = [
   { seed: 4, u: 0, v: 0, ms: 360, atteso: 'Gol', portiere: 'sinistra' },
   { seed: 1, u: 0, v: 0, ms: 360, atteso: 'Parata', portiere: 'centro' },
-  { seed: 12, u: 0, v: 0, ms: 360, atteso: 'Palo', portiere: 'centro' },
+  { seed: 68, u: 0, v: 0, ms: 360, atteso: 'Palo', portiere: 'centro' },
   { seed: 5, u: 0.53, v: 0, ms: 1200, atteso: 'Parata', portiere: 'sinistra' },
   { seed: 9, u: -0.59, v: -0.1, ms: 700, atteso: 'Parata', portiere: 'destra' },
   { seed: 1, u: -0.5, v: -0.5, ms: 1500, atteso: 'Fuori', portiere: 'destra' },
