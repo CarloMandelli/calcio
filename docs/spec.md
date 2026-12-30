@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S15) chiesti dall'utente. Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S15) chiesti dall'utente. S16 è una bozza da approvare. Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -139,14 +139,14 @@ Richiesta dell'utente del 2026-12-30, successiva alla consegna. La versione ha l
 I numeri pubblicati possono non essere consecutivi: una card può avere più commit (D36).
 
 ## Scena più realistica
-Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in quest'ordine: erba (S13), porta (S14), pubblico (S15, #58), portiere e barriera (#59), pallone (#61). Lo stile è un'**illustrazione curata**: disegno con luci, ombre e trama, pulito e leggibile su schermo piccolo; non quasi fotografico (D37). Resta sera.
+Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in quest'ordine: erba (S13), porta (S14), pubblico (S15, #58), caduta e presa del portiere (S16, #66), portiere e barriera (#59), pallone (#61). Lo stile è un'**illustrazione curata**: disegno con luci, ombre e trama, pulito e leggibile su schermo piccolo; non quasi fotografico (D37). Resta sera.
 
 **Formati**: 320 × 568, 360 × 640, 390 × 844 e 430 × 932 px CSS. **Versione di confronto**: 1.0.1, tag `v1.0.1`. **A riposo**: com'è la rete prima del tiro.
 
 ### S12. Regole comuni della scena
 Come giocatore voglio una scena più bella che si legga bene come prima, per continuare a valutare il tiro. Ogni card della scena rispetta tutti questi criteri, per ciò che modifica.
 1. Ogni miglioria è presente sia nei rigori sia nelle punizioni, da tutte e tre le zone di partenza, in ogni formato. (E)
-2. La simulazione non cambia: a parità di modalità, seed e comandi, esito, istante dell'esito e posizioni di pallone, portiere e barriera sono identici alla versione di confronto. I test di S4-S8 passano senza modificare soglie o valori attesi della simulazione. (U)
+2. La simulazione non cambia: a parità di modalità, seed e comandi, esito, istante dell'esito e posizioni simulate di pallone, portiere e barriera sono identici alla versione di confronto. Il criterio riguarda la simulazione, non il disegno, che con la #66 se ne stacca come dice S16.21. I test di S4-S8 passano senza modificare soglie o valori attesi della simulazione. (U)
 3. Contrasto con il prato di almeno 3:1, in ogni formato e in entrambe le modalità, per: linee del campo e dischetto, pallone, maglia del portiere, bordo della barriera. Il colore del prato è la media di ogni riquadro di 8 × 8 px CSS accanto all'elemento, ombre comprese; vale il riquadro peggiore. (E)
 4. L'ombra del pallone resta distinguibile, perché ne mostra l'altezza: il suo contrasto con il prato attorno non è inferiore a quello della versione di confronto. (E)
 5. Inquadratura, spessori minimi delle linee, comandi e segnali dell'esito restano quelli attuali; il segnale del gol cambia come dice S14, e con la #58 si aggiunge l'esultanza del pubblico (S15.7). (E)
@@ -240,26 +240,80 @@ Card #58. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunt
 
 17. S12.7 vale con il pubblico in movimento; la misura comprende almeno 5 s di mira prima del tiro. (E a richiesta, M)
 18. Con la pagina in secondo piano, sotto l'invito a ruotare il telefono, nella scelta della modalità e a fine serie il pubblico non viene animato. Al ritorno sul tiro riprende da dov'era, senza scatti; l'esultanza si ferma e riprende insieme al conto di S7.6 (D47). (E)
-19. In mira il gioco non tiene occupato il telefono: nelle condizioni di S12.7 il lavoro del processore occupa in media al massimo il 25% del tempo, su 10 s senza toccare lo schermo. Soglia da confermare sul prototipo; il risultato si riporta nella card. (E a richiesta) Dopo 5 minuti di gioco l'iPhone dell'utente non scalda in modo evidente. (M)
+19. In mira il gioco non tiene occupato il telefono: nelle condizioni di S12.7 il lavoro del processore occupa in media al massimo il 25% del tempo, su 10 s senza toccare lo schermo. Misurato: 9,9% nei rigori e 7,2% nelle punizioni; il risultato si riporta nella card. (E a richiesta) Dopo 5 minuti di gioco l'iPhone dell'utente non scalda in modo evidente. (M)
 
 **Regole comuni.** Valgono tutti i criteri di S12. In particolare la simulazione resta identica alla 1.0.1 (S12.2), con il pubblico in movimento e con il movimento ridotto, e il pubblico non richiede risorse esterne (S12.6). Non c'è audio (D46).
 
+### S16. Caduta, presa e rialzata del portiere
+Come giocatore voglio che il portiere cada a terra, trattenga il pallone quando lo ha fermato e si rialzi, perché il tuffo sembri vero.
+
+Card #66. **Bozza, da approvare dall'utente.** Richiesta: "quando il portiere si butta rimane a mezz'aria. Non mi sembra naturale" (refusi corretti); poi "per il tuffo cambiamo solo quello che si vede dopo l'esito"; infine, saputo che l'esito compare dopo il tocco, "va bene B": il disegno cambia già dal tocco o dalla fine del tuffo (D49). Simulazione, esiti, punteggio, difficoltà e istante in cui compare l'esito non cambiano. Vale per rigori e punizioni. Le soglie sono da confermare sul prototipo. Termini:
+- **in volo**: il portiere ha iniziato un tuffo laterale e non è a terra;
+- **a terra**: il corpo poggia sul prato, disteso o su un fianco;
+- **tocco**: il contatto tra portiere e pallone nella simulazione; contatti a meno di 0,10 s l'uno dall'altro sono un solo tocco, che vale dal primo;
+- **stacco**: l'istante da cui il disegno del portiere non segue più la simulazione. È il tocco o, se dopo la fine del tuffo non ce ne sono, la fine del tuffo. Non arriva mai più di 0,20 s dopo la fine del tuffo;
+- **tiro lento**: al tocco il pallone va al massimo a 15 m/s; **tiro centrale**: al tocco va al massimo a 22 m/s ed è a non più di 1 m, in orizzontale, dal centro del corpo del portiere;
+- **presa**: la parata in cui il portiere trattiene il pallone, secondo S16.6. Ogni altra parata è una **respinta**.
+
+**Caduta**
+1. Dallo stacco, con ogni esito, un portiere in volo prosegue il movimento, cade e arriva a terra entro 0,8 s. Se l'esito compare a tuffo in corso, è a terra entro 1,2 s dall'esito. Non resta mai fermo in aria per più di 0,20 s, il tempo in cui può aspettare il pallone (S5.11). (U, E)
+2. Nessuno scatto: allo stacco posizione, inclinazione e velocità del corpo sono quelle dell'istante prima, se si stava muovendo; se era fermo in aria comincia subito a cadere. La comparsa dell'esito non produce salti nel movimento. Dallo stacco al nuovo tiro nessuna parte del corpo si sposta di oltre 0,15 m in 1/60 di secondo. (U, M)
+3. La caduta è plausibile: in discesa accelera verso il basso tra 7 e 13 m/s², il corpo non supera 7,5 m/s e non sale oltre 0,1 m sopra il punto più alto previsto dal tuffo. (U)
+4. A terra ammortizza: risale al massimo di 0,1 m, una volta sola, e scivola al massimo di 0,5 m nella direzione del tuffo. (U)
+5. Nessuna parte va sotto il prato di oltre 2 cm. Caduta e scivolata non lo portano attraverso un palo più di quanto lo fosse già allo stacco, non lo portano dietro la linea di porta e non muovono la rete. L'ombra a terra lo segue. (U, E)
+
+**Pallone**
+
+6. C'è presa quando valgono tutte queste condizioni, altrimenti c'è respinta (U):
+   - il tiro è lento o centrale;
+   - il pallone tocca mani, braccia o busto, non testa o gambe, e arriva frontale: la sua direzione forma al massimo 45° con la perpendicolare al corpo nel punto toccato;
+   - quel tocco è l'ultimo contatto del tiro: dopo, nella simulazione, il pallone non tocca più portiere, pali, traversa o barriera e non supera la linea di porta;
+   - l'esito è "Parata".
+7. Nella presa il pallone disegnato, dal tocco, non segue più quello simulato: resta a contatto con mani o busto, arriva al petto con un movimento continuo e vi resta fino al nuovo tiro. Chi è in volo lo tiene mentre cade e si rialza; chi è in piedi lo porta al petto senza cadere. Ombra e scia seguono il pallone disegnato. (U, E)
+8. Nella respinta, e con ogni altro esito, il pallone disegnato segue la simulazione fino all'esito; dopo prosegue dalla posizione e con la velocità che ha, cade a terra e rotola, oppure esce. Non viene raccolto e non resta mai fermo in aria. Resta la regola di D16: se torna in campo ed è ancora in aria 1,5 s dopo l'esito, sparisce. (U, E)
+9. Pallone e portiere disegnati restano coerenti: il pallone non entra nel corpo di oltre 2 cm e non rimbalza dove il portiere non c'è più. Prima dell'esito sono tollerate eccezioni in non più di 1 tiro ogni 1.000 per modalità, sulla griglia di S8; dopo l'esito e nella presa nessuna. (U)
+10. Con esito "Parata" il pallone non si vede mai entrare in porta: se è davanti alla linea ci resta, compreso quello tenuto; se l'ha superata fuori dai pali, prosegue all'esterno. (U, E)
+11. Il disegno non anticipa un esito sbagliato: a ogni presa segue sempre "Parata". Se dopo il tocco il pallone finisce in porta, sul palo, sulla barriera o di nuovo sul portiere, si vede una respinta. (U)
+12. L'esito compare nello stesso istante di oggi, mai prima, anche se il pallone è già bloccato: riquadro, punteggio e bordo sul portiere non lo precedono. Valore e titolo restano "Parata"; con la presa la frase è "Il portiere ha bloccato il pallone.", con la respinta quella attuale. (U, E)
+13. La presa si vede davvero: in ciascuna modalità, tra le parate della griglia di S8 su tiri lenti o centrali, almeno la metà è una presa. Minimo provvisorio, da confermare con le misure dell'architetto insieme ai limiti di velocità, distanza e angolo. (U a richiesta)
+14. Nella presa il pallone si riconosce: almeno metà resta scoperta e il suo bordo ha un contrasto di almeno 3:1 con la maglia. (E)
+
+**Rialzata**
+
+15. Con ogni esito il portiere caduto si rialza dov'è: con il pallone dopo una presa, a mani vuote negli altri casi. Può cominciare anche prima che compaia l'esito. Il movimento passa da una posizione d'appoggio, dura almeno 0,4 s e non ha scatti. (U, M)
+16. Chi è rimasto al centro o si era solo piegato non cade: dallo stacco, o dall'esito se non si è tuffato, torna in piedi con le braccia abbassate, o con il pallone al petto dopo una presa. (U)
+17. Entro 1,9 s dalla comparsa dell'esito il portiere è in piedi e fermo, con qualsiasi esito. L'attesa di S7.6 non si allunga e il nuovo tiro comincia con il portiere alla sua partenza. Dopo il quinto tiro vale lo stesso, prima della fine serie. (U, E)
+
+**Gol e barriera**
+
+18. Con il gol il portiere cade e si rialza mentre la rete si gonfia: S14.9-S14.13 restano validi e il portiere non tocca né il pallone in rete né la rete. (U, E)
+19. La barriera non cambia: completa il salto come oggi e resta ferma (D40). (U)
+
+**Movimento ridotto**
+
+20. Con `prefers-reduced-motion: reduce` il portiere in volo cade a terra dallo stesso stacco e negli stessi tempi, senza ammortizzare né scivolare, e vi resta fermo fino al nuovo tiro, con il pallone al petto dopo una presa. Non si rialza. Presa e respinta sono le stesse (D50). (U, E)
+
+**Regole comuni**
+
+21. Valgono tutti i criteri di S12. La scelta tra presa e respinta serve solo al disegno: legge la simulazione e non la modifica, non usa altro caso e a parità di tiro è sempre la stessa. Il confronto con la 1.0.1 (S12.2) e i criteri su movimento del portiere e difficoltà (S5, S6, S8) riguardano la simulazione. Il disegno coincide con la simulazione fino allo stacco per il portiere, e fino al tocco di una presa, o altrimenti all'esito, per il pallone. (U)
+22. Da 1,95 s dopo l'esito la scena è ferma, pubblico escluso (S15.11). Con la pagina in secondo piano o sotto l'invito a ruotare il telefono il movimento si ferma e poi riprende insieme al conto di S7.6. (E)
+23. S12.7 vale anche misurando fino a 2 s dopo una parata con caduta. (E a richiesta) L'utente, sul proprio iPhone, trova naturali caduta, presa e rialzata in entrambe le modalità e non vede scatti. (M)
+
 ### Da definire: portiere e barriera, pallone
-Scelte già fatte dall'utente (D37, D40), da tradurre in criteri quando si definirà ogni card. Fino ad allora **i criteri attuali restano in vigore**. Il pubblico (#58) è definito in S15.
+Scelte già fatte dall'utente (D37, D40), da tradurre in criteri quando si definirà ogni card. Fino ad allora **i criteri attuali restano in vigore**. Il pubblico (#58) è definito in S15, caduta, presa e rialzata del portiere (#66) in S16.
 
 | Momento | Portiere (#59) | Barriera (#59) |
 |---|---|---|
 | Mira e carica | Si muove leggermente, restando al suo posto | Si muove leggermente, restando al suo posto |
-| Tiro | Solo preparazione e tuffo attuali (D26, D32) | Solo il salto attuale |
-| Dopo l'esito | Se si è tuffato, si rimette in piedi | Può restare ferma |
+| Tiro | Solo preparazione e tuffo attuali (D26, D32), poi S16 dallo stacco (#66) | Solo il salto attuale |
+| Dopo l'esito | Come in S16 (#66), con il nuovo aspetto | Può restare ferma |
 
 Criteri e controlli da cambiare allora:
 - **S5.2** (#59): "non si sposta prima del tiro" dovrà ammettere il movimento sul posto. Da verificare anche S5.1, S5.10 e S5.11: il movimento non deve rivelare il lato né alterare partenza e tuffo.
 - **S6.5** (#59): "fermi prima del tiro" dovrà diventare "al loro posto". Restano la distanza della barriera (S6.3) e la zona scoperta (S6.4).
 - **Test di scena ferma** (#59): con S15.11 due immagini sono identiche fuori dalla zona del pubblico, prima del tiro e da 1,95 s dopo l'esito. Con le figure animate il confronto dovrà escludere anche loro; erba e rete restano ferme (S13.4, S14.8, S14.12).
-- **D30** (#59): i limiti alla fine del tuffo restano, ma dopo dovrà seguire il rialzarsi. Il portiere dev'essere in piedi entro l'attesa di 2 s di S7.6, che non si allunga. Cambia anche il "resta dov'è" dopo "Parata": va deciso che cosa fa il pallone fermo contro di lui.
-- **Movimento ridotto** (#59): va deciso quali animazioni togliere. Per il pubblico vale S15.16.
-- **S12.2** resta valido: movimento sul posto e rialzarsi non cambiano l'esito di alcun tiro.
+- **Movimento ridotto** (#59): va deciso se togliere il movimento sul posto. Per il pubblico vale S15.16, per caduta e presa S16.20.
+- **S12.2** resta valido: il movimento sul posto non cambia l'esito di alcun tiro.
 
 ## Primo traguardo: prototipo
 Un rigore giocabile e pubblicato su Pages. Raggiunto e provato dall'utente il 2026-12-27. Comprendeva tutti e soli i criteri **[P]**, con due comportamenti provvisori (D15), da non verificare più una volta sostituiti:
