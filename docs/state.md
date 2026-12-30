@@ -1,6 +1,6 @@
 # Stato
 Fase: feedback dell'utente sul portiere, poi verifica finale (#17)
-Card corrente: nessuna. Regola del tuffo a tempo definita e misurata su prototipo (architettura §5), designer al lavoro sul disegno, poi pianificatore
+Card corrente: nessuna. Design del tuffo a tempo pronto, pianificatore al lavoro sulla card
 Tentativi: 0
 Blocchi: nessuno
 Ordine: card nuova "tuffo a tempo" del portiere (product-owner, architetto, designer, pianificatore), prova dell'utente, #17
