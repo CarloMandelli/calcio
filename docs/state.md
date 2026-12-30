@@ -1,6 +1,6 @@
 # Stato
 Fase: sviluppo dopo il feedback sul prototipo
-Card corrente: #37 (sviluppo, ramo card/37)
+Card corrente: #37 (PR #48, in prova dal tester; architetto allinea §2 e §9)
 Tentativi: 0
 Blocchi: nessuno
 Ordine: #37, #16 (punizioni giocabili), prova dell'utente in parallelo alla #47 (rifinitura delle punizioni), #17
