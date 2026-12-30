@@ -453,7 +453,7 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 **Test nuovi della #53**, in `s5-tuffo.test.ts`: S5.10-S5.13 e S5.15 sul piano e su `portiereAl`, senza simulare il pallone. Rigori e punizioni da `PARTENZE`, tutta la griglia, 300 seed, con `prevediArrivoTiro` calcolato una volta per comando.
 - S5.10: prima di `inizioTuffo` centro, capsula e `posa` sono uguali per le tre zone a parità di tempo; `x` non cambia.
 - S5.11 e S5.12: per ogni tiro. La fine del tuffo si ricava dal movimento, campionando `portiereAl` su pochi tiri, e si confronta con quella calcolata usata per tutti gli altri.
-- S5.15: per ogni tiro della griglia, 300 seed, dal dischetto e da `PARTENZE`: se la zona indovinata è laterale, `a.x − da.x` e `inclinazione` hanno il segno del lato del pallone. 
+- S5.15: per ogni tiro della griglia, 300 seed, dal dischetto e da `PARTENZE`: se la zona indovinata è laterale, `a.x − da.x` e `inclinazione` hanno il segno del lato del pallone.
 - S5.13: medie sull'insieme dei tiri centrali e di quelli angolati, non tiro per tiro.
 - S5.14 simula il pallone, quindi sta in un file proprio, `difficolta/tiri-angolati.test.ts`: 27.500 tiri per i rigori, 2,8 s in locale.
 - S7.3 e S4.7 con palloni appoggiati: le prove su tutta la griglia di `s7-appoggio` e `s7-portiere` restano, senza modifiche.
@@ -475,7 +475,7 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 - Sito pubblicato (S10): `E2E_BASE_URL=https://carlomandelli.github.io/calcio/ npm run test:e2e`, a mano dopo il deploy. Con questa variabile `webServer` non parte.
   - La barra finale è obbligatoria: senza, `./` porta fuori da `/calcio/`.
   - Il codice locale deve essere lo stesso commit pubblicato, cioè `main` aggiornato dopo il job `deploy`: i test calcolano l'esito atteso da `src/`, e con un altro commit fallirebbero o proverebbero il gioco sbagliato.
-  - **[V]** 2026-12-30: `s10-percorso-completo` e `s9-dispositivo` passano in Chromium sul sito con la #16. La suite intera sul sito non è ancora stata eseguita.
+  - **[V]** 2026-12-30, commit 64a2989 (PR #55): suite intera sul sito, Chromium e WebKit, 594 test superati, 0 falliti, 12 saltati (tocchi reali, solo in Chromium), 2,1 minuti.
 - Serie intere senza errori (#17): `registraProblemi`, in `tests/supporto/problemi.ts`, raccoglie errori in console, eccezioni, risposte 4xx e 5xx, file mancanti e richieste ad altri host. Va chiamata prima di aprire la pagina. La usano `s10-percorso-completo`, `s9-dispositivo` e i test di serie intera di `s7-serie`, rigori e punizioni: S10.1-S10.3 valgono così per entrambe le modalità senza giocare altre serie.
 - Indirizzo nell'invito (S9.2, #17): si apre la pagina con `?seed=1` e il testo atteso è `baseURL` senza parametri, così lo stesso test vale in locale e sul sito.
 
@@ -684,7 +684,7 @@ Altre prove **[V]**, fatte prima delle regole nuove:
 - Effetto nel rotolamento, codice: conservarlo o azzerarlo non cambia S8.1 e S8.3; gli angoli bassi passano da 37 a 33 combinazioni per lato.
 - Passo, codice: tra 240 e 960 Hz, a porta vuota e senza tocchi di palo, il punto di arrivo cambia in mediana di 0,02 mm. Dopo i rimbalzi può cambiare di più: 36 mm al 99° percentile, 89 mm al massimo. Nessun esito cambia. `DT` è fisso e non dipende dai fotogrammi, quindi S4.8 non ne risente; cambiarlo richiede di rimisurare S8.
 
-Non provati: punizioni e portiere più rapido su un telefono reale, prestazioni su telefono, Chrome su Android, suite E2E intera sul sito pubblicato.
+Non provati, perché spettano all'utente: punizioni complete e tuffo a tempo su un telefono reale, prestazioni su telefono, Chrome su Android. La suite E2E intera sul sito pubblicato è superata (§8).
 
 ### Regolare la difficoltà
 Lo sviluppatore verifica S8 appena portiere o barriera cambiano, S8.5 compreso (§8). Ordine di intervento:
