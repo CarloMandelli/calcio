@@ -20,6 +20,8 @@ async function verificaInvito(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apri il gioco dal telefono')
   await expect(page.getByText(TESTO_INVITO, { exact: true })).toBeVisible()
   await expect(page.locator('#gioco')).toHaveCount(0)
+  // S11.2
+  await expect(page.locator('#versione')).toHaveCount(0)
   await expect(page.locator(COMANDI)).toHaveCount(0)
 }
 

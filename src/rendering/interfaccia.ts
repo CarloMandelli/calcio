@@ -1,4 +1,5 @@
 import type { Modalita, Schermata } from '../comune/tipi'
+import { VERSIONE } from '../comune/versione'
 import type { StatoGioco, StatoPartita } from '../gioco/stato'
 import { descriviEffetto } from './effetto'
 import { contenutoEsito } from './esito'
@@ -221,11 +222,16 @@ function creaScelta(): { scelta: HTMLElement; titoloScelta: HTMLElement; scelte:
   domanda.id = 'domanda'
   const scelte = { punizioni: creaPulsanteScelta('punizioni'), rigori: creaPulsanteScelta('rigori') }
 
+  const versione = crea('p', `Versione ${VERSIONE}`)
+  versione.id = 'versione'
+  // I browser spostano sul comando più vicino, qui "Rigori", un tocco su un testo che non ascolta i clic
+  versione.addEventListener('click', () => {})
+
   const scelta = document.createElement('section')
   scelta.id = 'scelta'
   scelta.innerHTML = DISEGNO_SCELTA
   scelta.prepend(titoloScelta)
-  scelta.append(domanda, scelte.punizioni, scelte.rigori)
+  scelta.append(domanda, scelte.punizioni, scelte.rigori, versione)
   return { scelta, titoloScelta, scelte }
 }
 

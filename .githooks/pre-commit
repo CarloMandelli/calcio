@@ -1,0 +1,16 @@
+#!/bin/sh
+# Aumenta di 1 la patch (x.y.Z) a ogni commit, tranne quelli di soli documenti.
+# I percorsi esclusi sono gli stessi di paths-ignore in .github/workflows/deploy.yml.
+f=src/comune/versione.ts
+git diff --cached --quiet -- . ':(exclude,glob)docs/**' ':(exclude,glob)**/*.md' ':(exclude,glob).claude/**' && exit 0
+
+ferma() { echo "Commit fermato: $1" >&2; exit 1; }
+case "$GIT_INDEX_FILE" in
+  *next-index-*) ferma "con file di codice usa 'git add' e poi 'git commit', senza elencare i file." ;;
+esac
+git diff --quiet -- "$f" || ferma "$f ha modifiche non aggiunte: usa 'git add $f' oppure 'git restore $f'."
+v=$(sed -n "s/^export const VERSIONE = '\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)'\$/\1/p" "$f")
+[ -n "$v" ] || ferma "in $f manca la riga export const VERSIONE = 'x.y.z'."
+n=$(echo "$v" | awk -F. '{print $1 "." $2 "." $3 + 1}')
+sed -i.bak "s/^export const VERSIONE = '$v'/export const VERSIONE = '$n'/" "$f" && rm -f "$f.bak" && git add "$f" || exit 1
+echo "Versione: $v -> $n"
