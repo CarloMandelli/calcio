@@ -244,6 +244,13 @@ Card #58. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunt
 
 **Regole comuni.** Valgono tutti i criteri di S12. In particolare la simulazione resta identica alla 1.0.1 (S12.2), con il pubblico in movimento e con il movimento ridotto, e il pubblico non richiede risorse esterne (S12.6). Non c'è audio (D46).
 
+**Prova dell'utente sul pubblico, 2026-12-31**: versione 1.0.12, sul proprio iPhone. Le domande riguardavano pubblico e movimento, distrazione in mira, esultanza e scatti, parapetto, leggibilità e calore del telefono, su circa 5 minuti di gioco. Alla domanda "l'hai provato sull'iPhone nella 1.0.12? Se va bene, chiudo la scheda" ha risposto: "si chiudi la scheda". Il giudizio è generale: non ha commentato i singoli punti, né distinto rigori e punizioni.
+- S12.7 e S15.17, controllo manuale: superati in base al giudizio generale; nessuno scatto segnalato.
+- S12.9, controllo manuale: superato in base al giudizio generale; nessun problema di stile o leggibilità segnalato.
+- S15.1, S15.2, S15.3 e S15.10, parti manuali: superate in base al giudizio generale; l'utente non ha commentato a parte tribuna, persone, colori, movimento e parapetto. Il parapetto resta (D48).
+- S15.15, parte manuale: superata in base al giudizio generale; nessun disturbo segnalato in mira o con il pallone in aria.
+- S15.19, parte manuale: superata in base al giudizio generale; nessun calore evidente segnalato.
+
 ### S16. Caduta, presa e rialzata del portiere
 Come giocatore voglio che il portiere cada a terra, trattenga il pallone quando lo ha fermato e si rialzi, perché il tuffo sembri vero.
 
