@@ -1,23 +1,25 @@
 import { expect, type Page } from '@playwright/test'
-import type { Portiere } from '../../src/avversari/portiere'
 import type { Modalita } from '../../src/comune/tipi'
-import { figuraPortiere } from '../../src/rendering/figura-portiere'
+import { figuraPortiere, type PortiereVisto } from '../../src/rendering/figura-portiere'
 import type { Proiezione } from '../../src/rendering/proiezione'
 import { apriTiro } from './apertura'
 import { riconosciFascia, type FinestraFascia } from './pubblico'
 
 export type Punto = { x: number; y: number }
-/** Ciò che il gioco ha disegnato in un fotogramma. `rete` è vuota se la rete è a riposo: allora si copia da un'immagine pronta. */
-export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; rete: string; portiere: string; scia: number; barriera: Punto[]; contornoBarriera: Punto[]; triangolo: Punto | null }
+/**
+ * Ciò che il gioco ha disegnato in un fotogramma. `ombra` è quella del pallone, `ombraPortiere` il contorno di quella del
+ * portiere, `parata` dice se il portiere ha il bordo bianco, `scia` quanti tratti ha la scia. `rete` è vuota se la rete è a riposo: allora si copia da un'immagine pronta.
+ */
+export type Fotogramma = { t: number; esito: string; pallone: (Punto & { raggio: number }) | null; ombra: Punto | null; ombraPortiere: Punto[]; parata: boolean; rete: string; portiere: string; scia: number; opacitaScia: number; barriera: Punto[]; contornoBarriera: Punto[]; triangolo: Punto | null }
 /** `fotogrammi` sono i disegni di tutta la scena, `fasce` gli istanti di quelli della sola fascia del pubblico. */
 export type Finestra = FinestraFascia & { fotogrammi: Fotogramma[]; fasce: number[]; esitoVisto: number; reteARiposo: string }
 
 /** Di quanti px al massimo le parti gialle del portiere registrate distano da quelle attese, vertice per vertice. */
-export function scartoPortiere({ portiere }: Fotogramma, atteso: Portiere, p: Proiezione): number {
+export function scartoPortiere({ portiere }: Fotogramma, atteso: PortiereVisto, p: Proiezione): number {
   const visti = (JSON.parse(`[${portiere.replaceAll('][', '],[')}]`) as Punto[][]).flat()
   const attesi = figuraPortiere(atteso)
     .filter(({ nome }) => nome === 'braccio' || nome === 'gambe' || nome === 'busto')
-    .flatMap(({ contorno }) => contorno.map(({ x, y }) => p.proietta({ x, y, z: atteso.centro.z })))
+    .flatMap(({ contorno }) => contorno.map(({ x, y }) => p.proietta({ x, y, z: 0 })))
   if (visti.length === 0 || visti.length !== attesi.length) return Infinity
   return Math.max(...attesi.map((q, i) => Math.hypot(q.x - visti[i]!.x, q.y - visti[i]!.y)))
 }
@@ -39,7 +41,7 @@ export async function apriRegistrando(page: Page, seed: number, modalita: Modali
     const ultimo = () => (finestra.fascia ? ultimaFascia : finestra.fotogrammi.at(-1)!)
     c.createLinearGradient = function (...a) {
       const esito = document.querySelector<HTMLElement>('#gioco')?.dataset.esito ?? ''
-      const nuovo: Fotogramma = { t: performance.now(), esito, pallone: null, ombra: null, rete: '', portiere: '', scia: 0, barriera: [], contornoBarriera: [], triangolo: null }
+      const nuovo: Fotogramma = { t: performance.now(), esito, pallone: null, ombra: null, ombraPortiere: [], parata: false, rete: '', portiere: '', scia: 0, opacitaScia: 0, barriera: [], contornoBarriera: [], triangolo: null }
       if (finestra.fascia) {
         ultimaFascia = nuovo
         finestra.fasce.push(nuovo.t)
@@ -70,12 +72,17 @@ export async function apriRegistrando(page: Page, seed: number, modalita: Modali
     c.fill = function (this: CanvasRenderingContext2D) {
       const n = tracciato.length
       if (this.fillStyle === '#f4f6f8') ultimo().pallone = arco
-      if (this.fillStyle === '#0b2a16' && n > 0) {
+      // L'ombra del portiere è più chiara di quella del pallone
+      if (this.fillStyle === '#0b2a16' && this.globalAlpha < 0.45) ultimo().ombraPortiere = tracciato
+      else if (this.fillStyle === '#0b2a16' && n > 0) {
         const media = (asse: 'x' | 'y') => tracciato.reduce((s, q) => s + q[asse], 0) / n
         ultimo().ombra = { x: media('x'), y: media('y') }
       }
       if (this.fillStyle === '#ffc53d') ultimo().portiere += JSON.stringify(tracciato)
-      if (this.fillStyle === '#ffffff' && this.globalAlpha < 1) ultimo().scia++
+      if (this.fillStyle === '#ffffff' && this.globalAlpha < 1) {
+        ultimo().scia++
+        ultimo().opacitaScia = Math.max(ultimo().opacitaScia, this.globalAlpha)
+      }
       fill.call(this)
     } as typeof c.fill
     c.stroke = function (this: CanvasRenderingContext2D) {
@@ -83,6 +90,8 @@ export async function apriRegistrando(page: Page, seed: number, modalita: Modali
         if (this.canvas.id === 'scena') ultimo().rete = JSON.stringify(tracciato)
         else finestra.reteARiposo = JSON.stringify(tracciato)
       }
+      // 3 px oltre il bordo scuro da 1,5
+      if (this.strokeStyle === '#ffffff' && this.lineWidth === 7.5) ultimo().parata = true
       // Il contorno chiaro da 2 px è solo dei giocatori
       if (this.strokeStyle === '#f4f6f8' && this.lineWidth === 2) ultimo().barriera.push(...tracciato)
       // 3 px oltre quel contorno; gli altri tratti di questo colore sono pali e traversa colpiti, più sottili

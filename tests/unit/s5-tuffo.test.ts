@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { fineTuffo, mira, portiereAl, type PianoPortiere, type Portiere } from '../../src/avversari/portiere'
-import type { Comando, Vec3 } from '../../src/comune/tipi'
+import type { Vec3 } from '../../src/comune/tipi'
 import { creaScenario } from '../../src/simulazione/scenario'
-import { creaTiro, creaTiroDaPallone, creaVolo, prevediArrivoTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { creaTiroDaPallone, prevediArrivoTiro } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
 import { descriviArrivo, pianoPer, zonaGiusta, zonaScelta } from '../supporto/portiere'
 import { PARTENZE } from '../supporto/punizioni'
@@ -189,97 +189,4 @@ it('i contatti usano il corpo piegato: un pallone alto lo tocca in piedi, non me
   }
   expect(alto(9)).toMatchObject({ ultimoContatto: 'portiere', esito: 'Parata' })
   expect(alto(-1)).toMatchObject({ ultimoContatto: null, esito: 'Gol' })
-})
-
-describe('S7.2 S7.3 il portiere mostrato dopo l\'esito', () => {
-  /** Tiri finiti di ogni tipo, uno ogni 7 della griglia. */
-  function* finiti(quanti: number): Generator<{ tiro: ReturnType<typeof creaTiro>; piano: PianoPortiere; caso: string }> {
-    for (const situazione of SITUAZIONI)
-      for (const c of comandiGriglia().filter((_, i) => i % 7 === 0))
-        for (const s of scenariDi(situazione, quanti)) {
-          const tiro = creaTiro(s, c)
-          while (!tiro.finito()) tiro.passo()
-          yield { tiro, piano: pianoPer(s, c), caso: `${situazione.nome}, seed ${s.seed}, ${JSON.stringify(c)}` }
-        }
-  }
-
-  it('riparte dall\'istantanea finale e si ferma: dopo una parata subito, altrimenti a movimento completato', () => {
-    const visti = { parate: 0, completati: 0, piegati: 0 }
-    const durate = { barriera: 0, altri: 0 }
-    for (const { tiro, piano, caso } of finiti(20)) {
-      const { tempo, portiere, esito } = tiro.istantanea()
-      const fermo = tiro.fermoDa()
-      expect(tiro.portiereMostrato(tempo), caso).toEqual(portiere)
-      expect(fermo, caso).toBeGreaterThanOrEqual(tempo)
-      const ultimo = tiro.portiereMostrato(fermo)!
-      for (const dopo of [0.001, 0.1, 2, TARDI]) expect(tiro.portiereMostrato(fermo + dopo), caso).toEqual(ultimo)
-
-      if (esito === 'Parata') {
-        visti.parate++
-        expect(ultimo, caso).toEqual(portiere)
-        continue
-      }
-      if (tempo >= piano.inizioTuffo) {
-        visti.completati++
-        expect(scarto(ultimo, portiereAl(piano, TARDI)), caso).toBeLessThan(1e-9)
-        expect(ultimo, caso).toMatchObject({ posa: expect.closeTo(1, 9), preparazione: expect.closeTo(0, 9) })
-      } else {
-        visti.piegati++
-        expect(esito, caso).toBe('Barriera')
-        expect(ultimo, caso).toMatchObject({ posa: 0, centro: { x: piano.da.x } })
-        // Il pallone non arriva più: si piega e basta, anche dopo l'istante in cui si sarebbe tuffato
-        if (piano.inizioTuffo >= piano.ritardo + 0.15) expect(ultimo.preparazione, caso).toBeCloseTo(1, 9)
-      }
-      const chiave = esito === 'Barriera' ? 'barriera' : 'altri'
-      durate[chiave] = Math.max(durate[chiave], fermo - tempo)
-      // Nessun salto: da un passo all'altro non supera la velocità del tiro
-      for (let t = tempo; t < fermo; t += PASSO)
-        expect(distanza(tiro.portiereMostrato(t)!.centro, tiro.portiereMostrato(t + PASSO)!.centro), caso).toBeLessThanOrEqual(6 * PASSO + 1e-9)
-    }
-    expect(Math.min(...Object.values(visti)), JSON.stringify(visti)).toBeGreaterThan(50)
-    expect(durate.altri).toBeGreaterThan(0.03)
-    expect(durate.altri).toBeLessThanOrEqual(0.12)
-    expect(durate.barriera).toBeGreaterThan(0.2)
-    expect(durate.barriera).toBeLessThanOrEqual(0.68)
-  })
-
-  it('D30 anche il tuffo più lungo trovato dopo una barriera finisce entro 0,68 s, senza accorciarsi', () => {
-    const s = creaScenario('punizioni', 220)
-    const c: Comando = { u: 0.7155417527999327, v: -0.35777087639996635, potenza: 0.6 }
-    const tiro = creaTiro(s, c)
-    while (!tiro.finito()) tiro.passo()
-    const { tempo, esito } = tiro.istantanea()
-    const piano = pianoPer(s, c)
-    expect(esito).toBe('Barriera')
-    expect(tempo).toBeGreaterThanOrEqual(piano.inizioTuffo)
-    expect(tiro.fermoDa()).toBeCloseTo(fineTuffo(piano), 9)
-    expect(tiro.fermoDa() - tempo).toBeGreaterThan(0.64)
-    expect(tiro.fermoDa() - tempo).toBeLessThanOrEqual(0.68)
-  })
-
-  it('serve solo al disegno: chiederlo a ogni passo non cambia esito né contatti, e il volo dà lo stesso', () => {
-    const c: Comando = { u: 0.4, v: -0.2, potenza: 0.6 }
-    for (const situazione of SITUAZIONI)
-      for (const s of scenariDi(situazione, 20)) {
-        const tiro = creaTiro(s, c)
-        const volo = creaVolo(creaTiro(s, c))
-        while (!tiro.finito()) {
-          tiro.passo()
-          tiro.portiereMostrato(TARDI)
-          tiro.fermoDa()
-        }
-        while (volo.avanza(1 / 60).esito === null);
-        const { esito, tempo, arrivo, ultimoContatto, uscita } = tiro.istantanea()
-        expect({ esito, tempo, arrivo, ultimoContatto, uscita }).toEqual(simulaTiro(s, c))
-        expect(volo.fermoDa()).toBe(tiro.fermoDa())
-        for (const t of [tempo, tempo + 0.05, TARDI]) expect(volo.portiereMostrato(t)).toEqual(tiro.portiereMostrato(t))
-      }
-  })
-
-  it('a porta vuota non c\'è', () => {
-    const tiro = creaTiro(creaScenario('rigori', 0), { u: 0, v: 0, potenza: 0.5 }, { portiere: false })
-    while (!tiro.finito()) tiro.passo()
-    expect(tiro.portiereMostrato(1)).toBeNull()
-    expect(tiro.fermoDa()).toBe(tiro.istantanea().tempo)
-  })
 })

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { Modalita, Vec3 } from '../../src/comune/tipi'
 import { creaProiezione } from '../../src/rendering/proiezione'
-import { COLORI, OPACITA_OMBRA } from '../../src/rendering/scena'
+import { COLORI, OPACITA_OMBRA, OPACITA_OMBRA_PORTIERE, OPACITA_RIPASSO } from '../../src/rendering/scena'
 
 type FinestraTerreno = typeof window & { terreno?: { canvas: HTMLCanvasElement; cima: number } }
 
@@ -202,8 +202,9 @@ export function misuraPrato(
   }
 
   const ombra = componenti(COLORI.ombra)
-  const luminanzaInOmbra = (k: number) => {
-    const canale = (c: 0 | 1 | 2) => Math.round(dati[4 * k + c]! * (1 - OPACITA_OMBRA) + ombra[c] * OPACITA_OMBRA)
+  /** Dopo aver steso l'ombra una volta per ogni opacità, come fa il canvas. */
+  const luminanzaInOmbra = (k: number, ...opacita: number[]) => {
+    const canale = (c: 0 | 1 | 2) => opacita.reduce((v, a) => Math.round(v * (1 - a) + ombra[c] * a), dati[4 * k + c]!)
     return luminanza(canale(0), canale(1), canale(2))
   }
   /** Mezzi assi, in pixel, dell'ombra di un pallone sopra il punto dello schermo alla riga `y`. */
@@ -232,7 +233,7 @@ export function misuraPrato(
               break
             }
             const q = (u / rx) ** 2 + (v / ry) ** 2
-            if (q <= 1) [dentro, nDentro] = [dentro + luminanzaInOmbra(k), nDentro + 1]
+            if (q <= 1) [dentro, nDentro] = [dentro + luminanzaInOmbra(k, OPACITA_OMBRA), nDentro + 1]
             else if (q > 1.3) [attorno, nAttorno] = [attorno + L[k]!, nAttorno + 1]
           }
         }
@@ -242,6 +243,33 @@ export function misuraPrato(
       }
     }
     return { punti, peggiore }
+  }
+  /**
+   * Contrasto peggiore tra le due ombre dove quella del pallone cade dentro quella del portiere, sulle strisce ai due lati
+   * della linea di porta: `scura` davanti, `chiara` dietro. Lì l'ombra del pallone è alta 1-2 pixel: si confrontano gli
+   * stessi pixel di prato con le due ombre, in riquadri di 12 × 2 px CSS lontani dalle ombre dei pali.
+   */
+  const ombreDalPortiere = () => {
+    const [largo, alto] = [12 * densita, 2 * densita]
+    const contrasti = { scura: Infinity, chiara: Infinity, riquadri: 0 }
+    for (let j = 0; j + alto <= h; j++) {
+      const y = (j + cima + 0.5) / densita
+      if (y < p.yOrizzonte + 1.5) continue
+      for (let i = 0; i + largo <= w; i += densita) {
+        const indici: number[] = []
+        for (let v = 0; v < alto; v++) for (let u = 0; u < largo; u++) indici.push((j + v) * w + i + u)
+        const nome = Z[indici[0]!]! < 0 ? 'chiara' : 'scura'
+        const [da, a] = nome === 'chiara' ? [-LARGHEZZA_STRISCIA, 0] : [0, LARGHEZZA_STRISCIA]
+        if (Z[indici[0]!]! < da || Z[indici.at(-1)!]! > a) continue
+        const { x } = aTerra((i + largo / 2) / densita, y)
+        if (Math.abs(x) > 2 || !indici.every((k) => soloPrato[k] === 1 && Z[k]! > da && Z[k]! < a)) continue
+        const media = (...opacita: number[]) => indici.reduce((s, k) => s + luminanzaInOmbra(k, ...opacita), 0) / indici.length
+        const c = contrasto(media(OPACITA_OMBRA_PORTIERE), media(OPACITA_OMBRA_PORTIERE, OPACITA_OMBRA, OPACITA_RIPASSO))
+        contrasti[nome] = Math.min(contrasti[nome], c)
+        contrasti.riquadri++
+      }
+    }
+    return contrasti
   }
   /** Lo stesso rapporto per l'ombra vera del pallone fermo, sui pixel della scena non coperti dal pallone. */
   const ombraVera = () => {
@@ -273,6 +301,7 @@ export function misuraPrato(
     piuChiaro: riquadroPiuChiaro(Infinity),
     piuChiaroInPorta: riquadroPiuChiaro(3),
     ombre: ombreSulPrato(),
+    ombreDalPortiere: ombreDalPortiere(),
     /** Nei rigori l'ombra del pallone fermo cade sul dischetto. */
     ombraVera: modalita === 'punizioni' ? ombraVera() : null,
   }

@@ -4,6 +4,9 @@ type Dettaglio = { frase: string; icona: string }
 
 const TITOLI: Record<Esito, string> = { Gol: 'Gol!', Parata: 'Parata', Palo: 'Palo', Barriera: 'Barriera', Fuori: 'Fuori' }
 
+/** Con "Parata", se il portiere ha trattenuto il pallone (S16.12). */
+const FRASE_PRESA = 'Il portiere ha bloccato il pallone.'
+
 /** Icone da 56 × 56, disegnate con il colore del testo (design §7). */
 const DETTAGLI: Record<Exclude<Esito, 'Fuori'>, Dettaglio> = {
   Gol: {
@@ -48,10 +51,10 @@ function dettaglio(esito: Esito, uscita: Uscita | null): Dettaglio {
   return USCITE[uscita]
 }
 
-/** Contenuto del riquadro dell'esito; vuoto prima dell'esito. */
-export function contenutoEsito(esito: Esito | null, uscita: Uscita | null): string {
+/** Contenuto del riquadro dell'esito; vuoto prima dell'esito. `presa`: il portiere ha trattenuto il pallone. */
+export function contenutoEsito(esito: Esito | null, uscita: Uscita | null, presa = false): string {
   if (esito === null) return ''
   const { frase, icona } = dettaglio(esito, uscita)
   return `<svg class="icona" viewBox="0 0 56 56" aria-hidden="true">${icona}</svg>
-    <div><p class="titolo">${TITOLI[esito]}</p><p class="frase">${frase}</p></div>`
+    <div><p class="titolo">${TITOLI[esito]}</p><p class="frase">${presa && esito === 'Parata' ? FRASE_PRESA : frase}</p></div>`
 }

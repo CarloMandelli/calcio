@@ -103,26 +103,26 @@ describe('Movimento', () => {
     }
   })
 
-  it('D: non si muove', () => {
-    const { posizione, durata, toccoRete } = fine('Parata', v(1, 1.4, 0.3), v(2, 3, -4))
-    for (const t of ISTANTI) expect(posizione(t)).toEqual(v(1, 1.4, 0.3))
+  it('D: a terra non si muove, qualunque sia la velocità', () => {
+    const { posizione, durata, toccoRete } = fine('Parata', v(1, 0.11, 0.3), v(2, 3, -4))
+    for (const t of ISTANTI) expect(posizione(t)).toEqual(v(1, 0.11, 0.3))
     expect({ durata, toccoRete }).toEqual({ durata: 0, toccoRete: null })
   })
 
-  it.each([
+  it.each(([
     ['fermo', v(0, 0, 0)],
     ['che scende', v(0.1, -0.2, -0.1)],
     // La spinta verso l'alto non conta: non deve risalire
     ['che sale', v(0.1, 0.2, 0.1)],
-  ])('D: un pallone %s in aria con z > 2 cade in verticale fino a terra', (_, w) => {
-    const p = v(3, 2.2, 12)
+  ] as const).flatMap(([come, w]) => [0.3, 2, 12].map((z) => [come, z, w] as const)))('S16.8 D: un pallone %s in aria a z = %d cade in verticale fino a terra', (_, distanza, w) => {
+    const p = v(3, 2.2, distanza)
     const { situazione, posizione, durata, toccoRete } = fine('Barriera', p, { ...w, z: Math.min(0, w.z) })
     expect({ situazione, toccoRete }).toEqual({ situazione: 'D', toccoRete: null })
     vicini(posizione(0), p)
     let prima = p.y
     for (const t of ISTANTI) {
       const { x, y, z } = posizione(t)
-      expect([x, z]).toEqual([3, 12])
+      expect([x, z]).toEqual([3, distanza])
       expect(y).toBeCloseTo(Math.max(0.11, 2.2 + Math.min(0, w.y) * t - (9.81 * t * t) / 2), 9)
       expect(y).toBeLessThanOrEqual(prima)
       prima = y
@@ -133,12 +133,59 @@ describe('Movimento', () => {
   })
 
   it.each([
-    ['vicino alla porta', v(1, 1.4, 2)],
-    ['a terra', v(1, 0.11, 12)],
-  ])('D: %s non si muove', (_, p) => {
+    ['vicino alla porta', v(1, 0.11, 2)],
+    ['accanto alla barriera', v(1, 0.11, 12)],
+  ])('D: a terra %s non si muove', (_, p) => {
     const { situazione, posizione, durata } = fine('Barriera', p, v(0, -0.1, 0))
     expect({ situazione, durata }).toEqual({ situazione: 'D', durata: 0 })
     for (const t of ISTANTI) expect(posizione(t)).toEqual(p)
+  })
+
+  // Asse della traversa a 2,50 m e contatto a 0,17 m: scritti qui
+  it('S16.8 D: dalla traversa rotola davanti e cade a terra, senza attraversarla e senza salti', () => {
+    for (let gradi = -35; gradi <= 85; gradi += 5) {
+      for (const x of [-3.5, 0, 2]) {
+        const angolo = (gradi * Math.PI) / 180
+        const p = v(x, 2.5 + 0.17 * Math.cos(angolo), 0.17 * Math.sin(angolo))
+        const { situazione, posizione, durata, tocchi } = fine('Palo', p, v(0, 0, 0))
+        const caso = `${gradi}° a ${x} m`
+        expect({ situazione, tocchi }, caso).toEqual({ situazione: 'D', tocchi: [] })
+        vicini(posizione(0), p)
+        let prima = p
+        for (let t = DT; t <= durata + 0.1; t += DT) {
+          const q = posizione(t)
+          expect(q.x, caso).toBe(x)
+          expect(Math.hypot(q.y - 2.5, q.z), caso).toBeGreaterThanOrEqual(0.17 - 1e-9)
+          // Cade: mai oltre la velocità di una caduta libera da lì, più quella con cui lascia la traversa
+          expect(Math.hypot(q.y - prima.y, q.z - prima.z) / DT, caso).toBeLessThan(9)
+          expect(q.z, caso).toBeGreaterThanOrEqual(prima.z - 1e-9)
+          prima = q
+        }
+        expect(posizione(durata), caso).toEqual(v(x, 0.11, expect.any(Number) as number))
+        expect(posizione(durata).z, 'davanti alla porta').toBeGreaterThan(0.17)
+        expect(durata, 'entro 1,9 s dall\'esito').toBeLessThanOrEqual(1.5)
+      }
+    }
+  })
+
+  it('S16.9 D: un pallone rimasto in aria contro il portiere, che è caduto, cadendo si scosta verso il campo', () => {
+    const p = v(1, 1.4, 0.3)
+    const { posizione, durata } = fine('Parata', p, v(0.1, 0.1, 0.1))
+    vicini(posizione(0), p)
+    for (const t of ISTANTI) {
+      const s = Math.min(t, 1.5)
+      vicini(posizione(t), v(1, Math.max(0.11, 1.4 - (9.81 * t * t) / 2), 0.3 + s - (s * s) / 3))
+    }
+    expect(durata).toBe(1.5)
+    // Più lontano non lo può toccare: in verticale
+    expect(fine('Parata', v(1, 1.4, 0.46), v(0, 0, 0)).posizione(1).z).toBe(0.46)
+  })
+
+  it('D: un pallone in aria sotto la traversa, o appena più lontano, cade in verticale', () => {
+    for (const p of [v(0, 2.33, 0.02), v(0, 2.75, 0.1), v(4.2, 2.6, 0)]) {
+      const { posizione } = fine('Palo', p, v(0, 0, 0))
+      expect(posizione(0.2)).toEqual({ ...p, y: p.y - (9.81 * 0.04) / 2 })
+    }
   })
 })
 

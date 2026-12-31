@@ -6,24 +6,25 @@ import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
 import { apriRegistrando, scartoPortiere, type Finestra } from '../supporto/disegni'
+import { tiroMostrato } from '../supporto/movimento'
 import { senzaPubblico } from '../supporto/pubblico'
 import { ATTESA, calcia } from '../supporto/serie'
 
-/** `resto`: per quanti secondi, almeno, il portiere si muove ancora dopo l'esito. */
+/** `posa` è quella del tuffo quando compare l'esito; `cade` dice se il portiere era in volo. */
 const CASI = [
-  { nome: 'gol con il tuffo a metà', modalita: 'rigori', seed: 20, u: 0.3, v: -0.1, ms: 600, esito: 'Gol', posa: 0.75, resto: 0.045, ridotto: false },
-  { nome: 'gol con il tuffo a metà, movimento ridotto', modalita: 'rigori', seed: 20, u: 0.3, v: -0.1, ms: 600, esito: 'Gol', posa: 0.75, resto: 0.045, ridotto: true },
-  { nome: 'barriera a tuffo appena iniziato', modalita: 'punizioni', seed: 203, u: 0.4, v: -0.2, ms: 600, esito: 'Barriera', posa: 0.13, resto: 0.5, ridotto: false },
+  { nome: 'gol con il tuffo a metà', modalita: 'rigori', seed: 20, u: 0.3, v: -0.1, ms: 600, esito: 'Gol', posa: 0.75, cade: true, ridotto: false },
+  { nome: 'gol con il tuffo a metà, movimento ridotto', modalita: 'rigori', seed: 20, u: 0.3, v: -0.1, ms: 600, esito: 'Gol', posa: 0.75, cade: true, ridotto: true },
+  { nome: 'barriera a tuffo appena iniziato', modalita: 'punizioni', seed: 203, u: 0.4, v: -0.2, ms: 600, esito: 'Barriera', posa: 0.13, cade: true, ridotto: false },
   // Pallone fermo, barriera a terra e nessuna scia: è solo il portiere a tenere viva la scena
-  { nome: 'barriera a metà tuffo, portiere ultimo a fermarsi', modalita: 'punizioni', seed: 312, u: 0.4, v: 0.4, ms: 900, esito: 'Barriera', posa: 0.4, resto: 0.4, ridotto: true },
-  { nome: 'barriera prima del tuffo', modalita: 'punizioni', seed: 78, u: 0.4, v: -0.2, ms: 840, esito: 'Barriera', posa: 0, resto: 0, ridotto: false },
+  { nome: 'barriera a metà tuffo, portiere ultimo a fermarsi', modalita: 'punizioni', seed: 312, u: 0.4, v: 0.4, ms: 900, esito: 'Barriera', posa: 0.4, cade: true, ridotto: true },
+  { nome: 'barriera prima del tuffo', modalita: 'punizioni', seed: 78, u: 0.4, v: -0.2, ms: 840, esito: 'Barriera', posa: 0, cade: false, ridotto: false },
 ] as const
 
-for (const { nome, modalita, seed, u, v, ms, esito, posa, resto, ridotto } of CASI) {
+for (const { nome, modalita, seed, u, v, ms, esito, posa, cade, ridotto } of CASI) {
   test.describe(nome, () => {
     test.use({ contextOptions: { reducedMotion: ridotto ? 'reduce' : 'no-preference' } })
 
-    test('S5.10 S7.2 S7.3 il portiere si piega, si tuffa e finisce il movimento senza salti, poi la scena è ferma', async ({ page }) => {
+    test('S5.10 S16.1 S16.17 S16.20 il portiere finisce il tuffo, cade e si rialza senza salti, poi la scena è ferma', async ({ page }) => {
       await senzaPubblico(page)
       await apriRegistrando(page, seed, modalita)
       await calcia(page, ms, { u, v })
@@ -34,7 +35,8 @@ for (const { nome, modalita, seed, u, v, ms, esito, posa, resto, ridotto } of CA
         return { letti: { ...(e as HTMLElement).dataset }, partenza: performance.now() }
       })
       const scenario = creaScenario(modalita, mescola(seed, 0))
-      const tiro = creaTiro(scenario, { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) })
+      const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
+      const tiro = creaTiro(scenario, comando)
       let piegato = 0
       while (!tiro.finito()) {
         tiro.passo()
@@ -42,12 +44,19 @@ for (const { nome, modalita, seed, u, v, ms, esito, posa, resto, ridotto } of CA
         if (posa === 0 && preparazione === 1) piegato++
       }
       const finale = tiro.istantanea()
+      const { portiere, corpo } = tiroMostrato(scenario, comando, { ridotto })
       // Il caso voluto
       expect(finale.esito).toBe(esito)
       expect(finale.portiere!.posa).toBeCloseTo(posa, 1)
-      expect(tiro.fermoDa() - finale.tempo).toBeGreaterThanOrEqual(resto)
-      if (posa === 0) expect(tiro.fermoDa()).toBe(finale.tempo)
+      expect(portiere.esito).toBe(finale.tempo)
       expect(piegato * DT, 'secondi in cui aspetta tutto piegato').toBeGreaterThan(0.1)
+      if (cade) {
+        // L'esito è comparso a tuffo in corso: lo finisce, poi cade entro 1,25 s
+        expect(portiere.stacco).toBeGreaterThan(finale.tempo)
+        expect(portiere.aTerra! - finale.tempo).toBeLessThanOrEqual(1.25)
+      } else expect(portiere.aTerra).toBeNull()
+      expect(portiere.inizioRialzata !== null, 'si rialza').toBe(cade && !ridotto)
+      expect(portiere.fine - finale.tempo).toBeLessThanOrEqual(1.9)
 
       await page.clock.runFor(Math.round(finale.tempo * 1000) + 30)
       const esitoVisto = await page.evaluate(() => (window as Finestra).esitoVisto)
@@ -66,16 +75,16 @@ for (const { nome, modalita, seed, u, v, ms, esito, posa, resto, ridotto } of CA
         // La scena mostra un passo prima dell'istante reale; dopo l'esito non torna indietro
         const secondi = Math.max((f.t - partenza) / 1000 - DT, f.esito ? finale.tempo : 0)
         // Che questa legge non faccia salti lo provano gli unit test
-        const atteso = tiro.portiereMostrato(secondi)!
-        expect(scartoPortiere(f, atteso, p), `portiere a ${secondi} s`).toBeLessThan(0.1)
-        if (f.esito && secondi < tiro.fermoDa()) inMoto++
+        expect(scartoPortiere(f, corpo(secondi), p), `portiere a ${secondi} s`).toBeLessThan(0.1)
+        if (f.esito && secondi < portiere.fine) inMoto++
       }
       // Fotogrammi da 16 ms: il movimento dopo l'esito si vede davvero
-      expect(inMoto).toBeGreaterThanOrEqual(Math.floor(resto / 0.017))
+      expect(inMoto).toBeGreaterThanOrEqual(Math.floor((portiere.fine - finale.tempo) / 0.017))
       const dopo = fotogrammi.filter((f) => f.esito !== '')
-      // Senza salti e fino in fondo: l'ultimo disegno è il portiere fermo
-      expect(scartoPortiere(dopo.at(-1)!, tiro.portiereMostrato(Infinity)!, p)).toBeLessThan(0.1)
-      expect(dopo[0]!.portiere === dopo.at(-1)!.portiere, 'si muove dopo l\'esito').toBe(posa === 0)
+      // Senza salti e fino in fondo: l'ultimo disegno è il portiere fermo, in piedi se non resta a terra
+      expect(scartoPortiere(dopo.at(-1)!, portiere.portiere(Infinity), p)).toBeLessThan(0.1)
+      const { capsula, posa: fine } = portiere.portiere(Infinity)
+      expect(capsula.a.y > 1.8 && fine === 0, 'in piedi con le braccia abbassate').toBe(!(cade && ridotto))
       expect(fotogrammi.every((f) => f.scia === 0)).toBe(ridotto)
     })
   })

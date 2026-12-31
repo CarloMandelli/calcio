@@ -68,6 +68,7 @@ export function disegnaPerFinta(
     istantanea,
     scia,
     fine: istantanea.esito && { movimento: creaFineTiro(istantanea, MISURE, false), tempo: tempoFine },
+    tenuto: null,
     pubblico: { tempo: 0, esultanza: null },
   }
   disegnaScena(canvas as unknown as HTMLCanvasElement, MISURE, vista, { terreno: strato, rete: strato, ...SENZA_TRIBUNA })

@@ -24,6 +24,7 @@ async function leggi(page: Page, verso: 'colonna' | 'riga', posizione: number): 
 
 const vicino = (a: Colore, b: Colore) => a.every((c, i) => Math.abs(c - b[i]!) <= 6)
 const BIANCO: Colore = [255, 255, 255]
+const GUANTI: Colore = [125, 211, 245]
 /** Il parapetto ai piedi della tribuna, fermo e liscio fino all'orizzonte. */
 const PARAPETTO: Colore = [34, 56, 77]
 const PALLONE: Colore = [244, 246, 248]
@@ -131,7 +132,7 @@ for (const { width, height, ...attese } of TABELLA) {
       for (let y = traversa + 10; y < linea; y++) {
         const riga = await leggi(page, 'riga', y)
         const bordi = tratti(riga, [20, 32, 46])
-        for (const [a, b] of tratti(riga, BIANCO)) {
+        for (const [a, b] of tratti(riga, GUANTI)) {
           const distanza = (a + b) / 2 - width / 2
           const bordato = bordi.some((t) => Math.abs(t[1] - a) <= 1) && bordi.some((t) => Math.abs(t[0] - b) <= 1)
           if (Math.abs(distanza) > 20 || b - a < 3 || !bordato) continue

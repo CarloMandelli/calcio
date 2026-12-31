@@ -88,6 +88,10 @@ for (const { width, height, scena } of FORMATI) {
         // S12.4: 1 è il contrasto della 1.0.1 sulla stessa striscia
         expect(m.ombre.punti).toBeGreaterThan(500)
         expect(m.ombre.peggiore, 'ombra').toBeGreaterThanOrEqual(1)
+        // S12.4, S16.5: lo stesso dove l'ombra del pallone cade in quella del portiere, sulle due strisce attorno alla linea
+        expect(m.ombreDalPortiere.riquadri).toBeGreaterThan(100)
+        expect(m.ombreDalPortiere.scura, 'nell\'ombra del portiere, striscia scura').toBeGreaterThanOrEqual(1.58)
+        expect(m.ombreDalPortiere.chiara, 'nell\'ombra del portiere, striscia chiara').toBeGreaterThanOrEqual(1.659)
         expect(m.ombraVera !== null).toBe(modalita === 'punizioni')
         if (m.ombraVera) {
           expect(m.ombraVera.pixel).toBeGreaterThan(20)
