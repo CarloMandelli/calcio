@@ -1,6 +1,6 @@
 # Design
 
-Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55), numero di versione (S11), erba (#60, S12-S13), porta (#62, S14) e pubblico (#58, S15). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
+Fonti: `docs/spec.md` e `docs/architettura.md`. Aggiornato il 2026-12-30 dopo punizioni e scelta della modalità (#16), rete esterna, bordo della barriera e linee (#47), tuffo a tempo del portiere (D26), invito con l'indirizzo (#55), numero di versione (S11), erba (#60, S12-S13), porta (#62, S14) e pubblico (#58, S15); il 2026-12-31 con caduta, presa e rialzata del portiere (#66, S16). Le misure sono in px CSS, le distanze di scena in metri. I testi tra virgolette sono esatti. **[P]** indica ciò che faceva parte del prototipo, ormai concluso.
 
 ## 1. Principi
 
@@ -156,9 +156,10 @@ Pallone, portiere, barriera e pali si disegnano in ordine di profondità.
 | Ombre dei pali | A terra dietro la porta, sopra i fili d'erba e sotto le linee: vedi "Porta" |
 | Rete | Linee `#AFC1D4` da 1 px, opacità 0,60, maglie da 0,3 m, profondità 1,5 m. Morbida: pende e si incurva. Vedi "Porta" |
 | Pali e traversa | Tondi, in tre fasce: luce `#FFFFFF`, passaggio e ombra. Spessore reale (0,12 m), minimo 3 px: vedi "Porta" |
-| Portiere **[P]** | Maglia, maniche e calzettoni (tutta la gamba) `#FFC53D`, testa `#FFD9B8`, pantaloncini `#14202E`, guanti bianchi; bordo `#14202E` da 1,5 px attorno a ogni parte |
+| Portiere **[P]** | Maglia, maniche e calzettoni (tutta la gamba) `#FFC53D`, testa `#FFD9B8`, pantaloncini `#14202E`, guanti `#7DD3F5` (bianchi fino alla 1.0.12); bordo `#14202E` da 1,5 px attorno a ogni parte |
 | Barriera | Maglia e gambe `#14202E`, pantaloncini `#566B80`, testa e mani `#FFD9B8`, bordo `#F4F6F8` da 2 px, nessun numero: vedi "Figura dei giocatori" |
 | Ombra dei giocatori | Un'ellisse a terra per giocatore, raggio 0,25 m, colore e opacità dell'ombra del pallone. Resta a terra durante il salto |
+| Ombra del portiere | Un'ellisse a terra sotto il corpo, lunga quanto lui, `#0B2A16`, opacità 0,40, sotto la linea di porta. C'è già in mira: vedi "Caduta, presa e rialzata" |
 | Pallone **[P]** | `#F4F6F8`, bordo `#14202E` da 1,5 px, diametro minimo 8 px |
 | Ombra del pallone **[P]** | Ellisse `#0B2A16`, opacità 0,50 (0,45 fino alla 1.0.1), a terra sotto il pallone: fa capire l'altezza |
 | Scia **[P]** | Ultimi 0,4 s di volo, bianca, da opacità 0,6 a 0: vedi "Forma della scia" |
@@ -316,10 +317,10 @@ Il parapetto ha una luminanza di 0,037 (0,076 il bordo), sotto lo 0,118 del punt
 
 Larghezza, opacità, durata, ordine di profondità e ritaglio attorno al pallone non cambiano. Dove il pallone non è disegnato la scia si interrompe, e i tratti ai lati dell'interruzione non si uniscono.
 
-Le figure di portiere e giocatori coincidono con le capsule della simulazione. Nessuna parte sporge più di 0,10 m, per non mostrare contatti che non esistono.
+Le figure di portiere e giocatori coincidono con le capsule della simulazione. Nessuna parte sporge più di 0,10 m, per non mostrare contatti che non esistono. Per il portiere vale fino allo stacco (S16): dopo, il disegno prosegue da solo.
 
 ### Figura del portiere [P]
-La stessa costruzione vale in piedi, piegato, nel tuffo e al centro. Si disegna lungo l'asse della capsula, da `da` (piedi) ad `a` (testa o mani), larga `2 · raggio`. Due valori arrivano dalla simulazione:
+La stessa costruzione vale in piedi, piegato, nel tuffo e al centro, fino allo stacco. Le pose successive sono in "Caduta, presa e rialzata" e partono da qui. Si disegna lungo l'asse della capsula, da `da` (piedi) ad `a` (testa o mani), larga `2 · raggio`. Due valori arrivano dalla simulazione:
 - `posa` va da 0 a 1 (posizione finale) nei primi 0,2 s del tuffo;
 - `q = preparazione` va da 0 (in piedi) a 1 (piegato) e nel tuffo torna a 0.
 
@@ -373,9 +374,99 @@ Vicino a terra la simulazione accorcia la capsula del tuffo: L e H si accorciano
 - **Leggibilità.** Il corpo si abbassa di circa 9 px nel rigore a 360 px di larghezza e di 5 px nel caso peggiore delle punizioni (320 × 568, 25 m, 12 m di lato). In quest'ultimo il varco tra i piedi è di circa 4-5 px, 3 al netto dei bordi: gambe aperte e corpo più basso si leggono insieme.
 - **Tiri forti.** La piega può essere parziale o durare meno di un fotogramma. Il tuffo parte da lì; la preparazione non si allunga nel disegno.
 - La velocità massima del corpo è 6 m/s, cioè circa 4 px per fotogramma a 60 Hz.
-- Nessun ritardo o ammorbidimento solo grafico: la figura si staccherebbe dalla capsula e mostrerebbe contatti falsi.
+- Fino allo stacco, nessun ritardo o ammorbidimento solo grafico: la figura si staccherebbe dalla capsula e mostrerebbe contatti falsi.
 
 Sono valori calcolati, da confermare sul telefono. Se nelle punizioni lente il portiere sembrasse bloccato, il rimedio previsto, in una card a parte, è un movimento delle sole mani lungo il corpo: 0,10 m in su e ritorno ogni 0,6 s, in funzione del solo tempo, assente con il movimento ridotto e fermo dopo l'esito.
+
+### Caduta, presa e rialzata
+Copre S16 (#66), con gli stessi valori per rigori e punizioni. Cambia solo il disegno, dallo stacco in poi. Leggi del moto, classificazione tra presa e respinta e moduli sono in architettura §2, "Tuffo, presa e rialzata (#66)". L'aspetto delle figure resta quello semplice: qui contano pose e movimento.
+
+**Valori**
+
+| Valore | Scelta | Nel prototipo |
+|---|---|---|
+| Gravità della caduta | 11 m/s² | uguale |
+| Frenata di lato | 0,45 s | uguale |
+| Scivolata a terra | al massimo 0,45 m | uguale |
+| Rimbalzo | uno solo, `(0,12 · v)² / 2g`: circa 0,03 m | uguale |
+| Pausa a terra | 0,15 s | uguale |
+| Rialzata | 0,70 s, mai sotto 0,42 | uguale |
+| Spostamento nel rialzarsi | 0,35 m verso i piedi | uguale |
+| Gambe raccolte | più corte di 0,40 m | uguale |
+| Sporgenza delle ginocchia | quella del prototipo per `\|sin θ\|`, con `θ` inclinazione del corpo dalla verticale | **sempre intera** |
+| Posa d'appoggio, senza pallone | una mano a terra, 0,20 m oltre la spalla, dal lato della caduta; l'altra lungo il corpo, **braccio diritto** | **entrambi i gomiti piegati** |
+| Pallone al petto | a 0,62 dell'altezza, sull'asse, davanti alla maglia | uguale |
+| Mani sul pallone | ai due lati, a 0,12 m dal centro del pallone, in 0,30 s | uguale |
+| Gomiti con il pallone | sporgono al massimo di 0,16 m dalla retta tra spalla e mano | **fino a 0,27 m** |
+| Avambracci con il pallone | davanti al busto | **dietro** |
+| Guanti | `#7DD3F5` | **bianchi** |
+| Raccolta da terra, tempi | giù in 0,25 s, su in 0,50 s; il pallone sale da 0,27 s | uguale |
+| Raccolta da terra, posa | chinato in avanti, alto 1,08 m | **accovacciato, alto 1,40 m** |
+| Chi resta in piedi | braccia abbassate, o pallone al petto, in 0,40 s | uguale |
+| Ombra, colore e opacità | `#0B2A16`, 0,40 | **0,35** |
+| Ombra, semilarghezza | mezza lunghezza del corpo vista dall'alto + raggio della capsula + 0,10 m | **senza 0,10 m** |
+| Ombra, profondità | 0,60 m; sullo schermo almeno 6 px | **0,44 m, senza minimo** |
+| Scritta dopo una presa | 0,35 s dopo il tocco che la decide, o all'esito simulato se viene prima | **all'esito simulato** |
+
+- **Il movimento della caduta non si tocca.** I valori sono già misurati e a vista funzionano: il portiere cade subito, si appoggia, si rialza. La gravità non può scendere, perché dopo "Barriera" S16.1 non ha margine. Rimbalzo e scivolata sono piccoli: un corpo pesa e non rotola.
+- **Guanti azzurri.** Bianchi accanto al pallone bianco formano una macchia unica di tre cerchi. L'azzurro si stacca dal pallone e dalla maglia per la tinta, e il bordo scuro separa le forme anche per chi distingue male i colori. Deve restare chiaro, perché i guanti si vedono anche contro il pubblico (S15.13). Valgono sempre, anche in mira: un cambio di colore al tocco sembrerebbe un segnale.
+- **Il pallone si disegna per ultimo,** davanti a guanti, braccia e maglia: è scoperto per intero. Alle misure più piccole, dove ha il diametro minimo di 8 px, può coprire quasi tutti i guanti. Si accetta: conta il pallone, e le braccia che vi convergono dicono che è tenuto.
+
+**Pose chiave**
+
+Sono i punti di passaggio di un movimento continuo. Quote in metri dal suolo, con la figura in piedi alta 2,10.
+
+| Posa | Quando | Corpo | Braccia e mani | Gambe |
+|---|---|---|---|---|
+| 1. In volo | Allo stacco | Quello simulato, stessa velocità | Tese oltre la testa | Tese, unite |
+| 2. In caduta | Fino a terra, 0,8 s al massimo | Si inclina verso l'orizzontale | Senza pallone restano tese, più corte vicino al palo. Con il pallone si richiudono in 0,30 s | Tese, unite |
+| 3. A terra | 0,15 s, più il rimbalzo | Orizzontale su un fianco, asse a 0,20 | Senza pallone tese in avanti. Con il pallone, strette attorno a lui | Tese, unite |
+| 4. Appoggio | Tra un quarto e metà della rialzata | Busto sollevato, testa più alta del bacino | Una mano a terra, l'altra lungo il corpo. Con il pallone, entrambe su di lui: si alza con le sole gambe | Ginocchia piegate, piedi sotto il bacino |
+| 5. Si raddrizza | Seconda metà della rialzata | Torna verticale | La mano lascia terra e scende al fianco | Si distendono, una accanto all'altra |
+| 6. In piedi | Fino al nuovo tiro | Come in mira | Ai fianchi | Come in mira |
+| 7. In piedi con il pallone | Fino al nuovo tiro | Come in mira | Mani ai lati del pallone, gomiti vicini al corpo | Come in mira |
+| 8. Chinato | Raccolta, a 0,25 s | Piegato in avanti dal bacino, visto da davanti | Tese verso terra, mani ai lati del pallone | Quasi diritte, piedi aperti |
+
+**Ginocchia (pose 4 e 5).** Di fianco le ginocchia sporgono; quando il corpo è verticale puntano verso chi guarda, quindi di lato non sporgono. Con `θ = 0` le gambe sono quelle in piedi, solo più corte. Così si toglie l'aspetto a gambe arcuate del prototipo alla fine della rialzata. Quando le gambe cominciano a piegarsi e quando finiscono di distendersi, la forma coincide con quella tesa: nessun cambio improvviso di contorno.
+
+**Chinato (posa 8).** Nel prototipo il busto resta alto e diritto e le gambe si aprono di lato: sembra seduto. Un portiere raccoglie un rasoterra piegandosi in avanti. Visto da davanti il busto si accorcia, la testa scende davanti alle spalle e le gambe restano quasi diritte. Misure con piega completa:
+
+| Parte | Quota | Di lato |
+|---|---|---|
+| Gambe, come da piegato (`q = 1`) | da 0 a 0,49 | piedi larghi 0,52, varco di 0,20 |
+| Pantaloncini | da 0,49 a 0,63 | ±0,20 |
+| Busto, spalle arrotondate | da 0,63 a 0,98 | ±0,20 |
+| Testa, davanti al busto | centro a 0,92, raggio 0,16 | sull'asse |
+| Braccia, davanti a gambe e busto | dalla spalla, a 0,86, alla mano | spalla a ±0,12 |
+| Mani | alla quota del pallone | ai lati del pallone |
+
+- Un valore `chinato`, da 0 a 1, porta ogni misura da quella che ha in quel momento a quella della tabella e ritorno. È distinto da `raccolta`, che piega le gambe di chi si rialza.
+- La capsula del disegno si accorcia con la figura: cima a 1,08 m.
+- La testa scende di circa 1,07 m in 0,25 s, cioè al massimo 0,11 m per fotogramma a 60 Hz (calcolato), sotto il limite di 0,15.
+- Il pallone fermato addosso a chi è rimasto al centro si prende allo stesso modo se è a terra o basso; se è già all'altezza del busto va al petto senza chinarsi.
+
+**Ordine di disegno.** Senza pallone resta quello di "Figura del portiere". Con il pallone: gambe, pantaloncini, busto, braccia, testa, guanti, pallone. Il cambio avviene a metà del movimento delle mani, dove non si nota.
+
+**Ombra.** Serve a far capire quanto il corpo è staccato da terra. Nel prototipo è alta circa 2 px ed è quasi tutta coperta dalla linea di porta.
+- È centrata sotto il corpo, a `z = 0`, e segue il disegno, non la simulazione. Il minimo di 6 px si misura in perpendicolare alla linea di porta, come per le linee.
+- **La linea di porta si vede sopra l'ombra** e resta `#FFFFFF`, come sopra le ombre dei pali. Ombra del pallone, figure e pallone stanno sopra entrambe.
+- In mira spunta ai lati dei piedi: è ferma, uguale a ogni tiro e non dà indizi. Nel tuffo si allunga con il corpo.
+- È più chiara di quella del pallone (0,50), che deve restare la più evidente. Se S12.4 non reggesse dove le due si sovrappongono, si scende a 0,35 e poi a 0,30, senza ridurre la profondità.
+
+**Che cosa può riusare la #59.** Le otto pose, i tempi e i dati che le guidano: posizione, inclinazione, `posa`, `preparazione`, `raccolta`, `chinato`, mani e gomiti. Può cambiare forme, colori e luci. Restano da rispettare: pallone davanti a tutto, guanti distinti dal pallone, ginocchia mai aperte di lato con il corpo verticale.
+
+**Da misurare nello sviluppo**, nei quattro formati, in un rigore e in una punizione da ciascuna zona, in Chromium e WebKit; i criteri sul moto sulla griglia di S8:
+
+| Cambia rispetto al prototipo | Si misura |
+|---|---|
+| Chinato | S16.2, S16.5, S16.9, S16.16 |
+| Ginocchia, gomiti, ordine delle braccia | S16.2, S16.5, S16.14 |
+| Guanti | S15.13, S16.14 |
+| Ombra | S12.3, S12.4, S16.5 |
+| Istante della scritta | S16.15, S16.17, S16.22 |
+| Tutto insieme | S12.7 con S16.23: il margine minore è nella presa su punizione |
+
+Restano valide le misure di architettura §2 su caduta, scivolata, rimbalzo e quota di prese: quei valori non cambiano.
 
 ### Figura dei giocatori
 Ogni giocatore è disegnato nel piano della barriera, a partire dai suoi piedi in `Istantanea.barriera`, rivolto verso chi calcia. La direzione di lato è quella dal primo all'ultimo giocatore. Misure in metri, altezza dai piedi:
@@ -397,14 +488,18 @@ Ogni giocatore è disegnato nel piano della barriera, a partire dai suoi piedi i
 - **Un giocatore che finisce sul pallone** lo sposta fino a 7,3 cm in un passo. Lo spostamento è quasi tutto in profondità, perché la spinta è perpendicolare alla barriera: di lato sono circa 1,5 cm, meno di 1 px. Non serve alcun ammorbidimento, che staccherebbe il disegno dalla simulazione.
 
 ### Fine del tiro [P]
-Quando la simulazione finisce, esito e riquadro compaiono subito. Il pallone completa il movimento **solo nel disegno**, mentre il riquadro è già visibile. Decide la situazione finale, non l'esito:
+Quando la simulazione finisce, esito e riquadro compaiono subito. Dopo una presa compaiono già 0,35 s dopo il tocco, quando il pallone è bloccato. Il pallone completa il movimento **solo nel disegno**, mentre il riquadro è già visibile.
+
+**Presa.** Dal tocco il pallone è del portiere: lo segue come in "Caduta, presa e rialzata" fino al nuovo tiro, e le situazioni qui sotto non si applicano.
+
+In tutti gli altri casi decide la situazione finale, non l'esito:
 
 | Situazione finale | Esiti possibili | Il pallone |
 |---|---|---|
 | A. Gol | Gol | arriva alla rete, la gonfia, torna indietro con lei e cade a terra |
 | B. Oltre la linea (`z ≤ −0,11`), senza gol | Fuori, Palo, Parata, Barriera | prosegue oltre la porta |
 | C. Torna in campo (`z > 2` e velocità z positiva) | Palo, Parata, Barriera | prosegue verso chi calcia e cade a terra; se a 1,5 s è ancora in aria, sparisce |
-| D. Tutti gli altri casi | tutti tranne Gol | resta dov'è: non deve sembrare che entri dopo l'esito. Se è in aria e lontano dalla porta (`y > 0,11` e `z > 2`) cade in verticale |
+| D. Tutti gli altri casi | tutti tranne Gol | non prosegue: non deve sembrare che entri dopo l'esito. Se è in aria (`y > 0,11`) cade in verticale, anche vicino alla porta |
 
 Movimento in A, B e C, con posizione e velocità dell'ultima istantanea e `t` in secondi dalla fine, fino a 1,5:
 
@@ -418,15 +513,16 @@ y    = iniziale + velocità.y · t − 9,81 · t² / 2         mai sotto 0,11; a
 - **B, rete esterna.** Un pallone uscito di lato (`|x| ≥ 3,66` alla fine della simulazione) non attraversa il fianco della rete. Se, avvicinandosi alla porta, arriva a `|x| = 3,83` con `z ≥ −1,5` e `y ≤ 2,50`, x e z si fermano lì e il pallone cade a terra all'esterno; se è già più vicino e si sta avvicinando, si fermano subito. La rete **non** si muove: gonfiarsi è il segnale del gol. Poiché la rete rientra, tra lei e il pallone può restare uno spazio di 0,10 m al massimo, circa 4 px: si accetta, perché aiuta a leggere che il pallone è fuori. Serve soprattutto alle punizioni di lato: nei rigori un "Fuori" laterale si allontana sempre dal palo. Da una partenza laterale il fianco della rete dal lato di chi calcia sporge oltre il palo, fino a circa 0,65 m: lì il pallone fermato si vede, davanti alla rete e fuori dal profilo della porta. Dal lato opposto può finire dietro il profilo della porta e sparire, come vuole la regola B.
 - **B, appena sopra la rete esterna.** Un pallone che arriva a `|x| = 3,83` sopra 2,50 m, ma che proseguendo scenderebbe a 2,50 m con `z ≥ −1,5`, ricadrebbe dentro la rete. Si ferma anch'esso a `|x| = 3,83`: x e z restano lì e il pallone cade a terra all'esterno, e la rete resta ferma. È raro (6 tiri su 90.000 nella #47). Chi scende a quella quota oltre il fondo, o non vi scende entro 1,5 s, prosegue.
 - **C.** Se a 1,5 s il pallone è ancora in aria, sparisce insieme all'ombra; se è a terra, resta visibile dov'è (D16). In ogni momento, pallone e ombra non si disegnano a meno di 1 m di profondità dalla visuale.
-- **D, pallone in aria lontano dalla porta.** Succede accanto alla barriera: un pallone che la tocca e resta sotto 0,3 m/s chiude il tiro a mezz'aria. Con x e z fermi, `y = iniziale + min(0; velocità.y) · t − 9,81 · t² / 2`, mai sotto 0,11 e senza rimbalzo. Vicino alla porta (`z ≤ 2`) resta invece fermo anche in aria: è il pallone trattenuto dal portiere.
+- **D, pallone in aria.** Succede soprattutto accanto alla barriera: un pallone che la tocca e resta sotto 0,3 m/s chiude il tiro a mezz'aria. Con x e z fermi, `y = iniziale + min(0; velocità.y) · t − 9,81 · t² / 2`, mai sotto 0,11 e senza rimbalzo. Dalla #66 vale anche vicino alla porta (`z ≤ 2`): il pallone trattenuto dal portiere è una presa e ha il suo movimento. Se è fermo sulla traversa scende davanti alla porta: prima si porta a `z = 0,17` con un movimento continuo, poi cade, senza attraversarla. È molto raro (3 tiri su 33.880).
 - **Barriera.** Un rimbalzo sulla barriera chiude il tiro spesso a metà del salto: ferma lì, resterebbe sospesa per tutta l'attesa. Nel solo disegno i giocatori completano quindi il salto con la stessa legge della simulazione e restano a terra. Finiscono al massimo 0,94 s dopo la partenza del tiro. Il bordo che segnala l'esito li segue. Il pallone ormai non li tocca più.
-- **Portiere.** Nel solo disegno finisce il movimento con la stessa legge della simulazione, poi resta fermo fino al nuovo tiro:
+- **Portiere.** Dallo stacco, che di solito precede l'esito, segue "Caduta, presa e rialzata". La comparsa del riquadro non interrompe né accelera nulla. In piedi e fermo entro 1,9 s dall'esito:
 
-  | Alla fine della simulazione | Che cosa si vede |
+  | Situazione | Che cosa si vede |
   |---|---|
-  | "Parata" | Resta dov'è, anche piegato o a metà tuffo, con il bordo bianco: il pallone può essere fermo contro di lui |
-  | Tuffo iniziato, altri esiti | Lo completa. Dopo un gol, un fuori o un palo dura al massimo 0,12 s (D30): un portiere in ritardo finisce di distendersi mentre il pallone è in rete, e si capisce che è arrivato tardi. Dopo "Barriera" può durare fino a 0,68 s: si era già lanciato |
-  | Tuffo non iniziato (solo "Barriera") | Finisce di piegarsi e resta piegato. Non si tuffa, perché il pallone non arriva più, e non si rialza: sarebbe un movimento in più accanto al riquadro, senza significato per il giocatore |
+  | Tuffo di lato, con ogni esito | Cade, si appoggia e si rialza dov'è; con il pallone dopo una presa. Un gol con il tuffo a metà diventa subito caduta: si capisce che è arrivato tardi |
+  | Rimasto al centro | Non cade: torna in piedi con le braccia abbassate, porta il pallone al petto o lo raccoglie da terra |
+  | Tuffo non iniziato (solo "Barriera") | Si raddrizza dalla piega in 0,40 s e resta in piedi. Non si tuffa, perché il pallone non arriva più |
+  | "Parata" | In più ha il bordo bianco, dalla comparsa del riquadro al nuovo tiro: segue la figura mentre cade e si rialza |
 - La scia segue il pallone finché è disegnato e si spegne da sola.
 - **Pubblico.** Al gol esulta dalla comparsa dell'esito fino al nuovo tiro o alla fine serie; con gli altri esiti continua a ondeggiare come prima, senza reagire (D46). Al nuovo tiro torna a ondeggiare dentro la dissolvenza di 200 ms.
 - Dopo 1,9 s resta fermo tutto tranne il pubblico. Con il movimento ridotto è fermo anche quello.
@@ -538,7 +634,8 @@ A sinistra un quadrato 56 × 56, raggio 12, con icona `#0E1B2A`; a destra titolo
 | Esito | Titolo | Frase | Icona | Fondo icona | Segnale nella scena |
 |---|---|---|---|---|---|
 | Gol | "Gol!" | "Il pallone è in rete." | Pallone dentro la porta | `#5BE38A` | La rete si gonfia dove il pallone la tocca e torna a riposo in 0,8 s al massimo; se il pallone non ci arriva, resta ferma. Il pubblico alza le braccia e saltella fino al nuovo tiro o alla fine serie |
-| Parata | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
+| Parata, respinta | "Parata" | "Il portiere ha deviato il pallone." | Guanto aperto | `#FFC53D` | Bordo bianco da 3 px sul portiere |
+| Parata, presa | "Parata" | "Il portiere ha bloccato il pallone." | Guanto aperto, la stessa | `#FFC53D` | Lo stesso bordo, e il pallone resta tra le mani del portiere |
 | Palo | "Palo" | "Il pallone ha colpito il palo o la traversa." | Angolo della porta con lampo | `#FFFFFF` | Pali e traversa dorati: luce `#FFC53D`, passaggio `#D99A1E`, ombra `#A87212`. La rete resta ferma |
 | Barriera | "Barriera" | "La barriera ha deviato il pallone." | Tre sagome affiancate | `#FF9F5A` | Bordo `#FFC53D` da 3 px dietro a tutti i giocatori, all'esterno di quello chiaro. Segue la sagoma di ciascuno: si vede anche tra le teste e tra le gambe, ed è voluto |
 | Fuori | "Fuori" | Secondo `uscita`, tabella sotto | Secondo `uscita`, tabella sotto | `#AFC1D4` | Nessuno |
@@ -558,6 +655,9 @@ Il lato è quello visto da chi calcia e arriva dal dato `uscita` della simulazio
 
 - Il pubblico reagisce solo al gol, e mai prima del riquadro: così l'esultanza è un segnale chiaro e non anticipa l'esito. È un rinforzo: il gol si capisce anche senza, da pallone, titolo, frase e icona.
 - Il riquadro compare insieme a `data-esito`, con una dissolvenza di 150 ms.
+- **Istante dopo una presa.** Il riquadro compare 0,35 s dopo il tocco che la decide: le mani si chiudono sul pallone in 0,25-0,30 s, quindi la scritta conferma ciò che si è appena visto. Se la simulazione finisce prima, compare in quel momento. Con ogni altro esito, respinta compresa, resta alla fine della simulazione. Punteggio, bordo bianco e attesa di S7.6 partono insieme al riquadro.
+- **Bordo sul portiere.** Sta dietro alla figura e ne segue la sagoma in ogni posa, braccia e gambe piegate comprese. Non circonda il pallone tenuto, che è davanti e ha il suo bordo scuro.
+- La frase della presa sta al massimo su due righe a 320 px di larghezza, come le altre.
 - Pallone, giocatori della barriera e portiere completano il movimento come in "Fine del tiro" (sezione 4).
 - Il riquadro resta per tutta l'attesa di S7.6 e sparisce quando si prepara il tiro successivo. Dopo il quinto tiro, allo stesso momento compare la fine serie.
 - `#FF9F5A` è il fondo definitivo di "Barriera", in `stile.css` con gli altri: senza, l'icona scura resterebbe sul riquadro scuro e non si vede.
@@ -641,7 +741,9 @@ Minimo 4,5:1 per i testi e 3:1 per segni e bordi che servono a capire. Valori ca
 | `#7F95AB` su `#0E1B2A` / su `#1B2E42` | 5,6 / 4,5 |
 | Segno `#D6002A` sul pallone / sui pannelli grigi | 5,0 / 3,5 |
 | Testa del portiere `#FFD9B8` sulla striscia chiara senza fili / sul riquadro più chiaro del pubblico | 3,8 / 4,7 |
-| Pantaloncini `#14202E` su maglia e calzettoni | 10,4 |
+| Pantaloncini `#14202E` su maglia e calzettoni; bordo del pallone tenuto sulla maglia | 10,4 |
+| Bordo `#14202E` di pallone e guanti sui guanti `#7DD3F5` / sul pallone | 9,8 / 15,2 |
+| Guanti `#7DD3F5` sulla striscia chiara senza fili | 3,0 |
 
 Sul prato con i fili il contrasto cambia da punto a punto. Conta il riquadro di 8 × 8 px peggiore (S12.3), misurato sul prototipo nelle 32 scene:
 
@@ -668,16 +770,21 @@ Con "Palo" non si contano i singoli pixel. L'oro supera 3:1 di poco, quindi un p
 | Elemento | Misurato, caso peggiore | Minimo |
 |---|---|---|
 | Pallone in aria e bordo della barriera `#F4F6F8` | 5,84 | 4,5 il pallone, 3 il bordo |
-| Maglia del portiere `#FFC53D`; i guanti bianchi hanno di più | 4,04 | 3 |
+| Maglia del portiere `#FFC53D` | 4,04 | 3 |
+| Guanti `#7DD3F5` | 3,8 calcolato dalla maglia, **da misurare** | 3 |
 | Linee della rete, con la loro opacità | 2,17; 2,16 su 4 minuti di mira | 2 |
 | Pallone contro il punto più chiaro del pubblico, visi e mani compresi | 4,45 | 3 |
 
 Mentre il pubblico ondeggia, la luminosità media di un riquadro di 40 × 40 px varia al massimo dell'8,9%, su un limite del 10%. Nell'esultanza la luminanza cambia al massimo di 0,012, contro una soglia dei lampeggi di 0,1. I margini stretti sono la rete e la variazione. Sul parapetto i contrasti calcolati sono 11,1 per il pallone, 7,6 per la maglia e 3,4 per la rete.
 
+**Pallone tenuto.** Tra il bianco del pallone e l'azzurro dei guanti il contrasto è solo 1,5, e tra guanti e maglia 1,1: li separano il bordo scuro da 1,5 px e la tinta. Per questo il bordo del pallone non si toglie né si assottiglia. S16.14 si misura sul bordo contro la maglia.
+
+**Ombra del portiere.** Ha con la striscia chiara un contrasto di circa 1,6 (calcolato): è un aiuto, non un'informazione necessaria. Passa sotto la linea di porta, che resta bianca.
+
 La testa ha quasi la stessa luminosità della maglia: a separarle è il bordo scuro. Pantaloncini e maglia della barriera, scuri, sul prato scuro scendono a 2,8: li rendono leggibili le parti gialle vicine e il bordo chiaro, che quindi non si possono togliere.
 
 ### Movimento ridotto
-Con `prefers-reduced-motion: reduce` si tolgono scia, rigonfiamento della rete e tutte le dissolvenze: i cambi sono immediati. Sul gol la rete resta a riposo e il pallone si ferma contro di essa, poi cade; pali, ombre e forma della rete sono identici. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. L'erba è ferma per tutti, quindi resta identica. Il pubblico è lo stesso ma sempre fermo, anche al gol (D47): stesse persone, stessi posti, braccia abbassate. È decorativo e non si perde alcuna informazione. Nessun elemento lampeggia, nemmeno senza movimento ridotto.
+Con `prefers-reduced-motion: reduce` si tolgono scia, rigonfiamento della rete e tutte le dissolvenze: i cambi sono immediati. Sul gol la rete resta a riposo e il pallone si ferma contro di essa, poi cade; pali, ombre e forma della rete sono identici. Restano pallone, fine del tiro compresa, portiere con preparazione e tuffo, barriera con il suo salto e barra della potenza, perché sono il gioco. La preparazione non si toglie: senza, il portiere resterebbe in piedi immobile e poi scatterebbe all'improvviso, e chi gioca perderebbe un'informazione che gli altri hanno. Dopo il tuffo il portiere cade negli stessi tempi, senza rimbalzo né scivolata, e resta a terra fermo fino al nuovo tiro: posa 3, con il pallone al petto dopo una presa (D50). Chi è rimasto al centro torna in piedi, porta il pallone al petto o lo raccoglie da terra come senza movimento ridotto, perché altrimenti cambierebbe posa di colpo. Guanti, ombra, frasi e istante della scritta sono gli stessi. L'erba è ferma per tutti, quindi resta identica. Il pubblico è lo stesso ma sempre fermo, anche al gol (D47): stesse persone, stessi posti, braccia abbassate. È decorativo e non si perde alcuna informazione. Nessun elemento lampeggia, nemmeno senza movimento ridotto.
 
 ### Etichette
 Identificativi e nomi accessibili, utili anche ai test:
@@ -742,13 +849,13 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Rilascio sotto il 10% o fuori: compare "Tiro annullato", il numero del tiro non cambia | S3.3 |
 | Con il dito fuori, "Rilascia per annullare" occupa due righe e non tocca il bordo, a 320 × 568, 360 × 640, 390 × 844 e 430 × 932 | S3.3 |
 | Tirando senza toccare il pallone, `#effetto` mostra "Tocca il pallone" in `mira` e "Va al centro, basso" in `carica`, `volo` ed `esito`; il nome accessibile di `#pallone` coincide | S2.3 |
-| Con `posa = 1`, nel tuffo e al centro: bianco `#FFFFFF` in `a`, spostandosi di lato di `raggio / 2`; colore della testa a H − 0,16 dalla base. Scegliere un tiro in cui il pallone non copre questi punti | S5 |
-| Per ogni `preparazione` e ogni `posa`, per le tre zone, anche con piega parziale, nessuna parte del portiere esce dalla capsula di oltre 0,10 m o va sotto terra | S5.10 |
+| Con `posa = 1`, nel tuffo e al centro, prima dello stacco: colore dei guanti `#7DD3F5` in `a`, spostandosi di lato di `raggio / 2`; colore della testa a H − 0,16 dalla base. Scegliere un tiro in cui il pallone non copre questi punti | S5 |
+| Fino allo stacco, per ogni `preparazione` e ogni `posa`, per le tre zone, anche con piega parziale, nessuna parte del portiere esce dalla capsula di oltre 0,10 m o va sotto terra | S5.10 |
 | Portiere piegato (`preparazione = 1`, `posa = 0`): cima della testa a 1,86 m, piedi larghi 0,52 m con un varco di 0,20 m, mani a 1,15 m (tolleranza 0,01 m); la figura è simmetrica rispetto all'asse | S5.10 |
 | Con `preparazione = 0` e `posa = 0` le misure sono quelle della figura in piedi e tra le gambe non c'è varco | S5.1 |
 | A parità di tempo, prima del tuffo la figura è identica per le tre zone; una volta piegato, resta identica fino all'inizio del tuffo | S5.10 |
 | Nessuno scatto: all'inizio del tuffo, con piega completa o parziale, la figura coincide con quella dell'istante precedente. Vale per i due lati e per il centro | S5.10 |
-| `data-esito` e riquadro compaiono alla fine della simulazione, senza aspettare il movimento finale del pallone | S7.3 |
+| `data-esito` e riquadro compaiono alla fine della simulazione, senza aspettare il movimento finale di pallone e portiere; dopo una presa 0,35 s dopo il tocco che la decide, o alla fine della simulazione se viene prima. Mai prima, e fino ad allora niente bordo bianco | S7.3, S16.12 |
 | Gol: il centro del pallone resta sempre dal lato interno della rete, anche mentre si gonfia; 1,5 s dopo l'esito il pallone è a terra dentro la porta | S7.1, S14.11 |
 | Pali e traversa: chiari a sinistra e in alto, scuri a destra e in basso, stesso verso sui due pali; bordi interni dove li pone la simulazione (tolleranza 1 px). Vale anche con "Palo" | S14.1, S14.3 |
 | Pali e traversa bianchi: almeno metà dei pixel dello spessore a 3:1 con il fondo accanto | S14.4 |
@@ -760,7 +867,7 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Rete ferma in ogni istante con "Parata", "Palo", "Barriera" e "Fuori", con un gol che non la raggiunge e con il movimento ridotto | S14.13, S14.14, S14.15 |
 | Oltre la linea senza gol: dopo l'esito il pallone non è mai disegnato dentro il rettangolo della porta | S7.2 |
 | Situazione C, a più di 1 m di profondità dalla visuale: un pallone ancora in aria 1,5 s dopo l'esito è disegnato con la sua ombra fino a quell'istante, poi spariscono entrambi; se è a terra restano visibili | S7.2 |
-| Situazione D: dopo l'esito il pallone non si muove; se è in aria con `z > 2` scende in verticale fino a terra, con x e z invariati | S7.2 |
+| Situazione D, presa esclusa: dopo l'esito il pallone a terra non si muove; se è in aria scende in verticale fino a terra, con x e z invariati, anche vicino alla porta. Dalla traversa scende davanti, senza attraversarla | S7.2, S16.8 |
 | Prima del tiro, e tra 1,95 s dopo l'esito e il cambio di schermata o di tiro, due immagini della scena sono identiche fuori dalla zona del pubblico; con il movimento ridotto lo sono per intero | S7.3, S15.11, S15.16 |
 | Pubblico, nei quattro formati, in un rigore e da ciascuna zona: sopra il parapetto è pieno da un bordo all'altro, anche dietro la rete; almeno 5 colori di abiti; stesse persone dopo "Rigioca" e dopo la rotazione | S15.1, S15.3, S15.4 |
 | Parapetto, nelle stesse scene: `#22384D` con bordo superiore `#3A5068` da 1 px, da un bordo all'altro e fino al prato; alto 0,44 m nei rigori e 0,26 m nelle punizioni alla scala della tribuna (tolleranza 1 px); fermo in mira e nell'esultanza. In mira, subito sopra, nessuna testa è ridotta alla sola cima | sezione 4, S15.11, S15.12 |
@@ -798,10 +905,18 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Pallone uscito di lato che torna verso la porta: non supera `\|x\| = 3,83` verso l'interno finché `z ≥ −1,5` e `y ≤ 2,50`, nemmeno se arriva al fianco appena sopra 2,50 m, e la rete resta ferma | S6.9 |
 | `#effetto` dà lo stesso testo con `u = 0,4` e `u = 0,8`, a parità di `v` | S2.4 |
 | Con ritardo minimo e massimo del portiere, la figura è in piedi fino alla fine del ritardo; se il tuffo non è ancora iniziato, è tutta piegata 0,15 s dopo. `posa` arriva a 1 dopo 0,2 s dall'inizio del tuffo | S5.2, S5.10 |
-| Dopo "Parata" la figura del portiere non cambia più | S7.2 |
-| Gol con il tuffo a metà: dopo l'esito il portiere finisce di distendersi senza salti, entro 0,12 s, poi è fermo | S7.2 |
-| "Barriera" prima del tuffo: il portiere finisce di piegarsi e resta piegato fino al nuovo tiro. "Barriera" a tuffo iniziato: lo completa entro 0,68 s | S7.2 |
-| Con `prefers-reduced-motion: reduce` il portiere si piega e si tuffa come senza | sezione 9 |
+| Tuffo di lato, con ogni esito: dallo stacco il portiere cade senza salti, è a terra entro 0,8 s (1,25 s dall'esito se il tuffo è in corso), passa dalla posa d'appoggio ed è in piedi e fermo entro 1,9 s dall'esito | S16.1, S16.2, S16.15, S16.17 |
+| A terra: un solo rimbalzo di 0,1 m al massimo e scivolata di 0,5 m al massimo; nessuna parte sotto il prato di oltre 2 cm | S16.4, S16.5 |
+| Appoggio senza pallone: una sola mano a terra, dal lato della caduta; l'altro braccio è diritto lungo il corpo. Con il pallone entrambe le mani restano su di lui | S16.7, S16.15 |
+| Con il corpo verticale le ginocchia non sporgono di lato oltre la larghezza dei piedi da piegato (0,52 m in tutto), in ogni posa | sezione 4, S16.15 |
+| Raccolta da terra, a piega completa: cima della testa a 1,08 m, testa davanti al busto, piedi larghi 0,52 m con varco di 0,20 m, mani ai lati del pallone (tolleranza 0,01 m); poi in piedi con il pallone al petto entro 0,75 s dal tocco | S16.7, S16.16 |
+| "Barriera" prima del tuffo: il portiere si raddrizza e resta in piedi, senza tuffarsi né cadere | S16.16 |
+| Presa, nei quattro formati e nelle pose 3, 4, 7 e 8: il pallone è scoperto almeno per metà; il suo bordo ha almeno 3:1 con la maglia; i guanti sono `#7DD3F5`, anche in mira | S16.14, sezione 9 |
+| Guanti contro il pubblico, in mira e nell'esultanza: almeno 3:1 | S15.13 |
+| Presa: frase "Il portiere ha bloccato il pallone."; respinta: "Il portiere ha deviato il pallone.". Titolo, icona e `data-esito` uguali. A 320 × 568, con testi al 130%, al massimo due righe | S16.12, S9.4 |
+| Bordo bianco: dalla comparsa del riquadro segue la figura mentre cade e si rialza, fino al nuovo tiro | S16.12, sezione 7 |
+| Ombra del portiere, nei quattro formati, in un rigore e da ciascuna zona: c'è già in mira, segue il corpo disegnato, è spessa almeno 6 px e non è più scura di quella del pallone; la linea di porta sopra di essa resta `#FFFFFF`. Contrasti di linee, maglia e ombra del pallone come in S12.3 e S12.4 | S16.5 |
+| Con `prefers-reduced-motion: reduce` il portiere si piega, si tuffa e cade come senza, ma non rimbalza, non scivola e non si rialza; dopo una presa resta a terra con il pallone al petto. Chi è al centro torna in piedi | S16.20, sezione 9 |
 | Con il focus su "Tira" prima del tiro, resta su "Tira" in `volo`, `esito` e nel tiro successivo; se era altrove, resta dov'era | sezione 9 |
 | A fine serie il focus è su "Serie finita", la cui descrizione accessibile è il risultato; dopo "Rigioca" è sul titolo nascosto del tiro | sezione 9 |
 | `#esito` si riempie una volta sola per tiro e non riceve mai il focus; nessun altro elemento è una regione annunciata | sezione 9 |
@@ -816,4 +931,5 @@ Regola: il focus si sposta solo quando cambia la schermata, e va al suo titolo. 
 | Sull'iPhone dell'utente, una serie per modalità, con almeno un gol, poi 5 minuti di gioco: si riconoscono persone, e non macchie? La tribuna sembra piena? Il muretto in basso è naturale? Mentre si mira il pubblico disturba? Il pallone in aria si segue bene? Al gol si nota l'esultanza, anche nelle punizioni? Si vedono scatti? Il telefono scalda in modo evidente? | manuale, S12.7, S12.9, S15.1-S15.3, S15.7, S15.10, S15.15, S15.17, S15.19 |
 | Su un telefono reale, con VoiceOver o TalkBack: l'esito dei tiri 1-4 si sente per intero | manuale |
 | Su un telefono reale: un rigore calciato troppo di lato si riconosce come fuori anche senza leggere la frase | manuale |
-| Su un telefono reale, l'utente gioca almeno una serie di rigori e una di punizioni, con tiri lenti e forti, e risponde: il portiere sembra ancora sapere dove va il pallone o aspettarlo in posizione? Si nota che si piega, anche da lontano? Da come si piega si indovina il lato (non si deve)? Nelle punizioni lente (potenza 20-30%), mentre aspetta piegato, sembra pronto o bloccato? Il passaggio al tuffo è naturale? Dopo "Barriera" sta bene che resti piegato? | manuale, S5.10, S5.11 |
+| Su un telefono reale, l'utente gioca almeno una serie di rigori e una di punizioni, con tiri lenti e forti, e risponde: il portiere sembra ancora sapere dove va il pallone o aspettarlo in posizione? Si nota che si piega, anche da lontano? Da come si piega si indovina il lato (non si deve)? Nelle punizioni lente (potenza 20-30%), mentre aspetta piegato, sembra pronto o bloccato? Il passaggio al tuffo è naturale? | manuale, S5.10, S5.11 |
+| Sull'iPhone dell'utente, una serie per modalità, con almeno una presa in tuffo, un rasoterra al centro, una respinta e un gol: la caduta sembra avere peso? La rialzata è naturale o frettolosa? Quando raccoglie da terra sembra chinarsi? Il pallone tra le mani si riconosce subito? I guanti azzurri vanno bene? Si nota l'ombra, senza che disturbi la mira? La scritta "Parata" arriva al momento giusto? Si vedono scatti? | manuale, S12.7, S12.9, S16.2, S16.15, S16.23 |
