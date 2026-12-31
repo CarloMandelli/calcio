@@ -1,6 +1,6 @@
 # Stato
 Fase: scena più realistica e animata (D37-D50); online la versione 1.0.12 con il pubblico (suite E2E sul sito verde)
-Card corrente: #66 (tuffo, S16 approvata dall'utente, opzione B, scritta anticipata e raccolta da terra), architettura e prototipo pronti, design in rifinitura, poi sviluppo. #58 (pubblico) chiusa il 2026-12-31 dopo la prova dell'utente
+Card corrente: #66 (tuffo, S16, D49-D56), branch card/66, in sviluppo; architettura, design e prototipo pronti. Dopo l'unione l'architetto porta in §2 e §8 il ripasso dell'ombra a 0,60 (design §4). Si chiude dopo la prova dell'utente sull'iPhone
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #66 (tuffo), #59, #61, #67 (effetti sonori), #63 (icona del gioco); dalla #59 in poi restano in New finché non si definiscono
