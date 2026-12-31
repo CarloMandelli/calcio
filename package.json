@@ -9,6 +9,7 @@
     "test:e2e": "playwright test",
     "test:difficolta": "vitest run --mode difficolta --reporter=verbose",
     "test:prese": "vitest run --mode prese --reporter=verbose",
+    "test:tocco": "vitest run --mode tocco --reporter=verbose",
     "test:fluidita": "playwright test --config playwright.fluidita.config.ts",
     "build": "tsc --noEmit && vite build",
     "prepare": "[ -e .git ] && git config core.hooksPath .githooks || true"

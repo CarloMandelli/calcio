@@ -19,6 +19,9 @@ const TIRI = [
   { zona: 'destra', seed: 99, quanti: 3, width: 360, height: 640, scena: 368, u: 0.3, v: -0.4, ms: 420 },
 ]
 
+/** Carnagione in luce dei giocatori, per posto da sinistra (design §4). */
+const VISI = [[240, 195, 160], [255, 217, 184], [138, 90, 60], [217, 164, 124]]
+
 const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
 const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
 
@@ -47,10 +50,10 @@ for (const { zona, seed, quanti, width, height, scena, u, v, ms } of TIRI) {
       const p = creaProiezione('punizioni', scenario.partenza, width, scena)
       expect(scenario.barriera.giocatori).toHaveLength(quanti)
       const controlla = async () => {
-        for (const g of scenario.barriera.giocatori) {
-          // Testa e busto, di lato rispetto alle braccia
-          expect(await colore(page, p.proietta({ ...g, y: 1.64 }))).toEqual([255, 217, 184])
-          expect(await colore(page, p.proietta({ ...g, y: 0.95 }))).toEqual([20, 32, 46])
+        for (const [posto, g] of scenario.barriera.giocatori.entries()) {
+          // Viso, della carnagione di quel posto, e maglia sopra le mani
+          expect(await colore(page, p.proietta({ ...g, y: 1.58 }))).toEqual(VISI[posto])
+          expect(await colore(page, p.proietta({ ...g, y: 1.3 }))).toEqual([34, 53, 76])
         }
         const { x: xPortiere } = istantaneaIniziale(scenario).portiere!.centro
         expect(await colore(page, p.proietta({ x: xPortiere, y: 1.94, z: 0 }))).toEqual([255, 217, 184])
@@ -119,7 +122,7 @@ test('S7.2 "Barriera" a metà del salto: riquadro, giocatori a terra entro 0,94 
   const p = creaProiezione('punizioni', scenario.partenza, 360, 368)
   const perGiocatore = (secondi: number) =>
     figuraBarriera(piediBarriera(scenario, secondi)!).map((parti) =>
-      parti.filter(({ nome }) => nome !== 'linea' && nome !== 'mani').flatMap(({ contorno }) => contorno),
+      parti.flatMap(({ contorno }) => contorno),
     )
   const contorni = (secondi: number) =>
     perGiocatore(secondi)
@@ -133,18 +136,20 @@ test('S7.2 "Barriera" a metà del salto: riquadro, giocatori a terra entro 0,94 
     const attesi = contorni(secondi)
     expect(barriera).toHaveLength(attesi.length)
     const scarto = Math.max(...attesi.map((a, i) => Math.hypot(a.x - barriera[i]!.x, a.y - barriera[i]!.y)))
-    expect(scarto, `a ${t - partenza} ms`).toBeLessThan(0.1)
+    // In aria l'immagine di ciascuno si sposta tutta insieme e a pixel interi
+    const tolleranza = secondi > scenario.barriera.ritardo && secondi < fineSalto(scenario.barriera) ? 0.75 : 0.1
+    expect(scarto, `a ${t - partenza} ms`).toBeLessThan(tolleranza)
     // Il bordo che segnala l'esito compare con lui e scende con i giocatori
     const segnale = esito ? perGiocatore(secondi).flat().map(p.proietta) : []
     expect(contornoBarriera).toHaveLength(segnale.length)
-    segnale.forEach((a, i) => expect(Math.hypot(a.x - contornoBarriera[i]!.x, a.y - contornoBarriera[i]!.y)).toBeLessThan(0.1))
+    expect(Math.max(0, ...segnale.map((a, i) => Math.hypot(a.x - contornoBarriera[i]!.x, a.y - contornoBarriera[i]!.y)))).toBeLessThan(tolleranza)
     if (esito && (t - partenza) / 1000 - DT < fineSalto(scenario.barriera)) inAria++
   }
   expect(inAria, 'fotogrammi dopo l\'esito con i giocatori in aria').toBeGreaterThan(10)
   const aTerra = contorni(0)
   const primaATerra = fotogrammi.filter((f) => f.t - partenza >= 940 + 17)
   expect(primaATerra.length).toBeGreaterThan(5)
-  for (const { barriera } of primaATerra) barriera.forEach((q, i) => expect(q.y).toBeCloseTo(aTerra[i]!.y, 6))
+  for (const { barriera } of primaATerra) expect(Math.max(...barriera.map((q, i) => Math.abs(q.y - aTerra[i]!.y)))).toBeLessThan(1e-6)
 
   // Il pallone scende lungo la verticale fino a terra
   const dopo = fotogrammi.filter((f) => f.esito).map((f) => f.pallone!)
@@ -157,20 +162,21 @@ test('S7.2 "Barriera" a metà del salto: riquadro, giocatori a terra entro 0,94 
   expect(arrivo.y - dopo[0]!.y).toBeGreaterThan(50)
   expect(dopo.at(-1)!.y).toBeCloseTo(arrivo.y, 6)
 
-  // Sullo schermo: giallo tutto attorno, da 1 a 4 px oltre il contorno, e poi più nulla
+  // Sullo schermo: giallo tutto attorno, da 1,5 a 4,5 px oltre il contorno, e poi più nulla
   const GIALLO = [255, 197, 61]
   const punti = perGiocatore(fineSalto(scenario.barriera)).map((q) => q.map(p.proietta))
   const estremo = (scelta: (...n: number[]) => number, asse: 'x' | 'y', forme = punti) => scelta(...forme.flat().map((q) => q[asse]))
-  const spalle = p.proietta({ ...scenario.barriera.giocatori[0]!, y: 1.2 }).y
   const [sinistra, destra] = [estremo(Math.min, 'x'), estremo(Math.max, 'x')]
   for (const [x, verso] of [[sinistra, -1], [destra, 1]] as const) {
-    expect(await colore(page, { x: x + verso * 2.5, y: spalle })).toEqual(GIALLO)
-    expect(await colore(page, { x: x + verso * 5.5, y: spalle })).not.toEqual(GIALLO)
+    // I gomiti sono il punto più largo
+    const { y } = punti.flat().find((q) => q.x === x)!
+    expect(await colore(page, { x: x + verso * 3, y })).toEqual(GIALLO)
+    expect(await colore(page, { x: x + verso * 5.5, y })).not.toEqual(GIALLO)
   }
   for (const giocatore of punti) {
     const cima = estremo(Math.min, 'y', [giocatore])
     const x = giocatore.find((q) => q.y === cima)!.x
-    expect(await colore(page, { x, y: cima - 2.5 })).toEqual(GIALLO)
+    expect(await colore(page, { x, y: cima - 3 })).toEqual(GIALLO)
     expect(await colore(page, { x, y: cima - 5.5 })).not.toEqual(GIALLO)
   }
 

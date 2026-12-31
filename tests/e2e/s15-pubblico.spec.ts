@@ -131,6 +131,8 @@ for (const { width, height, scena } of FORMATI) {
             ['pallone', '#F4F6F8', 4.5],
             ['maglia', '#FFC53D', 3],
             ['guanti', '#7DD3F5', 3],
+            ['guanti in ombra', '#66C4EA', 3],
+            ['bordo della barriera e filo della testa del portiere', '#F4F6F8', 3],
           ] as const) {
             expect(contrasto(luminanzaDi(tinta), m.riquadro), `${quando}: ${elemento}`).toBeGreaterThanOrEqual(minimo)
           }

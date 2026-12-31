@@ -30,6 +30,8 @@ const TIRI = [
   { nome: 'presa', modalita: 'punizioni', seed: 5, u: 0.3, v: 0.1, pressione: 540, esito: 'Parata', frase: 'Il portiere ha bloccato il pallone.' },
   { nome: 'respinta', modalita: 'rigori', seed: 3, u: -0.5, v: -0.3, pressione: 540, esito: 'Parata', frase: 'Il portiere ha deviato il pallone.' },
   { nome: 'respinta', modalita: 'punizioni', seed: 14, u: 0.2, v: -0.4, pressione: 540, esito: 'Parata', frase: 'Il portiere ha deviato il pallone.' },
+  // Quattro giocatori, colpiti a metà del salto: il bordo dorato si prepara alla comparsa dell'esito (S17.25)
+  { nome: 'barriera', modalita: 'punizioni', seed: 11, u: 0.3, v: -0.2, pressione: 540, esito: 'Barriera', frase: 'La barriera ha deviato il pallone.' },
 ] as const
 
 const VERSIONI = ['confronto', 'nuova'] as const

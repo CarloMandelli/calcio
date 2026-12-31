@@ -18,8 +18,9 @@ const TIRI = [
   { portiere: 'destra', seed: 11, u: -0.5, v: -0.3, ms: 700 },
   { portiere: 'centro', seed: 56, u: 0, v: 0, ms: 900 },
 ] as const
-/** #7DD3F5 */
-const GUANTI = [125, 211, 245]
+/** In luce o in ombra: con il corpo inclinato la fascia più scura si sposta. */
+const GUANTI = [[125, 211, 245], [102, 196, 234]]
+const TINTE = { guantoSinistro: GUANTI, guantoDestro: GUANTI, viso: [[255, 217, 184], [227, 176, 138]], capelli: [[74, 46, 28], [51, 32, 15]] }
 
 for (const { width, height, scena } of FORMATI) {
   test.describe(`${width} × ${height}`, () => {
@@ -54,9 +55,10 @@ for (const { width, height, scena } of FORMATI) {
         })
         const p = creaProiezione('rigori', { x: 0, y: 0.11, z: 11 }, width, scena)
         const punti = {
-          guantoSinistro: p.proietta(punto(0, -raggio / 2)),
-          guantoDestro: p.proietta(punto(0, raggio / 2)),
-          testa: p.proietta(punto(raggio - 0.45 - 0.16, 0)),
+          guantoSinistro: p.proietta(punto(0.1, -0.12)),
+          guantoDestro: p.proietta(punto(0.1, 0.12)),
+          viso: p.proietta(punto(raggio - 0.45 - 0.22, 0)),
+          capelli: p.proietta(punto(raggio - 0.45 - 0.05, 0)),
         }
         const colori = await page.locator('#scena').evaluate((e, punti) => {
           const c = e as HTMLCanvasElement
@@ -68,11 +70,7 @@ for (const { width, height, scena } of FORMATI) {
             }),
           )
         }, punti)
-        expect(colori).toEqual({
-          guantoSinistro: GUANTI,
-          guantoDestro: GUANTI,
-          testa: [255, 217, 184],
-        })
+        for (const [nome, colore] of Object.entries(colori)) expect(TINTE[nome as keyof typeof TINTE], nome).toContainEqual(colore)
       })
     }
   })

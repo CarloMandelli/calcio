@@ -24,7 +24,9 @@ async function leggi(page: Page, verso: 'colonna' | 'riga', posizione: number): 
 
 const vicino = (a: Colore, b: Colore) => a.every((c, i) => Math.abs(c - b[i]!) <= 6)
 const BIANCO: Colore = [255, 255, 255]
-const GUANTI: Colore = [125, 211, 245]
+/** In luce, in ombra o, sul confine, una via di mezzo. */
+const GUANTI: Colore[] = [[125, 211, 245], [102, 196, 234]]
+const delGuanto = (c: Colore) => c.every((v, i) => v >= GUANTI[1]![i]! - 6 && v <= GUANTI[0]![i]! + 6)
 /** Il parapetto ai piedi della tribuna, fermo e liscio fino all'orizzonte. */
 const PARAPETTO: Colore = [34, 56, 77]
 const PALLONE: Colore = [244, 246, 248]
@@ -127,12 +129,12 @@ for (const { width, height, ...attese } of TABELLA) {
       const ombra = tratti(await leggi(page, 'colonna', width / 2), [133, 149, 139])
       expect(ombra.some(([a, b]) => a >= suoloPallone - 1 && b <= suoloPallone + 8)).toBe(true)
 
-      // Un guanto per lato, vicino al corpo, bordato di #14202E
+      // Un guanto per lato, vicino al corpo, tra bordo scuro e linea interna: sottile, questa si mescola a ciò che le è accanto
       const guanti = { sinistra: false, destra: false }
       for (let y = traversa + 10; y < linea; y++) {
         const riga = await leggi(page, 'riga', y)
-        const bordi = tratti(riga, [20, 32, 46])
-        for (const [a, b] of tratti(riga, GUANTI)) {
+        const bordi = tratti(riga, (c) => Math.max(...c) <= 90)
+        for (const [a, b] of tratti(riga, delGuanto)) {
           const distanza = (a + b) / 2 - width / 2
           const bordato = bordi.some((t) => Math.abs(t[1] - a) <= 1) && bordi.some((t) => Math.abs(t[0] - b) <= 1)
           if (Math.abs(distanza) > 20 || b - a < 3 || !bordato) continue

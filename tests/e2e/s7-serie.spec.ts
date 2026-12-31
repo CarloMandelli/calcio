@@ -377,7 +377,7 @@ test('S7.4 S7.7 S10.1 S10.2 S10.3 una serie intera di punizioni: cinque tiri, pu
   // Una punizione nuova, non la prima di prima: i giocatori sono dove li mette il seed successivo
   const { partenza, barriera } = creaScenario('punizioni', mescola(seed, tiri.length))
   const p = creaProiezione('punizioni', partenza, 360, 368)
-  const teste = barriera.giocatori.map((g) => p.proietta({ ...g, y: 1.64 }))
+  const teste = barriera.giocatori.map((g) => p.proietta({ ...g, y: 1.58 }))
   // Una lettura sola: con più letture Chromium scrive un avviso in console, che qui conta come problema
   const colori = await page.locator('#scena').evaluate((e, punti) => {
     const { width, height } = e as HTMLCanvasElement
@@ -388,6 +388,7 @@ test('S7.4 S7.7 S10.1 S10.2 S10.3 una serie intera di punizioni: cinque tiri, pu
     })
   }, teste)
   expect(colori.length).toBeGreaterThan(0)
-  for (const colore of colori) expect(colore).toEqual([255, 217, 184])
+  // Al viso di ciascuno: sempre gli stessi giocatori al loro posto (S17.5)
+  expect(colori).toEqual([[240, 195, 160], [255, 217, 184], [138, 90, 60], [217, 164, 124]].slice(0, colori.length))
   expect(problemi).toEqual([])
 })

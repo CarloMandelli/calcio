@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { pianificaPortiere, portiereAl, portiereFermo, type PianoPortiere, type Portiere, type SceltePortiere } from '../../src/avversari/portiere'
 import { PARTENZA_RIGORE } from '../../src/fisica/costanti'
 import { lancia } from '../../src/fisica/lancio'
-import { figuraPortiere, misuraFigura, type Parte } from '../../src/rendering/figura-portiere'
+import { figuraPortiere, misuraFigura, type PuntoFigura } from '../../src/rendering/figura-portiere'
+import type { PezzoIn } from '../../src/rendering/figura-umana'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
 import { comandiGriglia } from '../supporto/griglia'
 import { pianoPer, zonaScelta } from '../supporto/portiere'
+import { dalContorno } from '../supporto/sagome'
 
 const TIRI = comandiGriglia().filter((_, i) => i % 7 === 0)
 type Capsula = Portiere['capsula']
+type Parte = PezzoIn<PuntoFigura>
 
 /** Il portiere a tuffo finito, con il primo seed che dà la zona cercata. Dal piano: il tiro può finire prima del tuffo. */
 function finale(zona: 'lato' | 'centro'): Portiere {
@@ -22,40 +25,21 @@ function finale(zona: 'lato' | 'centro'): Portiere {
   }
 }
 
-const parti = (figura: Parte[], nome: Parte['nome']) => figura.filter((p) => p.nome === nome)
-
-/** Estensione lungo l'asse, dai piedi, e larghezza di una parte: misurate dai contorni, in m. */
-function misura(portiere: Portiere, nome: Parte['nome']) {
-  const { da, a } = portiere.capsula
-  const lunghezza = Math.hypot(a.x - da.x, a.y - da.y)
-  const asse = { x: (a.x - da.x) / lunghezza, y: (a.y - da.y) / lunghezza }
-  const figura = figuraPortiere(portiere)
-  const lungo = ({ x, y }: { x: number; y: number }) => (x - da.x) * asse.x + (y - da.y) * asse.y
-  const traverso = ({ x, y }: { x: number; y: number }) => (x - da.x) * asse.y - (y - da.y) * asse.x
-  const piedi = Math.min(...parti(figura, 'gambe').flatMap((p) => p.contorno.map(lungo)))
-  const contorni = parti(figura, nome).map(({ contorno }) => {
-    const s = contorno.map(lungo)
-    const l = contorno.map(traverso)
-    return {
-      da: Math.min(...s) - piedi,
-      a: Math.max(...s) - piedi,
-      sinistra: Math.min(...l),
-      destra: Math.max(...l),
-    }
-  })
-  return contorni.sort((p, q) => p.sinistra - q.sinistra)
+/** Estensione lungo l'asse, dai piedi, e larghezza dei pezzi con quel nome, da sinistra: misurate dai contorni, in m. */
+function misura(portiere: Portiere, nome: string) {
+  const { asse, base } = misuraFigura(portiere)
+  return figuraPortiere(portiere)
+    .filter(({ parte }) => parte.split(' ')[0] === nome)
+    .map(({ contorno }) => {
+      const s = contorno.map(({ x, y }) => (x - base.x) * asse.x + (y - base.y) * asse.y)
+      const l = contorno.map(({ x, y }) => (x - base.x) * asse.y - (y - base.y) * asse.x)
+      return { da: Math.min(...s), a: Math.max(...s), sinistra: Math.min(...l), destra: Math.max(...l) }
+    })
+    .sort((p, q) => p.sinistra - q.sinistra)
 }
 
-/** Distanza tra i due piedi a terra, in m. */
-function varcoAiPiedi(portiere: Portiere): number {
-  const [sinistra, destra] = parti(figuraPortiere(portiere), 'gambe').map(({ contorno }) => {
-    const { asse, base } = misuraFigura(portiere)
-    return contorno
-      .filter(({ x, y }) => Math.abs((x - base.x) * asse.x + (y - base.y) * asse.y) < 1e-9)
-      .map(({ x, y }) => (x - base.x) * asse.y - (y - base.y) * asse.x)
-  })
-  return Math.min(...destra!) - Math.max(...sinistra!)
-}
+const mezzo = ({ da, a }: { da: number; a: number }) => (da + a) / 2
+const alCentro = ({ sinistra, destra }: { sinistra: number; destra: number }) => (sinistra + destra) / 2
 
 const vicino = (n: number) => expect.closeTo(n, 9)
 
@@ -79,13 +63,13 @@ describe('S5 posa', () => {
 describe('S5.2 figura con ritardo minimo e massimo (design §11)', () => {
   /** Contorni della figura rispetto al centro del corpo: la forma, senza lo spostamento. */
   const forma = (p: Portiere) =>
-    figuraPortiere(p).map(({ nome, contorno }) => ({
-      nome,
+    figuraPortiere(p).map(({ parte, contorno }) => ({
+      parte,
       contorno: contorno.map(({ x, y }) => ({ x: x - p.centro.x, y: y - p.centro.y })),
     }))
   /** Lo stesso valore a meno dell'arrotondamento. */
   const circa = (figura: ReturnType<typeof forma>) =>
-    figura.map(({ nome, contorno }) => ({ nome, contorno: contorno.map(({ x, y }) => ({ x: vicino(x), y: vicino(y) })) }))
+    figura.map(({ parte, contorno }) => ({ parte, contorno: contorno.map(({ x, y }) => ({ x: vicino(x), y: vicino(y) })) }))
 
   it.each(
     [0.5, 1].flatMap((potenza) =>
@@ -131,89 +115,77 @@ describe('S5 misure della figura, tabella di design §4', () => {
   const piegato = portiereAl(pianoPer(creaScenario('rigori', 0), { u: 0, v: 0, potenza: 0.2 }), 0.4)
 
   it.each([
-    { nome: 'in piedi', portiere: inPiedi, L: 2.1, H: 2.1, larghezza: 0.4 },
-    { nome: 'tuffo laterale', portiere: finale('lato'), L: 2.6, H: 2.15, larghezza: 0.4 },
-    { nome: 'al centro', portiere: finale('centro'), L: 2.6, H: 2.15, larghezza: 0.6 },
-  ])('$nome: L, H, larghezza e parti del corpo', ({ portiere, L, H, larghezza }) => {
+    { nome: 'in piedi', portiere: inPiedi, L: 2.1, H: 2.1, spalle: 0.5, piedi: 0.39, varco: 0.05 },
+    { nome: 'tuffo laterale', portiere: finale('lato'), L: 2.6, H: 2.15, spalle: 0.5, piedi: 0.39, varco: 0.05 },
+    { nome: 'al centro', portiere: finale('centro'), L: 2.6, H: 2.15, spalle: 0.6, piedi: 0.54, varco: 0.2 },
+  ])('$nome: L, H, larghezza e parti del corpo', ({ portiere, L, H, spalle, piedi, varco }) => {
     expect(misuraFigura(portiere)).toMatchObject({ lunghezza: vicino(L), altezza: vicino(H) })
-    const tutta = { sinistra: vicino(-larghezza / 2), destra: vicino(larghezza / 2) }
-    // Due parti che si toccano sull'asse: nessun varco
-    expect(misura(portiere, 'gambe')).toEqual([
-      { da: vicino(0), a: vicino(0.3 * H), sinistra: vicino(-larghezza / 2), destra: vicino(0) },
-      { da: vicino(0), a: vicino(0.3 * H), sinistra: vicino(0), destra: vicino(larghezza / 2) },
-    ])
-    expect(varcoAiPiedi(portiere)).toBeCloseTo(0, 9)
-    expect(misura(portiere, 'pantaloncini')).toEqual([{ da: vicino(0.3 * H), a: vicino(0.43 * H), ...tutta }])
-    expect(misura(portiere, 'busto')).toEqual([{ da: vicino(0.43 * H), a: vicino(H - 0.29), ...tutta }])
-    expect(misura(portiere, 'testa')).toEqual([
-      { da: vicino(H - 0.32), a: vicino(H), sinistra: vicino(-0.16), destra: vicino(0.16) },
-    ])
+    const [busto] = misura(portiere, 'busto')
+    // Dalle anche a 0,08 m sopra le spalle
+    expect(busto).toEqual({ da: vicino(0.49 * H), a: vicino(0.81 * H + 0.08), sinistra: vicino(-spalle / 2), destra: vicino(spalle / 2) })
+    expect(misura(portiere, 'viso')).toEqual([{ da: vicino(H - 0.32), a: vicino(H), sinistra: vicino(-0.13), destra: vicino(0.13) }])
+    const [sinistra, destra] = misura(portiere, 'scarpa')
+    expect(sinistra).toMatchObject({ da: vicino(0), a: vicino(0.09), sinistra: vicino(-piedi / 2) })
+    expect(destra).toMatchObject({ da: vicino(0), a: vicino(0.09), destra: vicino(piedi / 2) })
+    expect(destra!.sinistra - sinistra!.destra).toBeCloseTo(varco, 9)
   })
 
-  it('S5.10 piegato: testa a 1,86 m, piedi larghi 0,52 m con un varco di 0,20 m, mani a 1,15 m, tutto simmetrico', () => {
+  it('S5.10 piegato: testa a 1,86 m, piedi larghi 0,52 m con un varco di 0,18 m, mani a 1,15 m, contorni simmetrici', () => {
     expect(piegato).toMatchObject({ posa: 0, preparazione: 1 })
     expect(misuraFigura(piegato)).toMatchObject({ lunghezza: vicino(1.86), altezza: vicino(1.86) })
     const H = 1.86
-    const tutta = { sinistra: vicino(-0.2), destra: vicino(0.2) }
-    expect(misura(piegato, 'gambe')).toEqual([
-      { da: 0, a: vicino(0.3 * H - 0.14), sinistra: vicino(-0.26), destra: vicino(0) },
-      { da: 0, a: vicino(0.3 * H - 0.14), sinistra: vicino(0), destra: vicino(0.26) },
-    ])
-    expect(varcoAiPiedi(piegato)).toBeCloseTo(0.2, 9)
+    const [sinistra, destra] = misura(piegato, 'scarpa')
+    expect(sinistra).toMatchObject({ da: vicino(0), sinistra: vicino(-0.26), destra: vicino(-0.09) })
+    expect(destra).toMatchObject({ da: vicino(0), sinistra: vicino(0.09), destra: vicino(0.26) })
     // Le ginocchia si piegano, il busto no
-    expect(misura(piegato, 'pantaloncini')).toEqual([{ da: vicino(0.3 * H - 0.14), a: vicino(0.43 * H - 0.14), ...tutta }])
-    expect(misura(piegato, 'busto')).toEqual([{ da: vicino(0.43 * H - 0.14), a: vicino(H - 0.29), ...tutta }])
-    expect(misura(piegato, 'testa')).toEqual([
-      { da: vicino(H - 0.32), a: vicino(H), sinistra: vicino(-0.16), destra: vicino(0.16) },
-    ])
-    const [sinistro, destro] = misura(piegato, 'guanto')
-    for (const g of [sinistro!, destro!]) expect(Math.abs((g.da + g.a) / 2 - 1.15)).toBeLessThan(0.01)
-    expect(sinistro).toMatchObject({ sinistra: vicino(-0.3), destra: vicino(-0.14) })
-    expect(destro).toMatchObject({ sinistra: vicino(0.14), destra: vicino(0.3) })
+    expect(misura(piegato, 'busto')).toMatchObject([{ da: vicino(0.49 * H - 0.14), a: vicino(0.81 * H + 0.08) }])
+    expect(misura(piegato, 'viso')).toMatchObject([{ da: vicino(H - 0.32), a: vicino(H) }])
+    const [manoSinistra, manoDestra] = misura(piegato, 'mano')
+    for (const mano of [manoSinistra!, manoDestra!]) expect(Math.abs(mezzo(mano) - 1.15)).toBeLessThan(0.01)
+    expect(manoSinistra).toMatchObject({ sinistra: vicino(-0.265), destra: vicino(-0.125) })
+    expect(manoDestra).toMatchObject({ sinistra: vicino(0.125), destra: vicino(0.265) })
     // Ogni punto ha il suo opposto rispetto all'asse
     const punti = figuraPortiere(piegato).flatMap(({ contorno }) => contorno)
     for (const { x, y } of punti) expect(punti.some((q) => Math.hypot(q.x + x, q.y - y) < 1e-9), `${x}; ${y}`).toBe(true)
   })
 
-  it('in piedi i guanti sono ai fianchi, a 1,13 m', () => {
+  it('in piedi i guanti sono ai fianchi, a 1,03 m', () => {
     expect(inPiedi.posa).toBe(0)
-    expect(misura(inPiedi, 'guanti')).toEqual([])
-    const [sinistro, destro] = misura(inPiedi, 'guanto')
-    expect((sinistro!.da + sinistro!.a) / 2).toBeCloseTo(1.13, 2)
-    expect(sinistro).toMatchObject({ sinistra: vicino(-0.3), destra: vicino(-0.14) })
-    expect(destro).toMatchObject({ sinistra: vicino(0.14), destra: vicino(0.3) })
+    const [sinistra, destra] = misura(inPiedi, 'mano')
+    expect(mezzo(sinistra!)).toBeCloseTo(0.49 * 2.1, 9)
+    expect(sinistra).toMatchObject({ sinistra: vicino(-0.265), destra: vicino(-0.125) })
+    expect(destra).toMatchObject({ sinistra: vicino(0.125), destra: vicino(0.265) })
   })
 
   it.each([
-    { nome: 'tuffo laterale', zona: 'lato', inizio: 2.34, raggio: 0.2 },
-    { nome: 'al centro', zona: 'centro', inizio: 2.24, raggio: 0.3 },
-  ] as const)('$nome: i guanti vanno da $inizio a 2,60, oltre la testa, e le maniche ci arrivano', ({ zona, inizio, raggio }) => {
+    { nome: 'tuffo laterale', zona: 'lato', quota: 2.5 },
+    { nome: 'al centro', zona: 'centro', quota: 2.4 },
+  ] as const)('$nome: due guanti distinti a $quota, oltre la testa, e le maniche ci arrivano', ({ zona, quota }) => {
     const portiere = finale(zona)
     expect(portiere.posa).toBe(1)
-    expect(misura(portiere, 'guanto')).toEqual([])
-    const [guanti] = misura(portiere, 'guanti')
-    expect(guanti).toEqual({ da: vicino(inizio), a: vicino(2.6), sinistra: vicino(-raggio), destra: vicino(raggio) })
-    expect(guanti!.da).toBeGreaterThan(misura(portiere, 'testa')[0]!.a)
-    const braccia = misura(portiere, 'braccio')
-    expect(braccia).toHaveLength(2)
-    for (const { da, a } of braccia) {
-      expect(da).toBeLessThan(0.8 * 2.15)
-      expect(a).toBeGreaterThan(inizio)
+    const guanti = misura(portiere, 'mano')
+    expect(guanti).toHaveLength(2)
+    for (const guanto of guanti) {
+      expect(mezzo(guanto)).toBeCloseTo(quota, 9)
+      expect(Math.abs(alCentro(guanto))).toBeCloseTo(0.12, 9)
+      expect(guanto.da).toBeGreaterThan(misura(portiere, 'viso')[0]!.a)
     }
+    expect(guanti[1]!.sinistra - guanti[0]!.destra).toBeCloseTo(0.08, 9)
+    misura(portiere, 'braccio').forEach(({ da }) => expect(da).toBeLessThan(0.81 * 2.15))
+    misura(portiere, 'avambraccio').forEach(({ a }, i) => expect(a).toBeGreaterThan(guanti[i]!.da))
   })
 
-  it('le mani salgono in linea retta e arrivano in cima in 0,1 s, a metà della posa', () => {
+  it('le mani salgono girando al largo del viso e arrivano in cima in 0,1 s, a metà della posa', () => {
     const { capsula } = finale('lato')
     const mano = (posa: number) => {
-      const [m] = misura({ centro: capsula.da, capsula, posa, preparazione: 0 }, 'guanto')
-      return { s: (m!.da + m!.a) / 2, lato: (m!.sinistra + m!.destra) / 2 }
+      const [m] = misura({ centro: capsula.da, capsula, posa, preparazione: 0 }, 'mano')
+      return { s: mezzo(m!), lato: alCentro(m!) }
     }
-    expect(mano(0).lato).toBeCloseTo(-0.22, 9)
-    // p = 0,5: metà strada tra 0,54 H e L − raggio, tra ±0,22 e ±0,12
+    expect(mano(0).lato).toBeCloseTo(-0.195, 9)
+    // p = 0,5: metà strada tra 0,49 H e L − raggio + 0,10, e tra ±0,195 e ±0,12, più 0,076 · sin(π / 4) al largo
     const H = 2.6 - 0.45 * 0.25
-    expect(mano(0.25)).toEqual({ s: vicino((0.54 * H + 2.4) / 2), lato: vicino(-0.17) })
-    expect(misura({ centro: capsula.da, capsula, posa: 0.499, preparazione: 0 }, 'guanto')).toHaveLength(2)
-    expect(misura({ centro: capsula.da, capsula, posa: 0.5, preparazione: 0 }, 'guanti')).toHaveLength(1)
+    expect(mano(0.25)).toEqual({ s: vicino((0.49 * H + 2.4) / 2 + 0.05), lato: vicino(-0.1575 - 0.076 * Math.SQRT1_2) })
+    for (const posa of [0.5, 0.7, 1]) expect(mano(posa)).toEqual({ s: vicino(2.5), lato: vicino(-0.12) })
   })
 
   it('in un tuffo accorciato vicino a terra i guanti restano in punta', () => {
@@ -221,8 +193,7 @@ describe('S5 misure della figura, tabella di design §4', () => {
     const { lunghezza, altezza } = misuraFigura({ capsula, posa: 1 })
     expect(lunghezza).toBeCloseTo(Math.hypot(1.5, 0.45) + 0.4, 9)
     expect(lunghezza - altezza).toBeCloseTo(0.45, 9)
-    const guanti = parti(figuraPortiere({ capsula, posa: 1, preparazione: 0 }), 'guanti')[0]!
-    expect(Math.min(...guanti.contorno.map((p) => p.x))).toBeCloseTo(-1.7, 2)
+    for (const guanto of misura({ centro: capsula.da, capsula, posa: 1, preparazione: 0 }, 'mano')) expect(Math.abs(guanto.a - lunghezza)).toBeLessThanOrEqual(0.011)
   })
 })
 
@@ -232,7 +203,7 @@ function ingombro(portiere: Portiere): { sporgenza: number; quota: number } {
   const [dx, dy] = [a.x - da.x, a.y - da.y]
   let sporgenza = 0
   let quota = Infinity
-  // I contorni sono convessi, come la capsula: basta guardare i vertici
+  // La capsula è convessa: basta guardare i vertici
   for (const { contorno } of figuraPortiere(portiere))
     for (const { x, y } of contorno) {
       const k = Math.min(1, Math.max(0, ((x - da.x) * dx + (y - da.y) * dy) / (dx * dx + dy * dy)))
@@ -242,15 +213,16 @@ function ingombro(portiere: Portiere): { sporgenza: number; quota: number } {
   return { sporgenza, quota }
 }
 
-it('S5 per ogni posa la figura sta nella capsula, con al massimo 0,10 m di sporgenza, e mai sotto terra', () => {
+// In due parti: insieme, su una macchina lenta della CI, superano i 30 s
+it.each([0, 10])('S5 per ogni posa la figura sta nella capsula, con al massimo 0,10 m di sporgenza, e mai sotto terra: dieci seed da %i', (primo) => {
   let sporgenza = 0
   let quota = Infinity
   const pose = new Set<number>()
   for (const c of TIRI)
-    for (let seed = 0; seed < 20; seed++) {
+    for (let seed = primo; seed < primo + 10; seed++) {
       const tiro = creaTiro(creaScenario('rigori', seed), c)
-      for (let passo = 0; tiro.istantanea().esito === null; passo++) {
-        const portiere = tiro.istantanea().portiere!
+      for (let passo = 0, ora = tiro.istantanea(); ora.esito === null; passo++, ora = tiro.istantanea()) {
+        const portiere = ora.portiere!
         // In preparazione e a tuffo finito basta un passo ogni 3
         if (passo % 3 === 0 || (portiere.posa > 0 && portiere.posa < 1)) {
           const visto = ingombro(portiere)
@@ -282,9 +254,8 @@ describe('S5.10 preparazione e inizio del tuffo', () => {
     const pallone = lancia('rigori', PARTENZA_RIGORE, { u: 0, v: 0, potenza: 0.5 })
     return { ...pianificaPortiere('rigori', scelte, pallone, { punto: { x, y, z: 0 }, tempo: 1 }), inizioTuffo: 0.04 + piegato }
   }
-  /** Ogni vertice di `a` ne ha uno vicino in `b`: a terra il taglio può aggiungerne uno doppio. */
-  const scarto = (a: Parte, b: Parte) =>
-    Math.max(...a.contorno.map((p) => Math.min(...b.contorno.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))))
+  /** Quanto i vertici di `a` distano dal contorno di `b`: a terra il taglio può aggiungerne uno doppio. */
+  const scarto = (a: Parte, b: Parte) => Math.max(...a.contorno.map((p) => dalContorno(p, b.contorno)))
   /** Quote della piega: nessuna, un quarto, metà, tre quarti, intera e intera da tempo. */
   const PIEGHE = [0, 0.05, 0.075, 0.1, 0.15, 0.5]
 
@@ -315,16 +286,16 @@ describe('S5.10 preparazione e inizio del tuffo', () => {
     for (let i = 0; i <= PASSI; i++) {
       const portiere = portiereAl(piano, 0.04 + (0.15 * i) / PASSI)
       const q = portiere.preparazione
-      // Design §4: la mano sta a (0,54 + 0,08 q) H, con H da 2,10 a 1,86, e di lato non si sposta
-      const [sinistra, destra] = misura(portiere, 'guanto')
+      // Design §4: la mano sta a (0,49 + 0,13 q) H, con H da 2,10 a 1,86, e di lato non si sposta
+      const [sinistra, destra] = misura(portiere, 'mano')
       for (const mano of [sinistra!, destra!])
-        expect((mano.da + mano.a) / 2, `quota, preparazione ${q}`).toBeCloseTo((0.54 + 0.08 * q) * (2.1 - 0.24 * q), 9)
-      expect(sinistra, `preparazione ${q}`).toMatchObject({ sinistra: vicino(-0.3), destra: vicino(-0.14) })
-      expect(destra, `preparazione ${q}`).toMatchObject({ sinistra: vicino(0.14), destra: vicino(0.3) })
+        expect(mezzo(mano), `quota, preparazione ${q}`).toBeCloseTo((0.49 + 0.13 * q) * (2.1 - 0.24 * q), 9)
+      expect(sinistra, `preparazione ${q}`).toMatchObject({ sinistra: vicino(-0.265), destra: vicino(-0.125) })
+      expect(destra, `preparazione ${q}`).toMatchObject({ sinistra: vicino(0.125), destra: vicino(0.265) })
       // Un passo è 1 ms: al massimo della velocità, 0,36 m in 0,15 s, il corpo scende di 2,4 mm
       const figura = figuraPortiere(portiere)
       figura.forEach((parte, j) => {
-        expect(scarto(parte, precedente[j]!), `${parte.nome}, preparazione ${q}`).toBeLessThan(0.003)
+        expect(scarto(parte, precedente[j]!), `${parte.parte}, preparazione ${q}`).toBeLessThan(0.003)
       })
       precedente = figura
     }
@@ -334,8 +305,10 @@ describe('S5.10 preparazione e inizio del tuffo', () => {
   it('prima del tuffo la figura è identica per le tre zone, a parità di tempo, e una volta piegata non cambia', () => {
     const [sinistra, centro, destra] = ZONE.map((zona) => pianoCon(zona, 0.9, 0.5))
     /** A meno dell'arrotondamento. */
-    const circa = (figura: Parte[]) =>
-      figura.map(({ nome, contorno }) => ({ nome, contorno: contorno.map(({ x, y }) => ({ x: vicino(x), y: vicino(y) })) }))
+    const circa = (figura: Parte[]) => {
+      const punti = (c: PuntoFigura[]) => c.map(({ x, y }) => ({ x: vicino(x), y: vicino(y) }))
+      return figura.map((p) => ({ ...p, contorno: punti(p.contorno), ombra: p.ombra && punti(p.ombra) }))
+    }
     const piegata = figuraPortiere(portiereAl(centro!, 0.19 + 1e-9))
     for (let t = 0; t <= 0.54; t += 1 / 240) {
       const figura = figuraPortiere(portiereAl(centro!, t))
@@ -350,10 +323,10 @@ describe('S5.10 preparazione e inizio del tuffo', () => {
     ({ zona, piegato }) => {
       const piano = pianoCon(zona, 0.9, piegato)
       const [prima, dopo] = [-1e-7, 1e-7].map((dt) => figuraPortiere(portiereAl(piano, piano.inizioTuffo + dt)))
-      expect(dopo!.map(({ nome }) => nome)).toEqual(prima!.map(({ nome }) => nome))
+      expect(dopo!.map(({ parte }) => parte)).toEqual(prima!.map(({ parte }) => parte))
       prima!.forEach((parte, i) => {
-        expect(scarto(parte, dopo![i]!), parte.nome).toBeLessThan(1e-5)
-        expect(scarto(dopo![i]!, parte), parte.nome).toBeLessThan(1e-5)
+        expect(scarto(parte, dopo![i]!), parte.parte).toBeLessThan(1e-5)
+        expect(scarto(dopo![i]!, parte), parte.parte).toBeLessThan(1e-5)
       })
     },
   )

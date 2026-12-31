@@ -19,7 +19,8 @@ Serve Node 24. La prima volta: `npm ci` e, per i test nel browser, `npx playwrig
 | `npm run test:e2e` | Prova il gioco in Chromium e WebKit, su una build fatta al momento |
 | `npm run build` | Crea la versione da pubblicare in `dist/` |
 | `npm run test:difficolta` | Misura a parte la difficoltà delle punizioni; serve solo se cambiano tiro, barriera o portiere |
-| `npm run test:prese` | Misura a parte quante parate sono prese e i limiti del movimento del portiere su tutta la griglia dei tiri; serve se cambiano le regole della presa, il movimento o il tiro. Alcuni minuti |
+| `npm run test:prese` | Misura a parte quante parate sono prese e i limiti del movimento del portiere su tutta la griglia dei tiri; serve se cambiano le regole della presa, il movimento o il tiro. Circa un quarto d'ora |
+| `npm run test:tocco` | Misura a parte quante volte un pallone che passa accanto si sovrappone al disegno di portiere e barriera, su 40.000 tiri per modalità; serve se cambiano le figure, i loro movimenti o il tiro. Circa un minuto |
 | `npm run test:fluidita` | Misura a parte la fluidità della scena, a confronto con la 1.0.1, e quanto lavora il processore mentre si mira; serve se cambia il disegno. Solo in locale, senza altri programmi al lavoro |
 
 Per provare il sito pubblicato, con `main` in locale allo stesso commit pubblicato:

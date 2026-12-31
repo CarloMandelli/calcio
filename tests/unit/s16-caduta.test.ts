@@ -17,7 +17,8 @@ const SITUAZIONI = [
 /** Uno ogni 7 della griglia: tutti i punti e tutte le potenze. */
 const COMANDI = comandiGriglia().filter((_, i) => i % 7 === 0)
 
-type Prova = { tiro: TiroMostrato; misure: MisureMovimento; caso: string }
+/** `misura` è lenta: la chiama solo chi ne usa i valori. */
+type Prova = { tiro: TiroMostrato; misura: () => MisureMovimento; caso: string }
 
 function* prove({ modalita, partenze, quanti }: (typeof SITUAZIONI)[number], ridotto = false): Generator<Prova> {
   for (const partenza of partenze)
@@ -25,7 +26,7 @@ function* prove({ modalita, partenze, quanti }: (typeof SITUAZIONI)[number], rid
       const arrivoPrevisto = prevediArrivoTiro(creaScenario(modalita, 0, partenza), c)
       for (let seed = 0; seed < quanti; seed++) {
         const tiro = tiroMostrato(creaScenario(modalita, seed, partenza), c, { ridotto, arrivoPrevisto })
-        yield { tiro, misure: misuraMovimento(tiro), caso: `${modalita} ${partenza?.x ?? ''}, seed ${seed}, ${JSON.stringify(c)}` }
+        yield { tiro, misura: () => misuraMovimento(tiro), caso: `${modalita} ${partenza?.x ?? ''}, seed ${seed}, ${JSON.stringify(c)}` }
       }
     }
 }
@@ -37,7 +38,8 @@ describe.each(SITUAZIONI)('S16 il portiere dopo lo stacco, $nome', (situazione) 
   it('S16.1-S16.5 S16.15-S16.17 cade, si ferma e si rialza entro i limiti, con ogni esito', () => {
     const visti = new Map<Esito, number>()
     const conta = { cadono: 0, restano: 0 }
-    for (const { tiro, misure: m, caso } of prove(situazione)) {
+    for (const { tiro, misura, caso } of prove(situazione)) {
+      const m = misura()
       const { portiere, svolto } = tiro
       const { esito, tempo } = svolto.finale
       visti.set(esito!, (visti.get(esito!) ?? 0) + 1)
@@ -113,7 +115,7 @@ describe.each(SITUAZIONI)('S16 il portiere dopo lo stacco, $nome', (situazione) 
 
   it('S16.20 con il movimento ridotto cade allo stesso modo e resta a terra fermo', () => {
     let caduti = 0
-    for (const { tiro: { portiere: ridotto, svolto }, misure, caso } of prove(situazione, true)) {
+    for (const { tiro: { portiere: ridotto, svolto }, misura, caso } of prove(situazione, true)) {
       const { portiere: normale } = mostra(svolto)
       expect([ridotto.stacco, ridotto.aTerra, ridotto.presa, ridotto.esito], caso).toEqual([normale.stacco, normale.aTerra, normale.presa, normale.esito])
       expect(ridotto.inizioRialzata, caso).toBeNull()
@@ -122,7 +124,7 @@ describe.each(SITUAZIONI)('S16 il portiere dopo lo stacco, $nome', (situazione) 
       caduti++
       const t = (normale.stacco + normale.aTerra!) / 2
       expect(distanza(ridotto.portiere(t), normale.portiere(t)), caso).toBeLessThan(EPS)
-      expect(misure, caso).toMatchObject({ rimbalzo: 0, risalite: 0, scivolata: 0 })
+      expect(misura(), caso).toMatchObject({ rimbalzo: 0, risalite: 0, scivolata: 0 })
       const fermo = ridotto.portiere(ridotto.fine)
       expect(fermo.centro.y, caso).toBeCloseTo(0.2, 9)
       expect(Math.abs(fermo.capsula.a.x - fermo.capsula.da.x), caso).toBeGreaterThan(1.7)
@@ -189,7 +191,7 @@ describe('Casi particolari', () => {
       expect(libera.y).toBeGreaterThan(0.2)
       // Il gomito piegato è solo quello della mano a terra
       expect(p.gomiti[verso > 0 ? 0 : 1]).toBe(0)
-      expect(figuraPortiere(p).filter(({ nome }) => nome === 'braccio').length).toBeGreaterThanOrEqual(2)
+      expect(figuraPortiere(p).filter(({ parte }) => parte.startsWith('braccio')).length).toBe(2)
       // Si rialza dov'è: il centro si sposta al massimo di 0,35 m
       expect(Math.abs(m.portiere(m.fine).centro.x - m.portiere(m.inizioRialzata).centro.x)).toBeLessThanOrEqual(0.35 + EPS)
     }
@@ -200,9 +202,9 @@ describe('Casi particolari', () => {
     for (const raccolta of [0, 0.2, 0.6, 1]) {
       const y = 0.95 - 0.4 * raccolta
       const p = { capsula: { da: { x: 0, y: 0.15, z: 0 }, a: { x: 0, y: y + 0.95, z: 0 }, raggio: 0.2 }, posa: 0, preparazione: 0, raccolta }
-      const xs = figuraPortiere(p).filter(({ nome }) => nome === 'gambe').flatMap(({ contorno }) => contorno.map(({ x }) => x))
+      const xs = figuraPortiere(p).filter(({ parte }) => /^(gamba|calzettone|scarpa|pantaloncino)/.test(parte)).flatMap(({ contorno }) => contorno.map(({ x }) => x))
       expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(0.52)
-      const testa = figuraPortiere(p).find(({ nome }) => nome === 'testa')!
+      const testa = figuraPortiere(p).find(({ parte }) => parte === 'viso')!
       expect(Math.max(...testa.contorno.map((q) => q.y))).toBeCloseTo(misuraFigura(p).altezza, 9)
     }
   })

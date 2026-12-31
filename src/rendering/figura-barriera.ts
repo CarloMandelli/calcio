@@ -1,68 +1,47 @@
 import type { Vec3 } from '../comune/tipi'
+import { GIOCATORI, LUCE, type Giocatore } from './aspetto-figure'
+import { vesti, type Coppia, type PezzoIn, type PuntoCorpo, type Scheletro } from './figura-umana'
 
-export type ParteGiocatore = {
-  nome: 'gambe' | 'pantaloncini' | 'busto' | 'testa' | 'mani' | 'linea'
-  /** Contorno convesso, in m; una `linea` è solo un tratto chiaro tra due punti. */
-  contorno: Vec3[]
+/** Altezza a cui si riferiscono le quote dello scheletro, in m. */
+const ALTEZZA_BASE = 1.8
+
+/** Un giocatore in attesa, con le mani unite davanti al bacino (design §4, "Figura dei giocatori"). */
+export function scheletroGiocatore({ altezza, corpo }: Giocatore): Scheletro {
+  const coppia = (quota: number, lato: number): Coppia<PuntoCorpo> => {
+    const s = (quota * altezza) / ALTEZZA_BASE
+    return [{ s, lato: -lato }, { s, lato }]
+  }
+  return {
+    piedi: coppia(0, 0.125),
+    ginocchia: coppia(0.48, 0.115),
+    anche: coppia(0.88, 0.095),
+    spalle: coppia(1.45, 0.198),
+    gomiti: coppia(1.13, 0.225),
+    mani: coppia(0.88, 0.035),
+    // Larghezze e testa non cambiano con l'altezza
+    testa: { s: altezza - corpo.testa.altezza / 2, lato: 0 },
+    collo: { s: (1.5 * altezza) / ALTEZZA_BASE, lato: 0 },
+    bracciaDavanti: true,
+  }
 }
 
-/** Punto del corpo: altezza dai piedi e scostamento di lato, in m. */
-type PuntoCorpo = { quota: number; lato: number }
-
-// Misure di design §4, in m
-const FINE_GAMBE = 0.54
-const FINE_PANTALONCINI = 0.86
-const FINE_BUSTO = 1.46
-const META_GAMBE = 0.2
-const META_PANTALONCINI = 0.22
-const META_BUSTO = 0.25
-const TESTA = { quota: 1.64, raggio: 0.16 }
-const MANI = { quota: 0.84, raggio: 0.09 }
-const SPALLA = { quota: 1.25, lato: 0.15 }
-
-const LATI_CERCHIO = 32
-
 /**
- * Parti di ogni giocatore nell'ordine di disegno, a partire dai piedi (design §4). La figura sta nel piano della
- * barriera, che va dal primo all'ultimo giocatore, e sale tutta insieme nel salto.
+ * I pezzi di ogni giocatore nell'ordine di disegno, a partire dai piedi. La figura sta nel piano della barriera, che va dal
+ * primo all'ultimo giocatore, e sale tutta insieme nel salto.
  */
-export function figuraBarriera(piedi: readonly Vec3[]): ParteGiocatore[][] {
+export function figuraBarriera(piedi: readonly Vec3[]): PezzoIn<Vec3>[][] {
   const primo = piedi[0]!
   const ultimo = piedi.at(-1)!
   const larghezza = Math.hypot(ultimo.x - primo.x, ultimo.z - primo.z)
   const fianco = { x: (ultimo.x - primo.x) / larghezza, z: (ultimo.z - primo.z) / larghezza }
 
-  return piedi.map((p) => {
-    const parte = (nome: ParteGiocatore['nome'], punti: PuntoCorpo[]): ParteGiocatore => ({
-      nome,
-      contorno: punti.map(({ quota, lato }) => ({ x: p.x + lato * fianco.x, y: p.y + quota, z: p.z + lato * fianco.z })),
-    })
-    return [
-      parte('gambe', fascia(0, FINE_GAMBE, META_GAMBE)),
-      parte('linea', [{ quota: 0, lato: 0 }, { quota: FINE_GAMBE, lato: 0 }]),
-      parte('pantaloncini', fascia(FINE_GAMBE, FINE_PANTALONCINI, META_PANTALONCINI)),
-      parte('busto', fascia(FINE_PANTALONCINI, FINE_BUSTO, META_BUSTO)),
-      ...[-1, 1].map((verso) =>
-        parte('linea', [{ quota: SPALLA.quota, lato: verso * SPALLA.lato }, { quota: MANI.quota, lato: 0 }]),
-      ),
-      parte('testa', cerchio(TESTA)),
-      parte('mani', cerchio(MANI)),
-    ]
-  })
-}
-
-function fascia(da: number, a: number, meta: number): PuntoCorpo[] {
-  return [
-    { quota: da, lato: -meta },
-    { quota: a, lato: -meta },
-    { quota: a, lato: meta },
-    { quota: da, lato: meta },
-  ]
-}
-
-function cerchio({ quota, raggio }: { quota: number; raggio: number }): PuntoCorpo[] {
-  return Array.from({ length: LATI_CERCHIO }, (_, i) => {
-    const angolo = (i / LATI_CERCHIO) * 2 * Math.PI
-    return { quota: quota + raggio * Math.cos(angolo), lato: raggio * Math.sin(angolo) }
+  return piedi.map((p, posto) => {
+    const giocatore = GIOCATORI[posto]!
+    const nelPiano = ({ s, lato }: PuntoCorpo): Vec3 => ({ x: p.x + lato * fianco.x, y: p.y + s, z: p.z + lato * fianco.z })
+    return vesti(scheletroGiocatore(giocatore), giocatore.corpo, { s: LUCE.y, lato: LUCE.x }).map((pezzo) => ({
+      ...pezzo,
+      contorno: pezzo.contorno.map(nelPiano),
+      ombra: pezzo.ombra && pezzo.ombra.map(nelPiano),
+    }))
   })
 }

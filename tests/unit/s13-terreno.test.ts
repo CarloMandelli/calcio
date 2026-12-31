@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Modalita } from '../../src/comune/tipi'
+import { creaGiocatori } from '../../src/rendering/disegno-figure'
 import { creaFineTiro } from '../../src/rendering/fine-tiro'
 import { disegnaPrato } from '../../src/rendering/prato'
 import { creaProiezione } from '../../src/rendering/proiezione'
@@ -83,7 +84,12 @@ describe('S13.5 prato e rete a riposo si preparano una volta per scenario e form
   function prova(modalita: Modalita = 'punizioni') {
     const scena = canvasFinto(360, 368)
     const nascosti = { terreno: canvasFinto(), rete: canvasFinto() }
-    const strati = { terreno: creaStrato(() => nascosti.terreno.canvas), rete: creaStrato(() => nascosti.rete.canvas), ...SENZA_TRIBUNA }
+    const strati = {
+      terreno: creaStrato(() => nascosti.terreno.canvas),
+      rete: creaStrato(() => nascosti.rete.canvas),
+      ...SENZA_TRIBUNA,
+      giocatori: creaGiocatori(() => canvasFinto().canvas),
+    }
     const scenario = creaScenario(modalita, 7)
     const vista: Vista = {
       modalita,

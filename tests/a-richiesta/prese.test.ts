@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
+import { creaCasuale, mescola } from '../../src/comune/casuale'
 import type { Modalita, Vec3 } from '../../src/comune/tipi'
 import { portiereAl } from '../../src/avversari/portiere'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { prevediArrivoTiro } from '../../src/simulazione/tiro'
-import { comandiGriglia } from '../supporto/griglia'
-import { misuraMovimento, misuraUrti, tiroMostrato } from '../supporto/movimento'
+import { comandiGriglia, comandoComeNelGioco } from '../supporto/griglia'
+import { dentroIlCorpo, misuraMovimento, misuraUrti, tiroMostrato, type TiroMostrato } from '../supporto/movimento'
 import { PARTENZE } from '../supporto/punizioni'
 
 /** 46.200 tiri per modalità. */
@@ -79,3 +80,58 @@ it.each(CASI)('S16.9 S16.13 $modalita: quota di prese ed eccezioni sulla griglia
   expect(massimi.estremiSubito).toBeLessThanOrEqual(0.2)
   expect(massimi.mani).toBeLessThanOrEqual(0.25)
 }, 600_000)
+
+const CAMPIONE = 400_000
+
+// D61, D63: dopo l'esito, senza presa, il pallone visibile entra nel corpo solo di rado. I casi oltre 0,30 s hanno solo
+// un limite di frequenza: per la profondità valgono quelli di tutti gli altri
+it.each(['rigori', 'punizioni'] as const)('S16.9 %s: compenetrazioni dopo l\'esito su 400.000 tiri come nel gioco', (modalita) => {
+  const casuale = creaCasuale(mescola(59, modalita === 'rigori' ? 0 : 1))
+  const conto = { gol: 0, altri: 0, oltre10: 0, aLungo: 0 }
+  const massimi = { gol: 0, altri: 0, aLungo: 0, presa: -Infinity }
+  for (let seed = 0; seed < CAMPIONE; seed++) {
+    const tiro = tiroMostrato(creaScenario(modalita as 'punizioni', mescola(seed, 0)), comandoComeNelGioco(casuale))
+    const { portiere: { presa }, svolto: { finale } } = tiro
+    const urti = misuraUrti(tiro)
+    if (presa) {
+      massimi.presa = Math.max(massimi.presa, urti.presa)
+      continue
+    }
+    // Ogni 1/60 s basta a trovare i casi; quelli vicini al limite si rimisurano ogni 1/240
+    if (urti.dopo <= 0.015) continue
+    const { massimo, durata } = compenetrazione(tiro)
+    if (massimo <= 0.02) continue
+    const quale = finale.esito === 'Gol' ? 'gol' : 'altri'
+    conto[quale]++
+    massimi[quale] = Math.max(massimi[quale], massimo)
+    if (massimo > 0.1) conto.oltre10++
+    if (quale === 'altri' && durata > 0.3) {
+      conto.aLungo++
+      massimi.aLungo = Math.max(massimi.aLungo, massimo)
+    }
+  }
+  console.log(
+    `S16.9 ${modalita}, ${CAMPIONE} tiri come nel gioco: oltre 2 cm ${conto.gol} gol e ${conto.altri} altri; oltre 10 cm ${conto.oltre10}; oltre 0,30 s ${conto.aLungo}\n` +
+      `massimi: ${Object.entries(massimi).map(([nome, m]) => `${nome} ${m.toFixed(3)}`).join(', ')}`,
+  )
+  expect(conto.gol / CAMPIONE).toBeLessThanOrEqual(1 / 1000)
+  expect(conto.altri / CAMPIONE).toBeLessThanOrEqual(1 / 10_000)
+  expect(conto.oltre10 / CAMPIONE).toBeLessThanOrEqual(1 / 5000)
+  expect(Math.max(massimi.gol, massimi.altri)).toBeLessThanOrEqual(0.3)
+  expect(conto.aLungo / CAMPIONE).toBeLessThanOrEqual(1 / 50_000)
+  expect(massimi.presa).toBeLessThanOrEqual(0.02)
+}, 1_800_000)
+
+/** Di quanto e per quanti secondi, oltre 2 cm, il pallone visibile entra nel corpo dopo l'esito. */
+function compenetrazione({ svolto: { finale }, portiere, pallone, visibile }: TiroMostrato): { massimo: number; durata: number } {
+  let massimo = 0
+  let passi = 0
+  for (let i = 0; i <= 480; i++) {
+    const t = finale.tempo + i / 240
+    if (!visibile(t)) continue
+    const dentro = dentroIlCorpo(portiere.portiere(t), pallone(t))
+    massimo = Math.max(massimo, dentro)
+    if (dentro > 0.02) passi++
+  }
+  return { massimo, durata: passi / 240 }
+}
