@@ -1,6 +1,6 @@
 # Stato
 Fase: scena più realistica e animata (D37-D61); online la versione 1.0.14 con il tuffo nuovo (suite E2E sul sito verde)
-Card corrente: #59 (aspetto di portiere e barriera); architettura scritta, passo in corso: domanda al product-owner su S17.7 (quota di sagoma coperta al centro, definizione di varco), poi pianificatore, designer, sviluppatore
+Card corrente: #59 (aspetto di portiere e barriera); architettura scritta, S17.7 decisa dall'utente (D62); passi in corso: pianificatore (S17.7 nella card) e designer, poi sviluppatore
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #59 (aspetto di portiere e barriera, S17 approvata), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
