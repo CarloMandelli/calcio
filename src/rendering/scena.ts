@@ -164,14 +164,16 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
     ctx.restore()
   }
   if (visibile.ombra) {
-    disegnaOmbra(ctx, p, posizione, misure.raggioPallone)
-    if (ombraPortiere) {
+    const ombra = p.proiettaPoligono(cerchioATerra(posizione, misure.raggioPallone))
+    riempiOmbra(ctx, ombra, OPACITA_OMBRA)
+    // Lontane, quasi sempre: i ritagli costano
+    if (ombraPortiere && siIncrociano(ombra, ombraPortiere)) {
       ctx.save()
       escludiLineaPorta(ctx, p, larghezza, altezza)
       ctx.beginPath()
       ombraPortiere.forEach(({ x, y }) => ctx.lineTo(x, y))
       ctx.clip('nonzero')
-      disegnaOmbra(ctx, p, posizione, misure.raggioPallone, OPACITA_RIPASSO)
+      riempiOmbra(ctx, ombra, OPACITA_RIPASSO)
       ctx.restore()
     }
   }
@@ -413,8 +415,16 @@ function disco(ctx: CanvasRenderingContext2D, { x, y }: Punto, raggio: number, c
   ctx.stroke()
 }
 
-function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, corpo: Vec3, raggio: number, opacita = OPACITA_OMBRA): void {
-  riempiOmbra(ctx, p.proiettaPoligono(cerchioATerra(corpo, raggio)), opacita)
+function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, corpo: Vec3, raggio: number): void {
+  riempiOmbra(ctx, p.proiettaPoligono(cerchioATerra(corpo, raggio)), OPACITA_OMBRA)
+}
+
+/** Dice se due contorni possono sovrapporsi, dai rettangoli che li contengono. */
+function siIncrociano(a: readonly Punto[], b: readonly Punto[]): boolean {
+  return (['x', 'y'] as const).every((asse) => {
+    const [as, bs] = [a.map((q) => q[asse]), b.map((q) => q[asse])]
+    return Math.min(...as) < Math.max(...bs) && Math.min(...bs) < Math.max(...as)
+  })
 }
 
 /** Ellisse a terra sotto il corpo disegnato: quanto ne è staccata mostra la caduta (design §4). */

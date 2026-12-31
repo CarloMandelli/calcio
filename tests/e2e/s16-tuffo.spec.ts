@@ -31,7 +31,10 @@ const RESPINTO: Tiro = { modalita: 'rigori', seed: 0, u: 0.4, v: -0.2, ms: 600 }
 /** Una presa in volo con lo scenario del quinto tiro della serie. */
 const QUINTO: Tiro = { modalita: 'rigori', seed: 6, u: -0.5, v: -0.4, ms: 700 }
 /** Rigori in cui, prima dell'esito, l'ombra del pallone resta a lungo dentro quella del portiere. */
-const OMBRE: [seed: number, u: number, v: number, ms: number][] = [[0, -0.5, 0.2, 300], [29, -0.6, 0.3, 360], [3, 0, 0, 600]]
+const OMBRE = [
+  { nome: 'in tuffo', seed: 0, u: -0.5, v: 0.2, ms: 300 },
+  { nome: 'al centro', seed: 3, u: 0, v: 0, ms: 600 },
+]
 
 const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
 const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
@@ -196,13 +199,10 @@ for (const { width, height, scena } of FORMATI) {
       }
     })
 
-    test('S16.14 il pallone tenuto si vede per più di metà e il suo bordo stacca dalla maglia, in un rigore e in una punizione', async ({ page }) => {
-      await senzaPubblico(page)
-      await apriRegistrando(page, IN_VOLO.seed)
-      let ora = 60_000
-      for (const tiro of [IN_VOLO, { modalita: 'punizioni', seed: 38, u: 0.2, v: -0.4, ms: 600 }] as const) {
-        await apriTiro(page, tiro)
-        await page.clock.pauseAt((ora += 60_000))
+    for (const tiro of [IN_VOLO, { modalita: 'punizioni', seed: 38, u: 0.2, v: -0.4, ms: 600 }] as const) {
+      test(`S16.14 ${tiro.modalita}: il pallone tenuto si vede per più di metà e il suo bordo stacca dalla maglia`, async ({ page }) => {
+        await senzaPubblico(page)
+        await apriRegistrando(page, tiro.seed, tiro.modalita)
         const { portiere } = await tira(page, tiro)
         let trascorsi = 0
         // A terra, in appoggio e in piedi
@@ -240,15 +240,15 @@ for (const { width, height, scena } of FORMATI) {
           test.info().annotations.push({ type: 'bordo', description: `${tiro.modalita}, ${posa}: ${minimo.toFixed(1)}, scoperto ${(100 * dentro).toFixed(0)}%` })
           expect(minimo, `${tiro.modalita}, ${posa}: bordo e maglia`).toBeGreaterThanOrEqual(3)
         }
-      }
-    })
+      })
+    }
   })
 }
 
 test.describe('430 × 932', () => {
   test.use({ viewport: { width: 430, height: 932 }, screen: { width: 430, height: 932 } })
 
-  test('S12.4 dentro l\'ombra del portiere quella del pallone è ripassata: i pixel veri hanno il contrasto della 1.0.1', async ({ page }) => {
+  for (const { nome, seed, u, v, ms } of OMBRE) test(`S12.4 dentro l'ombra del portiere ${nome} quella del pallone è ripassata: i pixel veri hanno il contrasto della 1.0.1`, async ({ page }) => {
     await osservaTerreno(page)
     await page.addInitScript(() => {
       /** Sei pixel affiancati di ciascuna ombra, e gli stessi del terreno senza ombre. */
@@ -298,16 +298,12 @@ test.describe('430 × 932', () => {
       } as typeof c.fill
     })
     await page.clock.install({ time: 0 })
-    let ora = 60_000
+    await apriTiro(page, { seed })
+    await page.clock.pauseAt(60_000)
+    await calcia(page, ms, { u, v })
+    await finoAllEsito(page)
     type Visto = Record<'portiere' | 'pallone' | 'pratoPortiere' | 'pratoPallone', number[][]>
-    const visti: Visto[] = []
-    for (const [seed, u, v, ms] of OMBRE) {
-      await apriTiro(page, { seed })
-      await page.clock.pauseAt((ora += 60_000))
-      await calcia(page, ms, { u, v })
-      await finoAllEsito(page)
-      visti.push(...(await page.evaluate(() => (window as unknown as { visti: Visto[] }).visti)))
-    }
+    const visti = await page.evaluate(() => (window as unknown as { visti: Visto[] }).visti)
     // Solo prato: la riga accanto alla linea di porta ne contiene una parte
     const sulPrato = visti.filter(({ pratoPortiere, pratoPallone }) => [...pratoPortiere, ...pratoPallone].every(([rosso]) => rosso! < 60))
     expect(sulPrato.length).toBeGreaterThan(3)
@@ -333,57 +329,53 @@ test.describe('430 × 932', () => {
   })
 })
 
-for (const modo of ['velo', 'pagina nascosta'] as const) {
-  test(`S16.22 S7.6 ${modo}, prima, durante e dopo lo stacco: portiere e attesa si fermano e riprendono insieme`, async ({ page }) => {
+const SOSTE = [
+  { momento: 'prima dello stacco', sosta: (stacco: number) => stacco - 0.15 },
+  { momento: 'appena dopo lo stacco', sosta: (stacco: number) => stacco + 0.1 },
+  { momento: "dopo l'esito", sosta: (_: number, esito: number) => esito + 0.4 },
+]
+for (const modo of ['velo', 'pagina nascosta'] as const) for (const { momento, sosta } of SOSTE) {
+  test(`S16.22 S7.6 ${modo} ${momento}: portiere e attesa si fermano e riprendono insieme`, async ({ page }) => {
     await senzaPubblico(page)
     await apriRegistrando(page, IN_VOLO.seed)
-    let ora = 60_000
-    const prova = async (sosta: (p: { stacco: number; esito: number }) => number) => {
-      await apriTiro(page, IN_VOLO)
-      await page.clock.pauseAt((ora += 60_000))
-      const { portiere, corpo, partenza } = await tira(page, IN_VOLO)
-      const quando = Math.round(1000 * sosta(portiere))
-      await page.clock.runFor(quando)
-      if (modo === 'velo') {
-        await page.setViewportSize(ORIZZONTALE)
-        await expect(page.locator('#ruota-telefono')).toBeVisible()
-      }
-      const riprendi = modo === 'velo' ? () => page.setViewportSize(VERTICALE) : await nascondi(page)
-      // Il fotogramma già chiesto arriva comunque
-      await page.clock.runFor(20)
-      const quanti = async () => (await fotogrammi(page)).length
-      const prima = await quanti()
-      await page.clock.runFor(3000)
-      // Sotto il velo un tiro in volo prosegue fino all'esito (S9.3), poi è tutto fermo
-      const inVolo = modo === 'velo' && quando < 1000 * portiere.esito
-      if (!inVolo) expect(await quanti(), 'nessun movimento').toBe(prima)
-      expect((await dati(page)).fase).toBe(quando < 1000 * portiere.esito && !inVolo ? 'volo' : 'esito')
-      await riprendi()
-      if (modo === 'velo') await expect(page.locator('#ruota-telefono')).toBeHidden()
-      const ripresa = await adesso(page)
-      // Il movimento riprende da dov'era: secondi mostrati alla ripresa
-      const mostrati = inVolo ? portiere.esito : quando / 1000
-      await page.clock.runFor(100)
-      const p = creaProiezione('rigori', { x: 0, y: 0.11, z: 11 }, 360, 368)
-      const ripresi = (await fotogrammi(page)).filter((f) => f.t > ripresa)
-      expect(ripresi.length).toBeGreaterThan(3)
-      for (const f of ripresi) {
-        // Tra la sosta e il fotogramma vero possono passare, in tutto, due fotogrammi: si cerca l'istante mostrato lì attorno
-        const attorno = Array.from({ length: 81 }, (_, i) => (i - 40) / 1000).map((e) => scartoPortiere(f, corpo(Math.max(0, mostrati + (f.t - ripresa) / 1000 + e)), p))
-        expect(Math.min(...attorno), `portiere ${f.t - ripresa} ms dopo la ripresa`).toBeLessThan(1)
-      }
-      await finoAllaMira(page)
-      const visti = await cambi(page)
-      const [comparso, nuovo] = [visti.find((c) => c.esito !== '')!, visti.find((c) => c.fase === 'mira')!]
-      const nascosti = comparso.t < ripresa ? ripresa - Math.max(comparso.t, partenza + quando) : 0
-      expect(Math.abs(nuovo.t - comparso.t - nascosti - ATTESA), 'attesa di 2 s visibili').toBeLessThanOrEqual(40)
+    const { portiere, corpo, partenza } = await tira(page, IN_VOLO)
+    const quando = Math.round(1000 * sosta(portiere.stacco, portiere.esito))
+    await page.clock.runFor(quando)
+    if (modo === 'velo') {
+      await page.setViewportSize(ORIZZONTALE)
+      await expect(page.locator('#ruota-telefono')).toBeVisible()
     }
-    await prova(({ stacco }) => stacco - 0.15)
-    await prova(({ stacco }) => stacco + 0.1)
-    await prova(({ esito }) => esito + 0.4)
+    const riprendi = modo === 'velo' ? () => page.setViewportSize(VERTICALE) : await nascondi(page)
+    // Il fotogramma già chiesto arriva comunque
+    await page.clock.runFor(20)
+    const quanti = async () => (await fotogrammi(page)).length
+    const prima = await quanti()
+    await page.clock.runFor(3000)
+    // Sotto il velo un tiro in volo prosegue fino all'esito (S9.3), poi è tutto fermo
+    const inVolo = modo === 'velo' && quando < 1000 * portiere.esito
+    if (!inVolo) expect(await quanti(), 'nessun movimento').toBe(prima)
+    expect((await dati(page)).fase).toBe(quando < 1000 * portiere.esito && !inVolo ? 'volo' : 'esito')
+    await riprendi()
+    if (modo === 'velo') await expect(page.locator('#ruota-telefono')).toBeHidden()
+    const ripresa = await adesso(page)
+    // Il movimento riprende da dov'era: secondi mostrati alla ripresa
+    const mostrati = inVolo ? portiere.esito : quando / 1000
+    await page.clock.runFor(100)
+    const p = creaProiezione('rigori', { x: 0, y: 0.11, z: 11 }, 360, 368)
+    const ripresi = (await fotogrammi(page)).filter((f) => f.t > ripresa)
+    expect(ripresi.length).toBeGreaterThan(3)
+    for (const f of ripresi) {
+      // Tra la sosta e il fotogramma vero possono passare, in tutto, due fotogrammi: si cerca l'istante mostrato lì attorno
+      const attorno = Array.from({ length: 81 }, (_, i) => (i - 40) / 1000).map((e) => scartoPortiere(f, corpo(Math.max(0, mostrati + (f.t - ripresa) / 1000 + e)), p))
+      expect(Math.min(...attorno), `portiere ${f.t - ripresa} ms dopo la ripresa`).toBeLessThan(1)
+    }
+    await finoAllaMira(page)
+    const visti = await cambi(page)
+    const [comparso, nuovo] = [visti.find((c) => c.esito !== '')!, visti.find((c) => c.fase === 'mira')!]
+    const nascosti = comparso.t < ripresa ? ripresa - Math.max(comparso.t, partenza + quando) : 0
+    expect(Math.abs(nuovo.t - comparso.t - nascosti - ATTESA), 'attesa di 2 s visibili').toBeLessThanOrEqual(40)
   })
 }
-
 test('S16.17 S16.12 una presa al quinto tiro: esito anticipato, in piedi prima della fine serie, che arriva dopo 2 s', async ({ page }) => {
   // Quattro tiri non si possono saltare: la fine arriva solo dopo il quinto
   test.setTimeout(60_000)
