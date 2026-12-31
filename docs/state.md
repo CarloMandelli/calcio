@@ -1,6 +1,6 @@
 # Stato
 Fase: scena più realistica e animata (D37-D61); online la versione 1.0.14 con il tuffo nuovo (suite E2E sul sito verde)
-Card corrente: #59 (aspetto di portiere e barriera), PR #71 aperta, versione 1.0.16, CI verde; in corso tester e designer. Da fare prima di unire: sviluppatore toglie da test:prese il tetto di 0,10 m sui casi oltre 0,30 s (D63); architetto allinea architettura.md, circa righe 1201-1213, a D63 e al campione ora nel repository
+Card corrente: #59 (aspetto di portiere e barriera), PR #71 aperta, versione 1.0.16, CI verde; design e architettura allineati; in corso il tester. Prima di unire, sviluppatore: togliere da test:prese il tetto di 0,10 m sui casi oltre 0,30 s (D63) e aggiungere l'ottava parte WebKit in CI. Product-owner, dopo il tester: pallone che passa accanto e si sovrappone fino a 0,07 m (s5-tocco-visibile)
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #59 (aspetto di portiere e barriera, S17 approvata), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
@@ -42,3 +42,4 @@ Note:
 - Prima della #59 l'architetto allinea docs/architettura.md alla #66. Dal rapporto dello sviluppatore: ripasso dell'ombra a 0,60 (§2, §8); tuffo completato se l'esito arriva prima dello stacco; nel tuffo lungo dopo "Barriera" caduta a 12,5 m/s²; più modi di cadere per evitare il pallone (attesa 0,20 s, braccia raccolte, 7,2 m/s², rialzata sul posto); movimento-portiere e figura-portiere importano da avversari e fisica; 7 parti WebKit, pesi 87:32:43:86:36:50:76, 410 test per motore; comando `npm run test:prese`; S16.9 con i limiti di D61. Il designer: dopo "Parata", a meno di 0,45 m dalla porta, il pallone in aria si scosta in avanti (design §4, situazione D).
 - Id nel Project: #59 PVTI_lAHOAPLM184BxONHzhWh73g, #69 PVTI_lAHOAPLM184BxONHzhWzKUw. Modelli scritti nei file degli agenti (opus e sonnet).
 - L'utente vuole che sia l'orchestratore a dirgli quando aprire una nuova chat, solo a lavoro fermo e salvato.
+- Per la #69, dall'architetto: margini stretti di S17.7 (0,2 punti in piedi, 0,5 da piegato e per il giocatore 4) e di S17.6 (0,03 m in piedi, 0,018 da piegato, meno degli 0,06 di S17.14 per le mani): misurare subito, se non reggono decide il product-owner. `copia` in disegno-figure.ts ridisegna tutta la barriera per ogni giocatore: da sistemare lì.

@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; nel codice dalla PR #65, versione 1.0.7, con le differenze indicate. **[E32]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.7 con il pubblico della #58; nel codice dalla PR #68, versione 1.0.12, con le differenze indicate. **[E33]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.12 con il tuffo della #66; nel codice dalla PR #70, versione 1.0.14, con le differenze indicate. **[CI31]**: letto nei log della CI, PR #65. **[CI32]**: lo stesso, PR #68. **[CI33]**: PR #70 e pubblicazione della 1.0.14. **[E34]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.14 con le figure della #59; da confermare nel codice con quella card.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; nel codice dalla PR #65, versione 1.0.7, con le differenze indicate. **[E32]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.7 con il pubblico della #58; nel codice dalla PR #68, versione 1.0.12, con le differenze indicate. **[E33]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.12 con il tuffo della #66; nel codice dalla PR #70, versione 1.0.14, con le differenze indicate. **[CI31]**: letto nei log della CI, PR #65. **[CI32]**: lo stesso, PR #68. **[CI33]**: PR #70 e pubblicazione della 1.0.14. **[E34]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.14 con le figure della #59; nel codice dalla PR #71, versione 1.0.16: le tabelle danno i valori del codice, salvo dove è scritto prototipo. **[CI34]**: PR #71, due corse.
 
 ## 1. Stack
 
@@ -37,8 +37,7 @@ src/
   rendering/                 proiezione.ts, scena.ts, strato.ts, interfaccia.ts, esito.ts, effetto.ts, pallone.ts,
                              prato.ts, linea-campo.ts, porta.ts, rete.ts, pubblico.ts, figura-pubblico.ts,
                              figura-portiere.ts, figura-barriera.ts, movimento-portiere.ts, fine-tiro.ts,
-                             scia.ts, nastro-scia.ts;
-                             con la #59 figura-umana.ts, aspetto-figure.ts, disegno-figure.ts
+                             figura-umana.ts, aspetto-figure.ts, disegno-figure.ts, scia.ts, nastro-scia.ts
   piattaforma/               dispositivo.ts
 tests/
   unit/                      *.test.ts
@@ -47,8 +46,9 @@ tests/
   e2e/                       *.spec.ts
   a-richiesta/               punizioni-fuori-griglia.test.ts: S8.5, fuori da npm test (dalla #53, §8);
                              prese.test.ts: S16.9 e S16.13 (dalla #66, §8);
-                             fluidita.spec.ts: S12.7, S15.17, S15.19, S16.23
-  supporto/                  griglia, misura della difficoltà, stato pronto, canvas finto, gesti e serie Playwright
+                             fluidita.spec.ts: S12.7, S15.17, S15.19, S16.23, S17.25
+  supporto/                  griglia, misura della difficoltà, stato pronto, canvas finto, sagome e figure, gesti e
+                             serie Playwright
 ```
 
 | Modulo | Responsabilità | Può importare |
@@ -154,7 +154,7 @@ In ogni altra fase l'evento non cambia lo stato.
 
 **Pulsanti.** "Punizioni", "Rigori", "Rigioca" e "Cambia modalità" passano da `collegaPulsante` (`input/pulsanti.ts`), con `!inVerticale() || ignora(<propria schermata>)`. Se il tocco è ignorato si annulla anche `mousedown`, come per "Tira".
 
-**Barriera.** `rendering/figura-barriera.ts` è una funzione pura: dai piedi in `Istantanea.barriera` dà le parti di ogni giocatore, in metri. La direzione di lato va dal primo all'ultimo giocatore, quindi non servono zona, palo o normale. Con esito "Barriera" il contorno `#FFC53D` nasce dalle stesse parti ed è un elemento solo, alla `z` del giocatore più lontano e inserito prima dei giocatori: resta dietro a tutti.
+**Barriera.** `rendering/figura-barriera.ts` è una funzione pura: dai piedi in `Istantanea.barriera` dà i pezzi di ogni giocatore, in metri. La direzione di lato va dal primo all'ultimo giocatore, quindi non servono zona, palo o normale. Con esito "Barriera" il contorno `#FFC53D` nasce dagli stessi pezzi ed è un elemento solo, alla `z` del giocatore più lontano e inserito prima dei giocatori: resta dietro a tutti.
 
 **Salto dopo l'esito.** `piediBarriera(scenario, tempo)` di `simulazione/tiro.ts` vale anche oltre la fine del tiro: `main.ts` passa alla scena l'istantanea finale con la sola barriera aggiornata. È la stessa legge con lo stesso tempo, quindi non c'è scatto. `scenaFerma` aspetta anche `fineSalto`, al massimo 0,94 s dalla partenza.
 
@@ -448,7 +448,7 @@ type Pubblico = {
 creaPubblico(creaCanvas: () => HTMLCanvasElement): Pubblico
 // scena.ts
 type Vista = { …; pubblico: TempoPubblico }
-type Strati = { terreno: Strato; rete: Strato; tribuna: Strato; pubblico: Pubblico }
+type Strati = { terreno: Strato; rete: Strato; tribuna: Strato; pubblico: Pubblico; giocatori: Giocatori }   // giocatori dalla #59
 disegnaScena(canvas, misure, vista, strati, soloPubblico?: boolean): void
 ```
 Lo strato del pubblico usa la chiave del terreno più la tacca. **Nessun indizio (S15.6):** `posa` riceve solo tempo ed esultanza, quindi non può dipendere da punto, potenza, traiettoria o portiere.
@@ -489,7 +489,7 @@ Lo strato del pubblico usa la chiave del terreno più la tacca. **Nessun indizio
 | Memoria | Figure 2,0-3,9 MB, strato 0,1-0,8 MB. Con terreno e rete al massimo circa 7,8 MB |
 | JavaScript | Da 19,2 a 21,6 kB gzip |
 
-**Portiere e barriera (#59).** Con la #59 le figure in mira sono ferme e questo ciclo non cambia. Il movimento sul posto è della #69, che userà lo stesso ciclo, da progettare allora:
+**Portiere e barriera (#59).** Le figure in mira sono ferme e la #59 non ha cambiato questo ciclo. Il movimento sul posto è della #69, che userà lo stesso ciclo, da progettare allora (vedi anche "Per la #69" in "Portiere e barriera: aspetto"):
 - la fascia diventa "ciò che si muove a scena ferma": un ritaglio con più rettangoli, pubblico e figure. Il terreno sotto le figure è già un'immagine pronta;
 - il loro tempo di mira è `tempo`, con le stesse sospensioni. La tacca dice quando ridisegnare; se serve un ritmo più alto si alza per tutti e si rimisura S15.19;
 - margine: in mira si usa il 10% del 25% ammesso.
@@ -554,7 +554,7 @@ type MovimentoPortiere = {
 }
 creaMovimentoPortiere(sv: Svolgimento, opzioni: { ridotto: boolean }, palloneDopo: (t: number) => Vec3): MovimentoPortiere | null
 ```
-**Per la #59.** Moto e aspetto si toccano solo in `PortiereMostrato`: centro, asse, `posa`, `preparazione`, `raccolta`, `chinato`, mani, gomiti e ordine delle braccia. La figura si ridisegna da questi dati senza cambiare `movimento-portiere.ts`, che da `figura-portiere.ts` prende solo `misuraFigura`, `maniLungoIlCorpo` e `GAMBE_RACCOLTE`: vedi "Portiere e barriera: aspetto (#59)".
+**Moto e aspetto (#59)** si toccano solo in `PortiereMostrato`: centro, asse, `posa`, `preparazione`, `raccolta`, `chinato`, mani, gomiti e ordine delle braccia. La figura si disegna da questi dati, senza toccare `movimento-portiere.ts`, che da `figura-portiere.ts` prende solo `misuraFigura`, `maniLungoIlCorpo` e `GAMBE_RACCOLTE`: vedi "Portiere e barriera: aspetto (#59)".
 
 **Stacco.** È il tocco; con più tocchi l'ultimo entro 0,20 s dalla fine del tuffo; in una presa quello che la decide; senza tocchi la fine del tuffo, **anche se l'esito arriva prima**: il tuffo iniziato si completa. Solo se l'esito arriva prima dell'inizio del tuffo lo stacco è l'esito, e il portiere si raddrizza.
 
@@ -576,7 +576,7 @@ creaMovimentoPortiere(sv: Svolgimento, opzioni: { ridotto: boolean }, palloneDop
 **Presa o respinta (S16.6, D51).** I limiti stanno in una sola costante, `LIMITI`.
 - **Pallone bloccato.** Si guarda il primo tocco: velocità appena prima, distanza orizzontale dal centro del corpo, angolo tra velocità e normale alla capsula, quota lungo il corpo: gambe sotto 0,43 dell'altezza, testa negli ultimi 0,29 m. Chi è al centro prende anche con le gambe: è la **raccolta**.
 - **Pallone fermato.** Con "Parata", se dopo l'ultimo tocco utile il pallone tocca solo il portiere e la simulazione finisce con il pallone fermo (sotto 0,3 m/s), a non più di 0,6 m da quel punto, **in pianta** (D56), e di 0,45 m dal piano della porta.
-- **0,43 e 0,29 non seguono la figura.** Sono regole di S16.6, non misure del disegno: la #59 cambia busto e testa ma non questi due numeri, o cambierebbe la quota di prese.
+- **0,43 e 0,29 non seguono la figura.** Sono regole di S16.6, non misure del disegno: la #59 ha cambiato busto e testa ma non questi due numeri, o sarebbe cambiata la quota di prese.
 
 **Scritta dopo una presa (S16.12, D54).** L'esito si mostra a `esito = min(presa.tempo + 0,35 s; fine della simulazione)`: 84 passi interi di `DT`.
 - In `avanzaScena`, dopo `volo.avanza`: se c'è una presa e `istantanea.tempo` ha raggiunto `esito`, l'istantanea diventa quella finale di `svolgi` con `tempo = esito`, poi si invia `concludi` come sempre. Il tempo mostrato prosegue senza salti.
@@ -632,141 +632,125 @@ creaMovimentoPortiere(sv: Svolgimento, opzioni: { ridotto: boolean }, palloneDop
 Margini più stretti, misurati sul prototipo: S16.1 dopo "Barriera" 1,198 s su 1,25; piedi e testa 0,187 m su 0,20 nei primi 0,1 s; mani 0,219 su 0,25; in piedi 1,80 s su 1,9.
 
 ### Portiere e barriera: aspetto (#59) [E34]
-Copre S17.1-S17.12, S17.24, S17.25 e S12. Cambia solo il disegno delle figure: `fisica`, `avversari`, `simulazione`, `gioco` e `movimento-portiere.ts` non si toccano; `main.ts` crea soltanto le immagini dei giocatori, come gli altri strati. Le figure in mira sono ferme; il movimento sul posto è della #69.
+Copre S17.1-S17.12, S17.24, S17.25 e S12, con D62. Cambia solo il disegno delle figure: `fisica`, `avversari`, `simulazione`, `gioco` e `movimento-portiere.ts` non sono toccati; `main.ts` crea soltanto le immagini dei giocatori, come gli altri strati. Le figure in mira sono ferme; il movimento sul posto è della #69.
 
-**Idea.** Tre passaggi separati, uguali per portiere e giocatori:
+**Tre passaggi separati**, uguali per portiere e giocatori:
 1. **postura → scheletro**: dove stanno piedi, ginocchia, anche, spalle, gomiti, mani e testa, in metri lungo il corpo;
 2. **scheletro → pezzi**: contorni pieni attorno alle ossa, con un materiale ciascuno e la parte in ombra;
-3. **pezzi → canvas**: un bordo unico sotto, poi i riempimenti.
+3. **pezzi → canvas**: bordi sotto, poi i riempimenti.
 
-Il primo passaggio è diverso per portiere e giocatori, gli altri due sono comuni. Così le otto pose di S16 hanno per costruzione la stessa corporatura, e la #69 dovrà spostare solo lo scheletro.
+Il primo passaggio è diverso per portiere e giocatori, il secondo è comune: le pose di S16 hanno per costruzione la stessa corporatura. Nel terzo il portiere si disegna sulla scena, i giocatori su immagini proprie.
 
-Scartati: immagini disegnate a mano (una per posa, con scatti tra l'una e l'altra); ritocchi alle forme attuali, che non hanno anche, ginocchia e collo; sfumature sui corpi (`createLinearGradient` conta i fotogrammi nei test e costa di più).
+Scartati: immagini disegnate a mano (una per posa, con scatti tra l'una e l'altra); ritocchi alle forme precedenti, che non avevano anche, ginocchia e collo; sfumature sui corpi (`createLinearGradient` conta i fotogrammi nei test e costa di più).
 
 **Moduli.**
 
 | File | Che cosa fa |
 |---|---|
-| `rendering/figura-umana.ts`, nuovo | `vesti`: dallo scheletro ai pezzi, con la parte in ombra. Funzioni pure |
-| `rendering/aspetto-figure.ts`, nuovo | Dati: corporatura del portiere e dei giocatori, tinte, elenco dei quattro giocatori |
-| `rendering/disegno-figure.ts`, nuovo | Bordi e riempimenti sul canvas; immagini pronte dei giocatori. Prende da `scena.ts` ciò che riguarda le figure |
-| `rendering/figura-portiere.ts` | `scheletroPortiere`. Restano `misuraFigura`, `maniLungoIlCorpo` e `GAMBE_RACCOLTE`, che servono al movimento. `figuraPortiere` dà i pezzi nel piano della porta |
-| `rendering/figura-barriera.ts` | `scheletroGiocatore` e i pezzi di ogni giocatore nel piano della barriera |
-| `rendering/scena.ts` | Ordine e ombre a terra, come oggi; chiama `disegno-figure`. `Strati` aggiunge le immagini dei giocatori |
+| `rendering/figura-umana.ts` | `vesti`: dallo scheletro ai pezzi, con la parte in ombra. Funzioni pure |
+| `rendering/aspetto-figure.ts` | Dati: direzione della luce, corporature, tinte, i quattro giocatori |
+| `rendering/disegno-figure.ts` | `disegnaPortiere`, immagini pronte dei giocatori (`creaGiocatori`), spessori e colori di bordi e segnali (`BORDI`, `SEGNALI`) |
+| `rendering/figura-portiere.ts` | `scheletroPortiere` e `figuraPortiere`, che dà i pezzi nel piano della porta, tagliati a quota 0. Al movimento servono `misuraFigura`, `maniLungoIlCorpo` e `GAMBE_RACCOLTE` |
+| `rendering/figura-barriera.ts` | `scheletroGiocatore` e `figuraBarriera`, i pezzi di ogni giocatore nel piano della barriera |
+| `rendering/scena.ts` | Ordine e ombre a terra; chiama `disegno-figure`. `Strati` contiene anche `giocatori` |
 
 ```ts
 // figura-umana.ts; s dai piedi alla testa lungo il corpo, lato verso destra, in m
 type PuntoCorpo = { s: number; lato: number }
+type Coppia<T> = readonly [T, T]                                     // sinistra, destra di chi guarda
 type Scheletro = {
-  piedi, ginocchia, anche, spalle, gomiti, mani: readonly [PuntoCorpo, PuntoCorpo]   // sinistra, destra di chi guarda
+  piedi, ginocchia, anche, spalle, gomiti, mani: Coppia<PuntoCorpo>
   testa: PuntoCorpo; collo: PuntoCorpo
   bracciaDavanti: boolean
 }
 type Materiale = 'pelle' | 'capelli' | 'maglia' | 'pantaloncini' | 'calzettoni' | 'scarpe' | 'guanti'
-type Pezzo = { parte: string; materiale: Materiale; contorno: PuntoCorpo[]; ombra: PuntoCorpo[] | null }
-vesti(k: Scheletro, c: Corporatura, luce: PuntoCorpo): Pezzo[]      // nell'ordine di disegno
-// aspetto-figure.ts
-type Giocatore = { altezza: number; pelle: Tinta; capelli: Tinta; taglio: number }   // Tinta = [luce, ombra]
-const GIOCATORI: readonly [Giocatore, Giocatore, Giocatore, Giocatore]               // per posto, da sinistra
-// disegno-figure.ts: il canvas arriva da fuori, come per gli strati
-type Giocatori = { copia(ctx, posto: number, chiave: string, dove: Vec3[], p: Proiezione, contorno: boolean): void }
+type PezzoIn<P> = { parte: string; materiale: Materiale; contorno: P[]; ombra: P[] | null }
+vesti(k: Scheletro, c: Corporatura, luce: PuntoCorpo): PezzoIn<PuntoCorpo>[]          // nell'ordine di disegno
+// aspetto-figure.ts; Tinta = [luce, ombra]
+type Giocatore = { altezza: number; corpo: Corporatura; tinte: Omit<Tinte, 'guanti'> }
+const GIOCATORI: readonly [Giocatore, Giocatore, Giocatore, Giocatore]                // per posto, da sinistra
+// disegno-figure.ts
+type Giocatori = { copia(ctx, p: Proiezione, piedi: readonly Vec3[], posto: number, chiave: string, segnale?: boolean): void }
 creaGiocatori(creaCanvas: () => HTMLCanvasElement): Giocatori
 ```
-- `vesti` non conosce tempo, tiro, seed o modalità: S17.17 e S17.24 valgono per costruzione.
+- `vesti` non conosce tempo, tiro, seed o modalità.
 - **Giocatori sempre gli stessi (S17.5).** Il posto è l'indice in `Istantanea.barriera`; nelle barriere da tre si usano i primi tre. Nessuna estrazione, nemmeno separata.
+- I nomi in `parte` sono unici e uguali in ogni posa; `bracciaDavanti` cambia solo l'ordine. I test cercano i pezzi per nome.
 
-**Forme.** Arti come segmenti con estremità arrotondate e due raggi diversi, busto come poligono con spalle e vita, testa ovale con i capelli ritagliati dallo stesso contorno. Circa 25 pezzi per figura. Bastano 5 punti per estremità: sullo schermo un braccio è largo circa 4-6 px.
-- **Ombra di S17.3.** Ogni pezzo ha una fascia più scura dal lato opposto alla luce, tagliata parallela al suo asse. La luce viene da sinistra e un po' dall'alto, come sui pali. La larghezza della fascia è proporzionale a quanto l'asse è di traverso alla luce: quando il corpo ruota nel tuffo si stringe fino a zero e ricompare dall'altra parte, **senza scatti**. Una fascia a larghezza fissa cambierebbe lato di colpo.
-- **Bordo unico.** Un solo tracciato con tutti i contorni, tratteggiato sotto la figura: ne resta la parte esterna. Il bordo bianco di "Parata" e quello `#FFC53D` di "Barriera" sono lo stesso tracciato più largo, dietro. Tra braccio e busto dello stesso colore serve una linea sottile interna.
-- **Guanti.** L'orientamento segue l'asse del corpo, non l'avambraccio: quando le mani passano accanto alle spalle l'avambraccio si accorcia quasi a zero e si gira di colpo. Nel prototipo, che usava l'avambraccio, i guanti saltavano di 0,41 m in 1/60 s.
+**Forme.** Arti come segmenti con estremità arrotondate e due raggi diversi, busto come poligono con spalle e vita, testa ovale con i capelli ritagliati dallo stesso contorno: 19 pezzi per il portiere, 21 per un giocatore, che ha anche le maniche corte. Pantaloncini e calzettoni finiscono con un taglio netto: tondi coprirebbero ginocchio e scarpa. Misure e colori sono in design §4.
+- **Ombra di S17.3.** Ogni pezzo ha una fascia più scura dal lato opposto alla luce, parallela al suo asse. È larga fino al 37,5% del pezzo, in proporzione a quanto l'asse è di traverso alla luce: quando il corpo ruota nel tuffo si stringe fino a zero e ricompare dall'altra parte, **senza scatti**. Una fascia a larghezza fissa cambierebbe lato di colpo.
+- **Bordi.** Un solo tracciato con i contorni di tutti i pezzi, tratteggiato sotto la figura: ne resta la parte esterna. Nel portiere sono due: scuro attorno al corpo e chiaro attorno alla testa, perché capelli e bordo scuri si perderebbero contro il pubblico (S17.10). I segnali di "Parata" e "Barriera" sono gli stessi tracciati, più larghi e dietro.
+- **Linee interne.** Dividono pezzi vicini dello stesso colore. Nel portiere una linea separa il viso solo dove la testa copre altri pezzi; altrove c'è il filo chiaro.
+- **Guanti.** Seguono l'asse del corpo, non l'avambraccio: quando le mani passano accanto alle spalle l'avambraccio si accorcia quasi a zero e si gira di colpo. Salendo girano al largo del viso (`ARCO`) e si aprono lungo tutto il tuffo: così non lo coprono di oltre 1 cm.
 
-**Rapporto con le sagome.** Le capsule non cambiano, e con loro contatti, presa, pallone tenuto e S16.9, che si misura tra pallone e **capsula** disegnata: finché `movimento-portiere.ts` non cambia i suoi numeri restano quelli di D61.
-- La figura si adatta alla sagoma, non il contrario. Il portiere in piedi resta alto 2,10 m, perché la sagoma lo è: più basso, il pallone rimbalzerebbe sopra la testa.
-- Restano nei loro punti: piedi alla base, cima della testa a `H`, polsi in punta alla capsula nel tuffo, mani e gomiti dati dal movimento, 1,08 m da chinato.
-- Cambiano: anche a 0,49 dell'altezza (oggi le gambe finiscono a 0,30), spalle larghe 0,50 m, testa ovale, mani lungo il corpo a 0,49 dell'altezza (oggi 0,54, sopra il bacino). Quest'ultimo numero sta in `figura-portiere.ts` e lo legge anche il movimento: con 0,49, e 0,62 da piegato come oggi, i test di S16 passano senza modifiche, con la figura di oggi.
-- Le regole della presa **non** si ricavano dalla nuova figura: vedi "Presa o respinta".
-- Nel tuffo i guanti si aprono oltre il polso fino in punta alla capsula: senza, la punta resta scoperta di 0,13 m.
+**Rapporto con le sagome.** Le capsule non cambiano, e con loro contatti, presa, pallone tenuto e S16.9, che si misura tra pallone e **capsula** disegnata. **[V]** Sviluppatore, 200.000 tiri per modalità contro la 1.0.14: nessuna differenza in stacco, presa o respinta, tempi, corpo, pallone tenuto ed esito.
+- La figura si adatta alla sagoma, non il contrario. Il portiere in piedi è alto 2,10 m perché la sagoma lo è: più basso, il pallone rimbalzerebbe sopra la testa.
+- Le mani lungo il corpo, a 0,49 dell'altezza e 0,62 da piegato, stanno in `figura-portiere.ts` e le legge anche il movimento: cambiarle vuol dire rilanciare i test di S16 e `test:prese`.
+- Le regole della presa **non** si ricavano dalla figura: vedi "Presa o respinta".
+- A braccia tese i guanti arrivano oltre il polso, fino in punta alla capsula: senza, la punta resterebbe scoperta.
+- Al centro, dove la capsula è più larga, spalle, busto e piedi si allargano un po', i gomiti si aprono e le mani si avvicinano.
 
-**S17.6 e S17.7, misure.** Quota di sagoma coperta, su una griglia di 5 mm. "Pallone intero": posizioni in cui un pallone, tutto dentro la sagoma, non toccherebbe la figura.
+**S17.6 e S17.7, misure sul codice.** Quota di sagoma coperta, su una griglia di 5 mm. In nessuna posa c'è un varco per un pallone intero, né dentro una figura né tra due giocatori vicini.
 
-| Posa | 1.0.12 | Minimo di S17.7 | Prototipo | Sporgenza | Varco per un pallone intero |
-|---|---|---|---|---|---|
-| In piedi | 96,9% | 91,9 | 91,9 | 0,101 m | no |
-| Piegato | 90,7 | 85,7 | **84,2** | 0,102 | no |
-| Tuffo, tre inclinazioni | 95,5-96,2 | 90,5-91,2 | 91,6-91,8 | 0,07 | no |
-| Tuffo a metà posa | 96,7 | 91,7 | 92,6 | 0,07 | no |
-| Al centro a metà posa | 99,0 | 94,0 | **86,1** | 0,06 | no |
-| **Al centro, braccia alzate** | 95,7 | 90,7 | **71,1** | 0,09 | piccolo, tra le mani: si chiude avvicinandole |
-| Giocatori della barriera | 85,6 | 80,6 | 81,0-83,2 | 0,05 | no |
-
-- Il prototipo ha una corporatura robusta. Con una snella si scende a 85% in piedi e nel tuffo e a 72-74% nella barriera: **S17.7 decide la corporatura**, cioè maniche e pantaloncini larghi, braccia vicine al corpo, gambe piene.
-- In piedi è al limite; piegato manca 1,5 punti, da recuperare allargando pantaloncini e gambe **[S]**. La sporgenza supera 0,10 m di 1-4 mm, sui guanti, anche in 544 tiri veri fino allo stacco (massimo 0,104): basta avvicinarli al corpo. Nessuna parte va sotto il prato.
-- **Al centro il minimo non è raggiungibile.** Lì la sagoma è larga 0,60 m e alta 2,50, molto più di un uomo con le braccia alzate: per il 90% servirebbe il blocco di oggi. In sei varianti il massimo è 71,5%.
-- **Tra due teste vicine** la figura di oggi non lascia passare il centro di un pallone, perché le teste sono larghe 0,32 m. Con le teste di S17.1, larghe 0,20-0,24, sopra le spalle restano circa 0,27 m: un pallone di 0,22 ci starebbe, e la simulazione lo respinge. Contando solo i palloni interi dentro la sagoma il varco non c'è. S17.7 non dice quale dei due conti vale.
-- **Domanda aperta al product-owner** su questi ultimi due punti. Fino alla risposta le soglie restano quelle di S17.7; designer e sviluppatore possono lavorare al resto.
-
-**Costo.** Metodo di S12.7, mediana di 3 giri, percentuale di intervalli fluidi; tra parentesi i soli 2 s dopo l'esito. Mac M1 Max, **non misurato su iPhone**.
-
-| | 1.0.1 | 1.0.14 | Tutto ridisegnato | Con le immagini pronte |
+| Posa | 1.0.12 | Minimo di S17.7 | Ora | Sporgenza |
 |---|---|---|---|---|
-| Rigori, gol | 100 (100) | 98,1 (92,8) | 97,5 (90,8) | 97,5 (90,8) |
-| Rigori, presa | 100 (100) | 100 (100) | - | 99,8 (100) |
-| Rigori, respinta | 100 (100) | 99,1 (97,4) | 97,5 (93,8) | 98,3 (95,7) |
-| Punizioni, gol | 98,1 (98,3) | 97,4 (91,8) | **88,7** (64,4) | 97,4 (92,8) |
-| Punizioni, presa | 98,4 (99,2) | 98,8 (99,2) | - | 99,2 (100) |
-| Punizioni, respinta | 94,7 (85,6) | 95,8 (88,8) | **86,3** (54,9) | 95,8 (88,9) |
-| Processore in mira, rigori; punizioni | - | 8,9; 6,4% | 9,4; 7,9% | 9,5; 6,7% |
+| In piedi | 96,9% | 91,9 | 92,1 | 0,069 m |
+| Piegato | 90,7 | 85,7 | 86,2 | **0,082**, la massima |
+| Tuffo a metà posa | 96,7 | 91,7 | 93,0 | 0,075 |
+| Tuffo, tre inclinazioni | 95,5-96,2 | 90,5-91,2 | 91,8-91,9 | 0,069 |
+| Al centro a metà movimento | 99,0 | 80 (D62) | 87,4 | 0,048 |
+| Al centro a braccia alzate | 95,7 | 65 (D62) | 74,6 | 0,018 |
+| Giocatori 1, 2, 3, 4 | 85,6 | 80,6 | 83,4; 81,5; 82,9; 81,1 | 0,060 |
 
-Le due colonne del prototipo vengono da due prove diverse; 1.0.1 e 1.0.14 sono quelle della seconda, e nella prima i loro totali differivano di 0,1 punti al massimo.
+- **I margini sono stretti:** 0,2 punti in piedi, 0,5 da piegato e per il giocatore 4. S17.7 decide la corporatura: braccia, vita, pantaloncini e gambe non si assottigliano senza rimisurare con `s17-figure.test.ts`, che dura pochi secondi.
+- **Casi accettati dall'utente (D62).** Al centro la sagoma è larga 0,60 m e alta 2,50, più di un uomo a braccia alzate: qualche pallone è respinto appena fuori dal corpo. Tra due teste vicine, sopra le spalle, restano circa 0,27 m e il pallone, largo 0,22, è respinto lo stesso.
+- Nel tuffo le spalle, 0,50 m, sono più larghe della sagoma, 0,40: un pallone che passa accanto può sovrapporsi al bordo della figura, al massimo di 0,07 m e in meno del 3% di questi passaggi (`s5-tocco-visibile`).
 
-- **I giocatori sono immagini pronte.** Ridisegnarli a ogni fotogramma non regge: è la prima versione della tabella. In tiro la barriera è rigida, quindi ogni giocatore si prepara una volta per scenario, con la chiave del terreno, e si copia a pixel interi. Nel salto si sposta solo in verticale: la differenza dalla prospettiva vera è sotto mezzo px.
-- Il contorno `#FFC53D` di "Barriera" è un'altra immagine per giocatore, preparata alla comparsa dell'esito e copiata dietro a tutti. **Non provato**: il prototipo lo ridisegna, e nessuna prova di fluidità finisce con "Barriera". Lo sviluppatore ne aggiunge una.
-- Il portiere cambia posa di continuo e si ridisegna.
-- Preparazione: 0,2-0,3 ms per giocatore in Chromium, non rallentato; al massimo 1 in WebKit. Quattro immagini da 114 × 271 pixel a 430 × 932: circa 0,5 MB.
-- JavaScript: da 26,7 a circa 28,7 kB gzip.
+**Giocatori come immagini pronte.** Ridisegnarli sulla scena a ogni fotogramma non regge: nel prototipo le punizioni scendevano a 86-89% di intervalli fluidi. In tiro ogni giocatore è rigido, quindi:
+- ha un'immagine per posto, preparata una volta e copiata a pixel interi. La chiave è quella del terreno più le posizioni `x` e `z` di tutta la barriera;
+- nel salto la copia si sposta solo in verticale: la differenza dalla prospettiva vera è al massimo mezzo pixel del canvas;
+- il bordo `#FFC53D` di "Barriera" è un'altra immagine per giocatore, preparata alla comparsa dell'esito e copiata dietro a tutti;
+- l'immagine si compone sul proprio canvas: riempimenti, poi linee interne con `source-atop`, infine il bordo chiaro con `destination-over`. Questi passaggi **non funzionano direttamente sulla scena**, che dietro ha già prato e pubblico.
 
-**Contrasti**, calcolati sui colori del prototipo contro i riquadri peggiori già misurati per prato (luminanza 0,171 vicino alla porta) e pubblico (0,118):
+Il portiere cambia posa di continuo e si ridisegna sulla scena.
 
-| Elemento | Prato | Pubblico | Nota |
+**Costo.** Metodo di S12.7, mediana di 5 giri, percentuale di intervalli fluidi; tra parentesi i soli 2 s dopo l'esito. Misure dello sviluppatore su un Mac con processore rallentato 4 volte, **non su iPhone**.
+
+| | 1.0.1 | 1.0.14 | Ora |
 |---|---|---|---|
-| Maglia in luce `#FFC53D` | 3,0 (misurato 3,19 nella #60) | 4,0 | **Non si scurisce**. È circa il 65% del busto in piedi |
-| Maglia in ombra `#E0A21F` | 2,1 | 2,8 | 1,42 contro la luce; S17.3 chiede 1,2, che si ha già con `#EDB030` |
-| Guanti `#7DD3F5` | 2,8-3,5 | 3,7 | Solo contro il pubblico è richiesto 3 |
-| Bordo scuro `#14202E` | 2,8-3,5 | meno di 2,6; 1,4 sul parapetto | Non basta da solo attorno alla testa |
-| Bordo chiaro `#F4F6F8` | 4,4-5,3 | 5,8 | Barriera |
-| Viso `#FFD9B8` | 3,6-4,4 | 4,7 | |
-| Capelli `#4A2E1C` | 2,1-2,6 | 2,0 | |
+| Rigori, gol | 100 (100) | 98,1 (92,8) | 97,5 (90,8) |
+| Rigori, presa | 100 (100) | 100 (100) | 99,6 (100) |
+| Rigori, respinta | 99,8 (99,2) | 99,4 (98,3) | 98,7 (97,4) |
+| Punizioni, gol | 98,1 (98,3) | 97,4 (91,8) | 97,4 (92,8) |
+| Punizioni, presa | 98,2 (99,2) | 99,0 (100) | 99,2 (100) |
+| Punizioni, respinta | 93,9 (83,5) | 95,2 (86,7) | 96,8 (91,8) |
+| Punizioni, barriera | 96,3 (85,7) | 97,4 (89,9) | 98,7 (95,6) |
+| Processore in mira, rigori; punizioni | - | 8,8; 6,4% | 9,6; 6,7% |
 
-- **Testa del portiere (S17.10).** Con capelli scuri e bordo scuro solo il viso si stacca: circa un terzo del contorno, contro la metà richiesta. Servono un filo chiaro attorno alla testa o ai capelli, oppure capelli molto chiari (luminanza almeno 0,49 contro il pubblico). La barriera è a posto: il bordo chiaro gira attorno a tutto.
-- Il bordo del pallone tenuto ha 7,3 anche sulla maglia in ombra: S16.14 vale.
+- Tutte sopra il 95% di S12.7; processore entro il 25% di S15.19.
+- JavaScript: 28,7 kB gzip.
 
-**Che cosa sceglie il designer**, entro questi limiti:
+**Contrasti** contro il riquadro peggiore di sfondo, misurati nelle 16 scene in Chromium e WebKit:
 
-| Scelta | Prototipo | Limite |
-|---|---|---|
-| Altezza della testa | Portiere 0,32 m; giocatori 0,268 | Portiere 0,263-0,323; giocatori 0,225-0,269, il più basso è 1,75 |
-| Altezze dei giocatori | 1,80; 1,76; 1,79; 1,75 | 1,75-1,80. Se è uno dei due aspetti che distinguono una coppia, almeno 0,03 m |
-| Larghezza di spalle, fianchi | 0,50; 0,45 m | Spalle più larghe. Meno di così e S17.7 non regge |
-| Mani lungo il corpo | 0,49 dell'altezza | Tra bacino e metà coscia. Se cambia si rilanciano i test di S16.2 |
-| Quota in ombra | Fino al 37% della larghezza | La luce almeno metà della maglia |
-| Braccia a metà del tuffo | Le mani passano davanti al viso per circa 0,05 s | Mani su un percorso più esterno, o gomito in fuori, entro 0,10 m dalla sagoma |
-| Bordi | Scuro 1,2 px, chiaro 1,5 px | Il chiaro continuo e tra giocatori vicini; linee interne al massimo 1 px |
-| Capelli, scarpe, collo, orlo dei pantaloncini | Appena abbozzati | Sotto 0,03 m non si vedono: a 320 px la testa del portiere nelle punizioni è larga 6-7 px |
+| Elemento | Prato | Pubblico | Richiesto |
+|---|---|---|---|
+| Maglia in luce `#FFC53D` | 3,19 | 4,19 | 3. **Non si scurisce** |
+| Guanti in luce; in ombra | - | 3,94; 3,35 | 3 contro il pubblico |
+| Filo della testa e bordo della barriera `#F4F6F8` | 3,95 | 6,10 | 3 |
 
-Colori riservati, perché i test li riconoscono: `#FFC53D` solo per maglia e calzettoni del portiere, `#0B2A16` per le ombre a terra, `#F4F6F8` nei riempimenti per il pallone.
+- Maglia, luce contro ombra: 1,42; S17.3 chiede 1,2.
+- Teste e bordo della barriera staccano in tutti i punti controllati.
 
-**Aperto alla #69, senza realizzarla.**
-- Lo scostamento si applicherà allo **scheletro**, prima di `vesti`: piedi fermi, il resto segue. Corporatura, ombre, bordi e ordine non cambiano.
-- In mira i giocatori si disegneranno dal vivo, a 12 fotogrammi al secondo come il pubblico; tornati alla posa ferma si riusano le immagini pronte. Per questo le immagini sono solo della posa ferma e `disegno-figure` sa fare entrambe le cose dall'inizio. Costo in mira con i giocatori ridisegnati ogni volta, misurato: 7,9% del processore nelle punizioni, su un limite di 25. Non comprende un'eventuale zona da ridisegnare più grande.
-- L'ingombro si ricava dai contorni: servirà per la zona da ridisegnare.
-- Margine: la sporgenza di S17.6 comprende il movimento, e in piedi i guanti arrivano già a 0,10 m, come oggi. Per vedersi (S17.15) la testa deve spostarsi di circa ±0,022 m nel formato più piccolo (calcolato): conviene che **in piedi le mani sporgano al massimo di 0,07 m**, un valore in `figura-portiere.ts`, altrimenti lo cambierà la #69.
+Colori riservati, perché i test li riconoscono: `#FFC53D` solo per maglia e calzettoni del portiere e per il segnale di "Barriera", `#0B2A16` per le ombre a terra, `#F4F6F8` nei riempimenti per il pallone.
 
-**Ordine di lavoro.**
-1. Risposta del product-owner su S17.7; intanto il design.
-2. `tests/supporto/sagome.ts` con le quote della 1.0.12, poi `figura-umana`, scheletro del portiere in piedi e nel tuffo: subito le misure di S17.1, S17.6 e S17.7, prima di rifinire l'aspetto.
-3. Le altre pose di S16, con i test di continuità.
-4. Barriera e immagini pronte; subito la fluidità, dalla punizione respinta, che ha il margine minore.
-5. Contrasti nelle 16 scene, poi adattamento dei test e suite intera nei due motori.
+**Per la #69, da progettare prima dello sviluppo.**
+- Lo scostamento si applica allo **scheletro**, prima di `vesti`: piedi fermi, il resto segue. Corporatura, ombre, bordi e ordine non cambiano.
+- **Giocatori.** `disegno-figure` oggi prepara solo la posa ferma. In mira si rifà l'immagine di ciascuno, nel suo canvas e mai direttamente sulla scena, 12 volte al secondo come il pubblico: scostamento o tacca entrano nella chiave. Conviene un canvas di misura fissa con il margine del movimento, per non riallocarlo ogni volta. Tornati alla posa ferma si riusa l'immagine pronta.
+- Prima, una correzione piccola: `copia` chiama `figuraBarriera`, che veste **tutta** la barriera, per prenderne un solo giocatore. Con quattro giocatori sono 16 figure invece di 4: ora succede una volta per scenario e non pesa, a 12 volte al secondo sì.
+- Dopo la partenza lo scostamento si annulla in 0,15 s (S17.19), e il salto può cominciare subito: in quei fotogrammi l'immagine si rifà e si sposta insieme. È il punto da provare per primo con `test:fluidita`.
+- Nel prototipo, con i giocatori ridisegnati a ogni aggiornamento, il processore in mira era al 7,9% nelle punizioni, su un limite di 25. Non comprende una zona da ridisegnare più grande, che si ricava dai contorni.
+- **Sporgenza (S17.6):** il limite di 0,10 m comprende il movimento. Restano 0,03 m in piedi, 0,018 da piegato e 0,04 per i giocatori: meno degli 0,06 che S17.14 concede alle mani, che quindi verso l'esterno non possono usarli tutti.
+- **Copertura (S17.7):** la sagoma è ferma e la figura si sposta, con margini di 0,2-0,5 punti. Per vedersi (S17.15) la testa deve spostarsi di circa ±0,022 m nel formato più piccolo (calcolato). Si misurano **subito sul prototipo** copertura e varchi agli estremi del movimento, con `sagome.ts`: se si scende sotto i minimi serve una decisione del product-owner, non una soglia ritoccata nel test.
 
 ## 3. Coordinate e unità
 
@@ -977,11 +961,12 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 | Con la serie, 571 test (PR #46) **[CI29]** | - | - | 83-159 s |
 | Con la #47, 627 test (PR #50) | - | - | job `unit` intero 162-175 s |
 | Con il tuffo a tempo e la #17, 727-729 test **[CI30]** | - | - | 95-192 s; job `unit` intero 103-203 s |
+| Con le figure della #59, 972 test **[CI34]** | - | - | `npm test` intero 206-231 s; job `unit` 219-239 s |
 
 - In CI conta soprattutto la macchina assegnata: gli stessi 447 test sono durati da 39 a 67 s. I 47 test di `s6-punizioni` pesano 1,6 s: i 68,5 s non sono un peggioramento dovuto alla card.
 - **[CI29]** In CI S8.1 dura 11-27 s, S8.4 13-32 s, S8.2 16-44 s per zona. **[CI30]** Con il tuffo a tempo: S8.1 8-19 s, S8.4 13-36 s, S8.2 16-50 s per zona, S5.14 6-19 s per i rigori e 3-13 s per ogni partenza delle punizioni. Il margine sui 60 s di S8.2 è di circa 10 s.
 - **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto.
-- **`npm test` non va diviso in più job.** **[CI30]** Il job `unit` dura 103-203 s, il job WebKit più lento 206-258 s: in tutte e sette le corse è ancora WebKit a decidere l'attesa, nel caso più stretto per 22 s. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
+- **`npm test` non va diviso in più job.** **[CI30]** Il job `unit` dura 103-203 s, il job WebKit più lento 206-258 s: in tutte e sette le corse è ancora WebKit a decidere l'attesa, nel caso più stretto per 22 s. **[CI34]** Con la #59: `unit` 219-239 s, WebKit 293-304. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
 
 ### Portiere: riconoscere la zona e provare i tempi (D26)
 **Zona scelta.** Non si legge più a 0,3 s dal calcio: lì il portiere può essere ancora in preparazione. Un solo aiuto in `tests/supporto/portiere.ts` ricava il piano con `pianificaPortiere` e guarda `portiereAl(piano, 10)`, cioè il corpo a tuffo finito: verticale è centro, inclinato è un lato. Non si aspetta l'istantanea finale: se il tiro finisce prima, il tuffo è a metà. I test non leggono `piano.zona` da solo, che non prova il movimento.
@@ -1197,53 +1182,50 @@ I tiri di prova sono un campione della griglia di S8, a seed fissi, in entrambe 
 | S16.6-S16.12, S16.18, S16.21 | `s16-presa.test.ts` (U) | Tocchi costruiti con `creaTiroDaPallone` appena sotto e appena sopra ogni limite; pallone e **capsula** disegnata a ogni istante; `svolgi` uguale a `simulaTiro` |
 | S16.8, S16.10 | `s7-fine-tiro.test.ts` (U) e `.spec.ts` | Situazione D in aria, vicino alla porta e sulla traversa |
 | S16.5 ombra, S16.7, S16.12, S16.14, S16.17, S16.20, S16.22, S12.3, S12.4 | `s16-tuffo.spec.ts` | Tracciati e pixel: figura, pallone, ombre, scia, scritta, soste sotto il velo e con la pagina nascosta. L'ombra ripassata a 0,60 deve arrivare a 1,58 sui pixel veri |
-| S16.9, S16.13 sulla griglia | `tests/a-richiesta/prese.test.ts`, `npm run test:prese` | 46.200 tiri per modalità, circa due minuti. Si rifà se cambiano `LIMITI`, moto, portiere o lancio |
-| S16.9 dopo l'esito (D61) | A mano, vedi sotto | 400.000 tiri per modalità, fatti come nel gioco |
+| S16.9, S16.13 sulla griglia | `tests/a-richiesta/prese.test.ts`, `npm run test:prese` | 46.200 tiri per modalità. Si rifà se cambiano `LIMITI`, moto, portiere o lancio |
+| S16.9 dopo l'esito (D61, D63) | Stesso file e stesso comando | 400.000 tiri per modalità, fatti come nel gioco: vedi sotto |
 | S16.23 | `fluidita.spec.ts` | Gol, presa e respinta per modalità |
 
-**S16.9 dopo l'esito, limiti di D61.** Misure del tester sul codice della 1.0.14, due campioni di 400.000 tiri per modalità: seed interi con `mescola(seed, 0)`, punto a due decimali, pressione di 200-1199 ms, solo pallone visibile, passi di 1/240 s.
+**S16.9 dopo l'esito, limiti di D61 e D63.** Il campione è in `npm run test:prese` dalla #59: 400.000 tiri per modalità, seed interi con `mescola(seed, 0)`, punto a due decimali, pressione di 200-1199 ms, solo pallone visibile. I casi si cercano ogni 1/60 s e, oltre 1,5 cm, si rimisurano ogni 1/240. Con la griglia dura circa un quarto d'ora; resta fuori da `npm test` e dalla CI.
 
-| | Ammesso | Misurato |
-|---|---|---|
-| Oltre 2 cm, gol | 1 su 1.000 | 0,3 rigori; 0,5 punizioni |
-| Oltre 2 cm, altri esiti insieme | 1 su 10.000 | al massimo 2 su 100.000 |
-| Oltre 0,10 m, ogni esito | 1 su 5.000, mai oltre 0,30 m | 25 e 20 casi, fino a 19,5 cm |
-| Oltre 0,30 s, senza gol | 1 su 50.000, mai oltre 0,10 m | 3 casi, fino a 7,5 cm |
+| | Ammesso, per modalità | 1.0.14, tester, due campioni | Codice della #59, rigori; punizioni |
+|---|---|---|---|
+| Oltre 2 cm, gol | 1 su 1.000, cioè 400 | 0,3 su 1.000 rigori; 0,5 punizioni | 117; 133 |
+| Oltre 2 cm, altri esiti insieme | 1 su 10.000, cioè 40 | al massimo 2 su 100.000 | 5; 13 |
+| Oltre 0,10 m, ogni esito | 1 su 5.000, cioè 80, e mai oltre 0,30 m | 25 e 20 casi, fino a 19,5 cm | 31; 14, entro 0,30 m |
+| Oltre 0,30 s, senza gol | 1 su 50.000, cioè 8 | 3 casi, fino a 7,5 cm | 1, fino a 20,6 cm; 2 |
 
-- Il campione da 400.000 **non è nel repository**. `test:prese` controlla la sola griglia, con limiti più stretti di D61 (0,10 m e nessun caso senza gol). Chi cambia `movimento-portiere.ts` aggiunge lì anche il campione, con questi limiti.
+- I tre limiti valgono ciascuno per conto suo. I casi oltre 0,30 s **non hanno più un tetto di profondità a parte**: vale quello generale di 0,30 m (D63).
+- Il caso da 20,6 cm (rigori, seed 175483, 0,34 s) è identico nella 1.0.14. Nella PR #71 il test ha ancora il vecchio tetto di 0,10 m, quindi nei rigori fallisce: lo sviluppatore lo toglie dopo la verifica.
+- Sulla griglia i limiti restano più stretti: 0,10 m e nessun caso senza gol. Nella presa nessuna eccezione, in entrambe le prove.
+- Si rilancia se cambiano `movimento-portiere.ts`, `LIMITI`, il portiere simulato o il lancio.
 - `disegni.ts` distingue l'ombra del portiere da quella del pallone dall'opacità. `riconosciFascia` riconosce il ridisegno della sola fascia da un `clip` senza regola su `#scena`: ogni altro ritaglio deve indicarla (`'evenodd'`, `'nonzero'`).
 
 ### Portiere e barriera: aspetto (#59) [E34]
+`tests/supporto/sagome.ts` misura copertura, sporgenza e varchi nel piano della figura e contiene le pose della tabella del §2, con i valori della 1.0.12 scritti come numeri. `tests/supporto/figure.ts` porta le figure sullo schermo e sceglie i punti da leggere: il più interno di ogni pezzo visibile, in luce e in ombra, e quelli lungo i bordi.
+
 | Criterio | Dove | Come |
 |---|---|---|
-| S17.1 | `s17-figure.test.ts` (U) | Dai contorni: altezza della testa con i capelli, spalle contro fianchi, quota delle mani, in piedi, per il portiere e i quattro giocatori |
-| S17.3 | `s17-figure.test.ts` (U), `s17-figure.spec.ts` | U: la fascia in ombra sta dal lato opposto alla luce in ogni pezzo, è meno di metà della maglia e la sua area è continua mentre il corpo ruota. E: pixel ai due lati del busto a 390 × 844, rigori |
-| S17.4 | `s17-figure.spec.ts` | Colori letti in mira nei punti di mezzo di ogni pezzo, rigore e tre zone |
-| S17.5 | `s17-figure.test.ts` (U), `s7-serie` | U: ogni coppia di giocatori differisce in due aspetti; cima della testa. E: stessa scena dopo la rotazione, e dopo "Rigioca" nei rigori, con i controlli che ci sono già |
-| S17.6 | `s5-figura-portiere.test.ts`, `s6-figura-barriera.test.ts` (U) | I test di sporgenza e prato che ci sono, sui nuovi contorni: la sagoma è convessa, quindi bastano i vertici |
-| S17.7 | `s17-figure.test.ts` (U) | `tests/supporto/sagome.ts`: quota coperta su una griglia di 5 mm e varchi, nelle pose della tabella del §2 e sui passi di alcuni tiri veri. I valori della 1.0.12 sono numeri scritti nel test, non il vecchio codice |
-| S17.8 | `s17-figure.test.ts` (U) | Stessi pezzi, materiali e misure in tutte le pose di S16. Tra due istanti a 0,1 ms nessun contorno e nessuna ombra saltano, allo stacco, a metà posa e quando `mani` passa da null a libere. Il cambio di `bracciaDavanti` riordina i pezzi: si confrontano per nome. Ginocchia: il test di `s16-caduta` |
-| S17.9 | `s16-*`, `s5-*` | Soglie invariate. `misuraMovimento` legge testa, busto e pantaloncini per nome |
-| S17.10 | `s17-figure.spec.ts`, `s13-prato`, `s15-pubblico` | Maglia in luce, guanti e bordo contro i riquadri peggiori, come oggi: i due file continuano a usare `#FFC53D`. Quota in luce dai contorni. Testa: 64 punti del contorno fuori dal collo, il colore più esterno contro lo sfondo accanto, letto dagli strati di terreno e pubblico; almeno metà a 3:1. Bordo della barriera: continuo attorno a ogni giocatore e tra due vicini |
-| S17.11 | `s6-figura-barriera.test.ts`, `s16-tuffo.spec.ts` | Invariati |
-| S17.24, S12.2 | `s12-confronto.test.ts` | Invariato |
-| S17.25 | `test:fluidita` | Tutte le prove di oggi, con la 1.0.1, più una punizione che finisce "Barriera"; la respinta per prima |
-| S17.2, S17.12 | A mano | |
+| S17.1, S17.2 | `s17-figure.test.ts` (U) | Dai contorni, in piedi, per il portiere e i quattro giocatori: testa con i capelli, spalle contro fianchi, quota delle mani, divisa completa, ginocchio e scarpa scoperti |
+| S17.3 | `s17-figure.test.ts` (U), `s17-figure.spec.ts` | U: la fascia in ombra sta a destra nei pezzi verticali, è meno di metà della maglia e cambia senza scatti mentre il corpo ruota di 360°. E: contrasto sui pixel del busto a 390 × 844, rigori |
+| S17.2, S17.4 | `s17-figure.spec.ts` | In mira, nei quattro formati, rigore e tre zone: tinta di ogni pezzo in luce e in ombra. Le tinte attese sono scritte nel test |
+| S17.5 | `s17-figure.test.ts` (U), `s7-serie`, `s6-punizioni` | U: ogni coppia differisce in due aspetti; il posto decide il giocatore, da ogni partenza e nel salto. E: carnagione di ciascuno, anche nel tiro successivo |
+| S17.6, S17.7 | `s17-figure.test.ts` (U) | Copertura, sporgenza e varchi nelle pose della tabella e nel tuffo a sei valori di `posa`; sporgenza, prato e varchi su tiri veri fino allo stacco. In piedi sporge al massimo di 0,07 m. Una prova toglie un braccio e metà busto e pretende che il varco si trovi |
+| S17.8 | `s17-figure.test.ts` (U) | Tiri veri, tutte le pose di S16: stessi pezzi e materiali, nessuno scatto di contorni e ombre a 10⁻⁵ s di distanza, anche allo stacco; scarpe intere sul prato; misure da chinato. Ginocchia: `s16-caduta` |
+| S17.3, S17.8, S17.10 | `s17-figure.spec.ts` | Tinte e testa anche in volo, a terra e in piedi con il pallone |
+| S17.9 | `s16-*`, `s5-*` | Soglie di S16 invariate |
+| S17.10 | `s17-figure.spec.ts`, `s13-prato`, `s15-pubblico` | Testa: almeno metà dei punti del contorno a 3:1 contro lo sfondo accanto, letto dagli strati di terreno e pubblico. Bordo della barriera: chiaro in almeno il 98% dei punti, anche tra due vicini. Maglia, guanti in luce e in ombra e bordo contro i riquadri peggiori |
+| S17.11 | `s6-figura-barriera.test.ts`, `s16-tuffo.spec.ts` | Ombre a terra, come prima |
+| S17.24, S12.2 | `s12-confronto.test.ts`, `s17-figure.test.ts` | Simulazione identica alla 1.0.1; fino allo stacco la figura dipende solo da capsula, `posa` e `preparazione` |
+| S17.25 | `s17-figure.test.ts` (U), `test:fluidita` | U: un'immagine per posto e per inquadratura, nel salto solo copie. A richiesta: le prove di prima più una punizione che finisce "Barriera" |
+| S17.12 | A mano | Sull'iPhone dell'utente |
 
-**Da misurare subito sul prototipo**, prima di scrivere i test: S17.7 in ogni posa, S17.6 piegato e a metà posa, S17.10 sulla testa del portiere, S12.7 sulla punizione respinta, S17.3 sui pixel. Le prime due con `sagome.ts`, in pochi secondi e senza browser.
+**Come i test leggono le figure.**
+- `disegni.ts` e `canvas-finto.ts` conservano i contorni disegnati su ogni canvas nascosto e, a `drawImage` sulla scena, li spostano dove l'immagine è copiata.
+- In aria lo scarto ammesso per i giocatori è 0,75 px invece di 0,1, perché le immagini si copiano a pixel interi; a terra resta 0,1.
+- `s5-tocco-visibile` è cambiato in due punti: per chi è al centro il pallone può fermarsi fino a 2,5 px dalla figura, prima 1,5 (D62); un pallone che passa accanto può sovrapporsi fino a 0,07 m, prima 0, in meno del 3% dei casi.
 
-**Test esistenti.** Con il prototipo, in Chromium e in WebKit falliscono gli stessi 60 E2E su 410, tutti perché riconoscono le figure dalle forme o dai colori di prima. Passano i confronti di scena ferma, erba, porta, pubblico, ombre e pallone tenuto. Gli unit test della figura non sono stati adattati né contati; quelli di S16 passano con le mani a 0,49.
-
-| Test | Perché | Come si adatta |
-|---|---|---|
-| `s7-fine-tiro` (24), `s16-tuffo` (15), `s7-portiere-dopo-esito` (5) | `scartoPortiere` confronta le parti gialle con `figuraPortiere` | Filtro per materiale, maglia e calzettoni; il contorno pieno si riempie con `#FFC53D` prima della fascia in ombra, quindi si riconosce ancora. Stesse tolleranze |
-| `s6-punizioni` (5), `s7-serie` (1) | I giocatori ora sono immagini copiate, senza tratti `#F4F6F8` su `#scena`; pelle diversa da `#FFD9B8` | `disegni.ts` conserva i contorni disegnati su ogni canvas nascosto e, a `drawImage` su `#scena`, li sposta dove sono copiati. Lo stesso per il contorno di "Barriera" |
-| `s5-figura-portiere` (6), `d15` (2), `s9-scena-disegnata` (2) | Leggono un colore in un punto: ora ci sono capelli, bordi o una fascia in ombra | Il punto si ricava dai contorni del pezzo |
-| `disegni.ts`, `parata` e `contornoBarriera` | Riconoscono i bordi da uno spessore esatto | Lo spessore si importa da `disegno-figure.ts` |
-| `s5-figura-portiere.test.ts`, `s6-figura-barriera.test.ts` (U) | Tabelle di misure delle forme vecchie | Diventano le misure nuove di design §4; restano sporgenza, prato, continuità, simmetria e zone uguali |
-| `canvas-finto.ts` | Manca `document` per le immagini pronte | `creaCanvas` arriva da fuori, come per gli strati: quello finto disegna subito |
-
-**Tempi in CI [S].** Una ventina di test in più per motore: dopo la prima corsa si controllano i pesi (§9).
+**Tempi in CI.** 416 test per motore, da 410; i sei nuovi durano in WebKit 3-14 s l'uno. Unit test: 972.
 
 ## 9. Contratto npm e pubblicazione
 
@@ -1254,8 +1236,8 @@ I tiri di prova sono un campione della griglia di S8, a seed fissi, in entrambe 
 | `npm run test:e2e` | `playwright test` |
 | `npm run build` | `tsc --noEmit && vite build`, output in `dist/` |
 | `npm run test:difficolta` | `vitest run --mode difficolta --reporter=verbose`, solo S8.5, a richiesta |
-| `npm run test:prese` (#66) | `vitest run --mode prese --reporter=verbose`, S16.9 e S16.13 sulla griglia, a richiesta |
-| `npm run test:fluidita` (#60) | `playwright test --config playwright.fluidita.config.ts`: S12.7 con gol, presa e respinta, S15.19, a richiesta |
+| `npm run test:prese` (#66) | `vitest run --mode prese --reporter=verbose`, S16.9 e S16.13 sulla griglia e S16.9 su 400.000 tiri per modalità; circa un quarto d'ora, a richiesta |
+| `npm run test:fluidita` (#60) | `playwright test --config playwright.fluidita.config.ts`: S12.7 con gol, presa, respinta e barriera, S15.19, a richiesta |
 | `prepare` (S11) | attiva l'hook della versione; lo esegue npm da solo con `npm ci` e `npm install` |
 
 - `base: '/calcio/'` in `vite.config.ts`, minuscolo come il repository. Le risorse si importano dal codice o usano `import.meta.env.BASE_URL`, mai percorsi che iniziano con `/`.
@@ -1341,20 +1323,22 @@ Il workflow è `.github/workflows/deploy.yml`: dieci job di prova in parallelo, 
 Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`): parti uguali durerebbero tempi molto diversi. Prima della #37, con 3 parti uguali, il job più lento era arrivato a 376 s. I pesi stanno in un solo punto, nel passo che lancia i test:
 ```yaml
 env:
-  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '87:32:43:86:36:50:76' || '1:1' }}
+  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '86:32:52:71:41:49:85' || '1:1' }}
 ```
-**[CI33]** Sette parti WebKit, in secondi, avvio del contenitore compreso. Prima la PR #70, poi `main` con lo stesso codice:
+Sette parti WebKit, in secondi, avvio del contenitore compreso:
 
-| unit | Chromium 1/2 | 2/2 | WebKit 1/7 | 2/7 | 3/7 | 4/7 | 5/7 | 6/7 | 7/7 | Più lento, E2E |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 254 | 168 | 219 | 197 | 221 | 174 | 226 | 164 | 190 | 210 | 226 |
-| 144 | 207 | 160 | 180 | 176 | 184 | 200 | 173 | 233 | 214 | 233 |
+| Corsa | unit | Chromium 1/2 | 2/2 | WebKit 1/7 | 2/7 | 3/7 | 4/7 | 5/7 | 6/7 | 7/7 | Più lento, E2E |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| PR #70 **[CI33]** | 254 | 168 | 219 | 197 | 221 | 174 | 226 | 164 | 190 | 210 | 226 |
+| `main`, stesso codice **[CI33]** | 144 | 207 | 160 | 180 | 176 | 184 | 200 | 173 | 233 | 214 | 233 |
+| PR #71, pesi della #66 **[CI34]** | 219 | 239 | 221 | 254 | 220 | 156 | **304** | 272 | 191 | 214 | 304 |
+| PR #71, pesi nuovi **[CI34]** | 239 | 192 | 209 | 193 | 191 | **293** | 189 | 164 | 274 | 292 | 293 |
 
-Il più lento sta entro 254 s: 46 di margine sull'obiettivo di 300. In una delle due corse decideva `unit`: se si ripete, si divide come detto al §8.
+Con i pesi nuovi il più lento sta a 7 s dall'obiettivo di 300, e tre parti superano 4 min 30 s. **[CI34]** Conta la macchina, non la divisione: la somma delle durate dei test è uguale nelle due corse (circa 2.620 s), ma gli stessi sei test di `s17-figure` sono durati 31 s in una e 57 nell'altra. Altri pesi quindi non bastano; un'ottava parte, che porterebbe la durata media da circa 230 a 205 s **[S]**, è proposta e non ancora decisa.
 
-- I pesi si sono ricalcolati nella #60, dove i test dell'erba avevano portato un job a 313 s, nella #62, nella #58, con la sesta parte (262 s la più lenta), e nella #66, con la settima.
+- I pesi si sono ricalcolati nella #60, dove i test dell'erba avevano portato un job a 313 s, nella #62, nella #58, con la sesta parte (262 s la più lenta), nella #66, con la settima, e nella #59, dove una parte era arrivata a 304 s.
 - La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
-- **[V]** Con Playwright 1.66.1 le sette parti contengono tutti i test, 410 per motore dalla #66, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- **[V]** Con Playwright 1.66.1 le sette parti contengono tutti i test, 416 per motore dalla #59, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
 - `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
 - **Quando ricalcolare i pesi:** se un job supera 4 min 30 s con un avvio normale, circa 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte. I pochi test delle rifiniture e della #17 non lo richiedono da soli.
 - I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
