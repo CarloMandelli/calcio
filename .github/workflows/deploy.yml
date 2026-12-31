@@ -62,7 +62,7 @@ jobs:
         env:
           # Test per parte: i più lunghi sono vicini, parti uguali durerebbero tempi molto diversi. Pesi superati
           # non fanno saltare test. La variabile non è documentata: ricontrollarla quando si aggiorna Playwright.
-          PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '87:32:43:86:36:50:76' || '1:1' }}
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '86:32:52:71:41:49:85' || '1:1' }}
   deploy:
     # Senza always() o simili: se un job richiesto fallisce, è annullato o saltato, non si pubblica.
     needs: [unit, e2e]
