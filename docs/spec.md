@@ -1,6 +1,6 @@
 # Specifica: minigioco punizioni e rigori
 
-Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S16) chiesti dall'utente. Fonte: `docs/brief.md`.
+Stato: approvata dall'utente il 2026-12-26, compresa D04; aggiornata il 2026-12-27 dopo la sua prova del prototipo (vedi "Primo traguardo") e il 2026-12-30 con il tuffo a tempo del portiere, approvato dall'utente (D26) e confermato dopo la prova (D32); lo stesso giorno, dopo la consegna, aggiunti il numero di versione (S11) e la scena più realistica (S12-S16) chiesti dall'utente. **S17 (portiere e barriera) è una bozza da approvare.** Fonte: `docs/brief.md`.
 
 **Come leggerla**
 - **[P]**: il criterio fa parte del primo traguardo, il prototipo.
@@ -49,7 +49,7 @@ Come giocatore voglio una traiettoria credibile, per imparare a controllare il t
 ### S5. Rigori
 Come tiratore voglio sfidare il portiere dal dischetto.
 1. **[P]** Prima del tiro il portiere è sulla linea, al centro della porta (tolleranza 0,1 m). (U)
-2. **[P]** Il portiere non si sposta prima del tiro e inizia a muoversi entro 0,3 s dalla partenza; la preparazione di S5.10 conta come movimento, il tuffo può iniziare dopo (D08, D26). (U)
+2. **[P]** Il portiere non si sposta prima del tiro e inizia a muoversi entro 0,3 s dalla partenza; la preparazione di S5.10 conta come movimento, il tuffo può iniziare dopo (D08, D26). Con S17 (bozza) il disegno può muoversi sul posto in mira (S17.13-S17.19); nella simulazione il portiere resta fermo. (U)
 3. **[P]** Su 300 seed con lo stesso tiro, sinistra, centro e destra sono scelti almeno il 10% delle volte ciascuno (D08). (U)
 4. **[P]** Il corpo del portiere non supera mai 6 m/s (D08). (U)
 5. **[P]** Per ciascuno dei quattro angoli della porta (riquadri di 1 × 1 m) esiste almeno una combinazione di punto e potenza che, senza portiere, segna in quel riquadro; ne esiste almeno una che manda fuori. (U)
@@ -80,7 +80,7 @@ Come tiratore voglio situazioni sempre diverse, per dover adattare il tiro.
 2. Il pallone è a 18-25 m dalla linea di porta; rispetto al centro della porta, la zona centrale va da -3 a +3 m, quelle laterali da 6 a 12 m (D09). (U)
 3. La barriera è a 9,15 m dal pallone, sulla linea tra il pallone e il palo più vicino; nella zona centrale il palo è scelto dal seed. Ha 3 giocatori nelle zone laterali e 4 al centro, alti 1,80 m (D10). (U)
 4. Il portiere parte nella metà di porta non coperta dalla barriera, entro 1,5 m dal centro (D10). (U)
-5. Barriera e portiere sono visibili e fermi prima del tiro. (U, E)
+5. Barriera e portiere sono visibili e fermi prima del tiro. Con S17 (bozza) diventa: sono visibili e restano al loro posto; nella simulazione sono fermi, il disegno si muove solo come in S17.13-S17.18, e con il movimento ridotto è fermo. (U, E)
 6. Alla partenza del tiro la barriera salta entro 0,3 s, con altezza di 0,3-0,5 m scelta dal seed; il pallone può passarle sotto (D10). (U)
 7. Alla partenza del tiro il portiere si muove con i limiti di S5.2 e S5.4 e con il tuffo a tempo di S5.10-S5.15 (D26). (U)
 8. Per ogni zona di partenza, a 22 m, esiste almeno una combinazione che supera la barriera e, senza portiere, segna. (U)
@@ -139,7 +139,7 @@ Richiesta dell'utente del 2026-12-30, successiva alla consegna. La versione ha l
 I numeri pubblicati possono non essere consecutivi: una card può avere più commit (D36).
 
 ## Scena più realistica
-Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in quest'ordine: erba (S13), porta (S14), pubblico (S15, #58), caduta e presa del portiere (S16, #66), portiere e barriera (#59), pallone (#61). Lo stile è un'**illustrazione curata**: disegno con luci, ombre e trama, pulito e leggibile su schermo piccolo; non quasi fotografico (D37). Resta sera.
+Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in quest'ordine: erba (S13), porta (S14), pubblico (S15, #58), caduta e presa del portiere (S16, #66), portiere e barriera (#59 per l'aspetto, poi una card nuova per il movimento sul posto, D60), pallone (#61). Lo stile è un'**illustrazione curata**: disegno con luci, ombre e trama, pulito e leggibile su schermo piccolo; non quasi fotografico (D37). Resta sera.
 
 **Formati**: 320 × 568, 360 × 640, 390 × 844 e 430 × 932 px CSS. **Versione di confronto**: 1.0.1, tag `v1.0.1`. **A riposo**: com'è la rete prima del tiro.
 
@@ -147,7 +147,7 @@ Richiesta dell'utente del 2026-12-30, successiva alla consegna. Si realizza in q
 Come giocatore voglio una scena più bella che si legga bene come prima, per continuare a valutare il tiro. Ogni card della scena rispetta tutti questi criteri, per ciò che modifica.
 1. Ogni miglioria è presente sia nei rigori sia nelle punizioni, da tutte e tre le zone di partenza, in ogni formato. (E)
 2. La simulazione non cambia: a parità di modalità, seed e comandi, esito, istante dell'esito e posizioni simulate di pallone, portiere e barriera sono identici alla versione di confronto. Il criterio riguarda la simulazione, non il disegno, che con la #66 se ne stacca come dice S16.21, né l'istante in cui l'esito compare sullo schermo dopo una presa (S16.12). I test di S4-S8 passano senza modificare soglie o valori attesi della simulazione. (U)
-3. Contrasto con il prato di almeno 3:1, in ogni formato e in entrambe le modalità, per: linee del campo e dischetto, pallone, maglia del portiere, bordo della barriera. Il colore del prato è la media di ogni riquadro di 8 × 8 px CSS accanto all'elemento, ombre comprese; vale il riquadro peggiore. (E)
+3. Contrasto con il prato di almeno 3:1, in ogni formato e in entrambe le modalità, per: linee del campo e dischetto, pallone, maglia del portiere, bordo della barriera. Il colore del prato è la media di ogni riquadro di 8 × 8 px CSS accanto all'elemento, ombre comprese; vale il riquadro peggiore. Con S17 (bozza), per la maglia ombreggiata vale S17.10. (E)
 4. L'ombra del pallone resta distinguibile, perché ne mostra l'altezza: il suo contrasto con il prato attorno non è inferiore a quello della versione di confronto. (E)
 5. Inquadratura, spessori minimi delle linee, comandi e segnali dell'esito restano quelli attuali; il segnale del gol cambia come dice S14, e con la #58 si aggiunge l'esultanza del pubblico (S15.7). (E)
 6. Nessuna risorsa esterna: S10.2 e S10.3 restano validi. (E)
@@ -160,7 +160,7 @@ Come giocatore voglio un prato che sembri erba, per sentirmi in campo.
 1. Vicino al pallone fermo si distinguono i singoli fili d'erba. (M) Nel prato entro 1 m dal pallone, dentro una sola striscia, la luminosità varia da punto a punto: non è una tinta piatta. (E)
 2. I fili sfumano con la distanza: dentro una sola striscia, la variazione di luminosità tra pixel vicini non aumenta passando dal pallone, a metà strada, alla linea di porta, e accanto al pallone è almeno doppia che alla linea di porta. (E)
 3. Le strisce del taglio restano: parallele alla porta, larghe 3 m, alternate in due verdi. In ogni coppia di strisce vicine visibili, il colore medio di quella chiara è più luminoso di quello della scura. (E)
-4. L'erba non si muove e non sfarfalla: prima del tiro, due immagini della scena a 1 s di distanza hanno il prato identico; durante il volo e dopo l'esito cambia solo dove passano pallone, scia, giocatori, ombre e segnali. (E)
+4. L'erba non si muove e non sfarfalla: prima del tiro, due immagini della scena a 1 s di distanza hanno il prato identico; durante il volo e dopo l'esito cambia solo dove passano pallone, scia, giocatori, ombre e segnali. Con S17 (bozza) il confronto prima del tiro esclude la zona delle figure. (E)
 5. A parità di scenario e di formato il prato è sempre lo stesso, anche dopo "Rigioca" e dopo aver ruotato il telefono e averlo rimesso in verticale. (E)
 6. Con il movimento ridotto l'erba è identica. (E)
 7. Non ci sono zone consumate, luci da stadio o bordi delle strisce sfumati: l'utente non li ha scelti (D38). (M)
@@ -223,12 +223,12 @@ Card #58. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunt
 
 **Che cosa resta fermo**
 
-11. Si muove solo il pubblico. Prima del tiro, e da 1,95 s dopo l'esito fino al cambio di tiro o di schermata, due immagini della scena sono identiche fuori dalla zona del pubblico. Dentro la zona, pali, traversa, rete, portiere e barriera non cambiano posizione né forma: attraverso la rete cambia solo ciò che c'è dietro. (E, U per la rete)
+11. Si muove solo il pubblico. Prima del tiro, e da 1,95 s dopo l'esito fino al cambio di tiro o di schermata, due immagini della scena sono identiche fuori dalla zona del pubblico. Dentro la zona, pali, traversa, rete, portiere e barriera non cambiano posizione né forma: attraverso la rete cambia solo ciò che c'è dietro. Con S17 (bozza) portiere e barriera si muovono sul posto in mira e nella carica: prima del tiro il confronto esclude anche la zona delle figure; da 1,95 s dopo l'esito, e sempre con il movimento ridotto, sono ferme come qui richiesto. (E, U per la rete)
 12. Il pubblico sta sempre dietro a porta, rete, pallone, scia, portiere e barriera, anche mentre esulta, e non copre il prato. (E)
 
 **Leggibilità**
 
-13. Contro il pubblico, fermo o in movimento, il contrasto con il colore medio di ogni riquadro di 8 × 8 px della zona, nel caso peggiore, è di almeno: 4,5:1 per il pallone in aria; 3:1 per maglia e guanti del portiere e per il bordo della barriera; 2:1 per le linee della rete. Per pali e traversa vale S14.4. (E)
+13. Contro il pubblico, fermo o in movimento, il contrasto con il colore medio di ogni riquadro di 8 × 8 px della zona, nel caso peggiore, è di almeno: 4,5:1 per il pallone in aria; 3:1 per maglia e guanti del portiere e per il bordo della barriera; 2:1 per le linee della rete. Per pali e traversa vale S14.4; con S17 (bozza), per la maglia ombreggiata vale S17.10. (E)
 14. Nessun punto del pubblico, visi e mani compresi, si può scambiare per il pallone: ciascuno ha con il pallone un contrasto di almeno 3:1. (E)
 15. Il pubblico non distrae dalla mira: finché ondeggia, la luminosità media di ogni riquadro di 40 × 40 px della zona varia al massimo del 10%, e niente lampeggia, neppure durante l'esultanza. (E) L'utente, sul proprio iPhone, mira e segue il pallone in aria senza essere disturbato. (M)
 
@@ -303,25 +303,65 @@ Card #66. Criteri approvati dall'utente il 2026-12-30, sulla base di un riassunt
 
 **Regole comuni**
 
-21. Valgono tutti i criteri di S12. La scelta tra presa e respinta serve solo al disegno: legge la simulazione e non la modifica, non usa altro caso e a parità di tiro è sempre la stessa. Il confronto con la 1.0.1 (S12.2) e i criteri su movimento del portiere e difficoltà (S5, S6, S8) riguardano la simulazione. Il disegno coincide con la simulazione fino allo stacco per il portiere, e fino al tocco di una presa, o altrimenti all'esito, per il pallone. L'esito mostrato è sempre quello simulato; solo nella presa compare prima che la simulazione finisca (S16.12), senza cambiarla. (U)
+21. Valgono tutti i criteri di S12. La scelta tra presa e respinta serve solo al disegno: legge la simulazione e non la modifica, non usa altro caso e a parità di tiro è sempre la stessa. Il confronto con la 1.0.1 (S12.2) e i criteri su movimento del portiere e difficoltà (S5, S6, S8) riguardano la simulazione. Il disegno coincide con la simulazione fino allo stacco per il portiere, e fino al tocco di una presa, o altrimenti all'esito, per il pallone (con S17, bozza, fanno eccezione lo scostamento del movimento sul posto, S17.14 e S17.19, e le sporgenze di S17.6). L'esito mostrato è sempre quello simulato; solo nella presa compare prima che la simulazione finisca (S16.12), senza cambiarla. (U)
 22. Da 1,95 s dopo l'esito la scena è ferma, pubblico escluso (S15.11). Con la pagina in secondo piano o sotto l'invito a ruotare il telefono il movimento si ferma e poi riprende insieme al conto di S7.6. (E)
 23. S12.7 vale anche misurando fino a 2 s dopo una parata con caduta. (E a richiesta) L'utente, sul proprio iPhone, trova naturali caduta, presa e rialzata in entrambe le modalità e non vede scatti. (M)
 
-### Da definire: portiere e barriera, pallone
-Scelte già fatte dall'utente (D37, D40), da tradurre in criteri quando si definirà ogni card. Fino ad allora **i criteri attuali restano in vigore**. Il pubblico (#58) è definito in S15, caduta, presa e rialzata del portiere (#66) in S16.
+### S17. Portiere e barriera più realistici
+Come giocatore voglio che portiere e barriera sembrino uomini veri, leggermente vivi mentre miro, per sentirmi davanti ad avversari e non a sagome.
 
-| Momento | Portiere (#59) | Barriera (#59) |
-|---|---|---|
-| Mira e carica | Si muove leggermente, restando al suo posto | Si muove leggermente, restando al suo posto |
-| Tiro | Solo preparazione e tuffo attuali (D26, D32), poi S16 dallo stacco (#66) | Solo il salto attuale |
-| Dopo l'esito | Come in S16 (#66), con il nuovo aspetto | Può restare ferma |
+**Bozza da approvare.** Richiesta dell'utente: "portiere e barriera con uomini più realistici", "leggermente animati" (D37, D40). Il 2026-12-31 ha scelto i colori ("teniamo questi colori": portiere giallo, barriera blu scuro) e il livello di dettaglio ("per ora migliorali ma tieni semplici": niente lineamenti del viso né numeri). Il resto è proposta del progetto (D57-D59). Le soglie numeriche sono **provvisorie** fino al prototipo. Vale per rigori e punizioni, in ogni formato. Due card, in quest'ordine (D60): **aspetto** (#59, S17.1-S17.12) e **movimento sul posto** (card nuova, S17.13-S17.23); le regole comuni valgono per entrambe. Termini:
+- **figura**: il disegno del portiere o di un giocatore della barriera; **sagoma**: la forma con cui la simulazione calcola i contatti, che non cambia;
+- **posa ferma**: la posa senza movimento sul posto, quella con il movimento ridotto;
+- **zona delle figure**: la parte della scena che una figura può occupare in mira muovendosi, bordo compreso.
 
-Criteri e controlli da cambiare allora:
-- **S5.2** (#59): "non si sposta prima del tiro" dovrà ammettere il movimento sul posto. Da verificare anche S5.1, S5.10 e S5.11: il movimento non deve rivelare il lato né alterare partenza e tuffo.
-- **S6.5** (#59): "fermi prima del tiro" dovrà diventare "al loro posto". Restano la distanza della barriera (S6.3) e la zona scoperta (S6.4).
-- **Test di scena ferma** (#59): con S15.11 due immagini sono identiche fuori dalla zona del pubblico, prima del tiro e da 1,95 s dopo l'esito. Con le figure animate il confronto dovrà escludere anche loro; erba e rete restano ferme (S13.4, S14.8, S14.12).
-- **Movimento ridotto** (#59): va deciso se togliere il movimento sul posto. Per il pubblico vale S15.16, per caduta e presa S16.20.
-- **S12.2** resta valido: il movimento sul posto non cambia l'esito di alcun tiro.
+**Aspetto (#59)**
+
+1. Proporzioni da uomo adulto: la testa, capelli compresi, è alta tra 1/8 e 1/6,5 dell'altezza della figura in piedi; le spalle sono più larghe dei fianchi; braccia, gambe e busto si distinguono; con le braccia lungo il corpo le mani arrivano tra bacino e metà coscia. (U, M)
+2. Ogni figura ha capelli, distinguibili dal viso, e divisa composta da maglia, pantaloncini, calzettoni e scarpe. Non ci sono lineamenti del viso, numeri, nomi, scritte, stemmi o marchi. (M)
+3. La divisa e la pelle hanno un volume: una parte in luce e una in ombra, con la luce da sinistra come sui pali (S14.1). Sulla maglia del portiere il contrasto tra le due è almeno di 1,2:1, a 390 × 844 nei rigori. (E, M)
+4. Restano i colori attuali: portiere con maglia e calzettoni gialli e pantaloncini scuri, barriera con maglia blu scuro, guanti del portiere azzurri come nella #66, anche in mira. (E)
+5. I giocatori della barriera hanno la stessa divisa e differiscono tra loro in almeno due di questi aspetti: capelli (colore o taglio), carnagione, altezza (almeno 0,03 m). La cima della testa sta tra 1,75 e 1,80 m dai piedi. A ogni tiro, anche dopo "Rigioca" e dopo aver ruotato il telefono, il giocatore in un dato posto è lo stesso; il portiere è sempre lo stesso. (U, M)
+
+**Figura e contatti (#59)**
+
+6. In piedi, piegato, in salto, in tuffo e al centro, fino allo stacco (S16), nessuna parte sporge dalla sagoma di oltre 0,10 m, movimento sul posto compreso, né va sotto il prato. (U)
+7. Il pallone non sembra rimbalzare nel vuoto né passare attraverso: ogni figura copre una quota della propria sagoma non inferiore a quella della 1.0.12 meno 5 punti; dentro la figura, e tra due giocatori vicini, non si apre alcun varco in cui passerebbe il pallone, salvo quelli che oggi ci sono già; il pallone disegnato non entra nel corpo più di quanto ammetta S16.9. (U)
+
+**Pose di S16 (#59)**
+
+8. Il nuovo aspetto vale in tutte le pose di S16: in volo, in caduta, a terra, in appoggio, nel raddrizzarsi, in piedi, con il pallone e nella raccolta. Capelli, divisa, colori e proporzioni restano gli stessi; allo stacco e tra una posa e l'altra la figura non cambia di colpo. Le ginocchia non si aprono di lato con il corpo verticale. (U, M)
+9. S16.1-S16.23 restano validi senza allargare le soglie, in particolare spostamento massimo per fotogramma, prato, coerenza col pallone, pallone tenuto riconoscibile (S16.14) e tempi della rialzata. (U, E)
+
+**Leggibilità e ombre (#59)**
+
+10. Contro prato e contro pubblico, con il metodo di S12.3 e S15.13, che per la maglia ombreggiata si precisano così, hanno almeno 3:1: la parte in luce della maglia del portiere, che è almeno metà della maglia; il bordo della barriera, chiaro e continuo, che separa anche i giocatori vicini; i guanti contro il pubblico. Almeno metà del contorno di ogni testa si stacca dallo sfondo di 3:1, con il proprio colore o con un bordo. (E)
+11. Ogni figura ha un'ombra a terra che ne segue la posizione: ferma sotto la barriera durante il salto, sotto il corpo del portiere come in S16.5. Nessuna è più scura di quella del pallone, che resta distinguibile (S12.4). (E)
+12. L'utente, sul proprio iPhone, trova portiere e barriera più realistici di prima, riconosce i giocatori come persone diverse e distingue senza sforzo portiere, barriera e pallone, anche nel caso peggiore delle punizioni. (M)
+
+**Movimento sul posto (card nuova)**
+
+13. In mira e durante la carica ogni figura, portiere compreso, respira e sposta il peso da un piede all'altro. Il movimento continua dopo "Tiro annullato". (E)
+14. I piedi e le ombre restano fermi. Rispetto alla posa ferma, testa e busto non si scostano di oltre 0,04 m in alcuna direzione e le mani di oltre 0,06 m. (U)
+15. Si vede appena, ma si vede: in 10 s di mira la testa di ogni figura si sposta in tutto di almeno 1 px CSS, in ogni formato e in entrambe le modalità. Ogni ciclo dura tra 2 e 6 s e nessuna parte del corpo supera 0,10 m/s. (U, E)
+16. Ognuno per conto suo: due figure non si muovono mai all'unisono, perché i loro cicli differiscono di almeno 0,2 s o sono sfasati di almeno un quarto di ciclo. (U)
+17. Il movimento non rivela nulla: dipende solo dal tempo e da quale figura è, non da punto scelto, potenza, zona del portiere, altezza del salto o esito. A parità di istante è identico per le tre zone del portiere. Nella media di qualunque intervallo di 10 s il portiere non pende da un lato di oltre 0,01 m. (U)
+18. Al proprio posto: nel muoversi la barriera non copre mai un portiere che in posa ferma è scoperto per intero. (U, E)
+19. **Dalla mira al tiro**: il movimento sul posto non continua dopo la partenza. Lo scostamento dalla posa ferma si annulla entro 0,15 s, senza scatti (al massimo 0,02 m in 1/60 s dovuti allo scostamento), sovrapponendosi a preparazione o salto. Poi si vedono solo preparazione, tuffo e salto approvati, che partono negli stessi istanti di oggi. (U)
+20. **Barriera dopo la partenza**: salta come oggi (S6.6), tutta d'un pezzo; atterrata, o completato il salto dopo l'esito "Barriera" (S16.19), resta ferma fino al nuovo tiro. Il portiere dopo la partenza segue S5 e S16 e, rialzato, resta fermo fino al nuovo tiro. (U, E)
+21. Al nuovo tiro il movimento riprende partendo dalla posa ferma, senza scatti. (U)
+22. Con `prefers-reduced-motion: reduce` le figure hanno lo stesso aspetto e in attesa sono ferme in ogni momento. Preparazione, tuffo, salto e caduta restano come oggi (S16.20): prima del tiro, e da 1,95 s dopo l'esito, due immagini dell'intera scena sono identiche. (E)
+23. Il movimento si ferma con la pagina in secondo piano, sotto l'invito a ruotare il telefono e dove la scena non si vede, poi riprende da dov'era, senza scatti. (E)
+
+**Regole comuni (entrambe le card)**
+
+24. Valgono tutti i criteri di S12. Figure e movimento servono solo al disegno: a parità di modalità, seed e comandi la simulazione è identica alla 1.0.1 (S12.2), con o senza movimento ridotto, e i test di S4-S8 non cambiano soglie. (U)
+25. S12.7 vale con le figure in movimento, compresi almeno 5 s di mira, e il processore in mira resta entro il 25% di S15.19. (E a richiesta) L'utente, sul proprio iPhone, non vede scatti e, per il movimento, lo avverte senza esserne distratto mentre mira. (M)
+
+### Da definire: pallone
+Portiere e barriera (#59) sono definiti in S17, in bozza: finché non è approvata e realizzata valgono i criteri attuali. Il pubblico (#58) è definito in S15, caduta, presa e rialzata del portiere (#66) in S16.
+
+Il pallone (#61) ha per ora solo lo stile: illustrazione curata (D37, D42). I criteri si scrivono quando si definirà la card.
 
 ## Primo traguardo: prototipo
 Un rigore giocabile e pubblicato su Pages. Raggiunto e provato dall'utente il 2026-12-27. Comprendeva tutti e soli i criteri **[P]**, con due comportamenti provvisori (D15), da non verificare più una volta sostituiti:
