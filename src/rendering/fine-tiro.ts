@@ -34,7 +34,10 @@ export type FineTiro = {
   durata: number
 }
 
-/** Rallenta e si ferma alla fine del movimento. */
+/** Più vicino di così al piano della porta, in m, un pallone può toccare il portiere. */
+const DISTANZA_DAL_PORTIERE = 0.45
+
+/** Rallenta e si ferma alla fine del movimento: in tutto percorre 0,75 m per ogni m/s iniziale. */
 const avanti = (t: number) => t - (t * t) / (2 * DURATA_MOVIMENTO)
 
 export function situazioneFinale({ esito, pallone }: Istantanea, misure: MisureCampo): Situazione {
@@ -45,28 +48,44 @@ export function situazioneFinale({ esito, pallone }: Istantanea, misure: MisureC
   return 'D'
 }
 
+/** In quanto tempo il portiere che cade spinge più in là un pallone quasi fermo, in s. */
+const DURATA_SPINTA = 0.25
+
+/** Il pallone `t` secondi dopo un gol, se il portiere lo spinge di `spinta` metri dentro la porta. */
+export function spinto(q: Vec3, spinta: number, t: number): Vec3 {
+  const u = Math.min(1, Math.max(0, t) / DURATA_SPINTA)
+  return { ...q, z: q.z - spinta * u * u * (3 - 2 * u) }
+}
+
 /**
  * Movimento del pallone dopo l'esito: esiste solo nel disegno e parte dall'ultima istantanea. Se la rete non si `gonfia`,
- * per il movimento ridotto, il pallone si ferma a quella a riposo.
+ * per il movimento ridotto, il pallone si ferma a quella a riposo. `spinta` vale solo dopo un gol e per un pallone lento,
+ * che non arriva alla rete.
  */
-export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo, gonfia = true): FineTiro {
+export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo, gonfia = true, spinta = 0): FineTiro {
   const situazione = situazioneFinale(istantanea, misure)
   const { posizione: p, velocita: v } = istantanea.pallone
   const g = misure.gravita
   const suolo = misure.raggioPallone
   if (situazione === 'D') {
-    // Fermato in aria accanto alla barriera cade in verticale; vicino alla porta è il pallone trattenuto dal portiere
-    const cade = p.y > suolo && p.z > misure.distanzaRitorno
+    const dallaTraversa = scendeDallaTraversa(p, misure)
+    if (dallaTraversa) return { situazione, ...dallaTraversa, toccoRete: null, tocchi: [] }
+    // Fermato in aria, accanto alla barriera o vicino alla porta: cade in verticale. Quello trattenuto dal portiere non passa di qui
+    const cade = p.y > suolo
     const vy = Math.min(0, v.y)
+    // Rimasto in aria contro il portiere, che intanto è caduto: in verticale gli finirebbe addosso (S16.9)
+    const scostato = cade && istantanea.esito === 'Parata' && p.z < DISTANZA_DAL_PORTIERE
     return {
       situazione,
       posizione(secondi) {
         const t = Math.max(0, secondi)
-        return cade ? { ...p, y: Math.max(suolo, p.y + vy * t - (g * t * t) / 2) } : { ...p }
+        if (!cade) return { ...p }
+        const z = scostato ? p.z + avanti(Math.min(t, DURATA_MOVIMENTO)) : p.z
+        return { x: p.x, y: Math.max(suolo, p.y + vy * t - (g * t * t) / 2), z }
       },
       toccoRete: null,
       tocchi: [],
-      durata: cade ? (vy + Math.sqrt(vy * vy + 2 * g * (p.y - suolo))) / g : 0,
+      durata: scostato ? DURATA_MOVIMENTO : cade ? (vy + Math.sqrt(vy * vy + 2 * g * (p.y - suolo))) / g : 0,
     }
   }
 
@@ -104,7 +123,47 @@ export function creaFineTiro(istantanea: Istantanea, misure: MisureCampo, gonfia
     }
   }
 
-  return { situazione, ...gol(p, v, misure, gonfia), durata: DURATA_MOVIMENTO }
+  const dentro = gol(p, v, misure, gonfia)
+  const posizione = spinta > 0 && !dentro.toccoRete ? (t: number) => spinto(dentro.posizione(t), spinta, t) : dentro.posizione
+  return { situazione, ...dentro, posizione, durata: DURATA_MOVIMENTO }
+}
+
+/** Secondi per scendere dalla traversa e velocità con cui poi se ne scosta, in m/s: cadendo passa davanti al portiere. */
+const DURATA_DISCESA = 0.3
+const VELOCITA_SCOSTAMENTO = 0.7
+/** Un pallone fermo sulla traversa può distarne un po' più del contatto, in m. */
+const MARGINE_APPOGGIO = 0.03
+
+/** Un pallone fermo sulla traversa le rotola sopra verso il campo, poi cade davanti. null se non è lì. */
+function scendeDallaTraversa(p: Vec3, misure: MisureCampo): Pick<FineTiro, 'posizione' | 'durata'> | null {
+  const { gravita: g, raggioPallone: suolo } = misure
+  const asse = assiPorta(misure)
+  const raggio = Math.hypot(p.y - asse.y, p.z)
+  const contatto = misure.raggioPalo + suolo
+  if (p.y <= asse.y || Math.abs(p.x) > asse.x + contatto || raggio > contatto + MARGINE_APPOGGIO) return null
+
+  /** Angolo attorno alla traversa: 0 in cima, 90° davanti. */
+  const inizio = Math.atan2(p.z, p.y - asse.y)
+  const arco = Math.PI / 2 - inizio
+  // Accelera lungo tutto l'arco e cade con la velocità raggiunta
+  const vy = (2 * raggio * arco) / DURATA_DISCESA
+  const durataCaduta = (Math.sqrt(vy * vy + 2 * g * (asse.y - suolo)) - vy) / g
+  const resto = DURATA_MOVIMENTO - DURATA_DISCESA
+  return {
+    posizione(secondi) {
+      const u = Math.min(1, Math.max(0, secondi) / DURATA_DISCESA)
+      const angolo = inizio + arco * u * u
+      if (u < 1) return { x: p.x, y: asse.y + raggio * Math.cos(angolo), z: raggio * Math.sin(angolo) }
+      const t = secondi - DURATA_DISCESA
+      const s = Math.min(t, resto)
+      return {
+        x: p.x,
+        y: Math.max(suolo, asse.y - vy * t - (g * t * t) / 2),
+        z: raggio + VELOCITA_SCOSTAMENTO * (s - (s * s) / (2 * resto)),
+      }
+    },
+    durata: Math.max(DURATA_MOVIMENTO, DURATA_DISCESA + durataCaduta),
+  }
 }
 
 type Lato = 'fondo' | 'fianco' | 'tetto'

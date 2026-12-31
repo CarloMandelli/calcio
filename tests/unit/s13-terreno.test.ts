@@ -90,7 +90,7 @@ describe('S13.5 prato e rete a riposo si preparano una volta per scenario e form
       partenza: scenario.partenza,
       istantanea: istantaneaIniziale(scenario),
       scia: [],
-      fine: null,
+      fine: null, tenuto: null,
       pubblico: { tempo: 0, esultanza: null },
     }
     const quante = () => [nascosti.terreno.chiamate.length, nascosti.rete.chiamate.length]

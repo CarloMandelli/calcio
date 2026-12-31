@@ -142,9 +142,11 @@ test('S9.3 ruotando durante il volo il tiro prosegue e finisce come senza rotazi
   expect(await dati(page)).toEqual(atteso.dati)
   await ruota(page, VERTICALE)
   expect(await dati(page)).toEqual(atteso.dati)
-  expect((await immagine(page)) === atteso.scena, 'stessa scena').toBe(true)
+  // Anche il movimento dopo l'esito si è fermato con l'attesa (S16.22): a parità di tempo visibile la scena è la stessa
+  expect((await immagine(page)) === atteso.scena, 'sotto il velo il portiere non si è mosso').toBe(false)
   await page.clock.runFor(1900)
   expect((await dati(page)).fase).toBe('esito')
+  expect((await immagine(page)) === atteso.scena, 'stessa scena').toBe(true)
   await dopoLEsito(page)
   expect(await dati(page)).toMatchObject({ fase: 'mira', tiro: '2', gol: atteso.dati.gol })
 })

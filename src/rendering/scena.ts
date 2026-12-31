@@ -2,7 +2,7 @@ import type { Modalita, Vec3 } from '../comune/tipi'
 import { sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
 import { figuraBarriera, type ParteGiocatore } from './figura-barriera'
-import { figuraPortiere, type Parte } from './figura-portiere'
+import { figuraPortiere, type Parte, type PortiereVisto } from './figura-portiere'
 import type { Pubblico } from './figura-pubblico'
 import { siDisegna, visibili, type FineTiro } from './fine-tiro'
 import { lineaFrontale } from './linea-campo'
@@ -23,7 +23,7 @@ export const COLORI = {
   rete: '#AFC1D4',
   maglia: '#FFC53D',
   testa: '#FFD9B8',
-  guanti: '#FFFFFF',
+  guanti: '#7DD3F5',
   magliaBarriera: '#14202E',
   pantalonciniBarriera: '#566B80',
   bordoBarriera: '#F4F6F8',
@@ -36,15 +36,18 @@ export const COLORI = {
   indicatore: '#FFFFFF',
 } as const
 
-type Portiere = NonNullable<Istantanea['portiere']>
+/** Dopo lo stacco dalla simulazione ha anche le pose di caduta, presa e rialzata. */
+type Portiere = NonNullable<Istantanea['portiere']> & PortiereVisto
 
 export type Vista = {
   modalita: Modalita
   partenza: Vec3
-  istantanea: Istantanea
+  istantanea: Omit<Istantanea, 'portiere'> & { portiere: Portiere | null }
   scia: readonly PuntoScia[]
   /** Movimento del pallone dopo l'esito e secondi passati dalla fine; null fino all'esito. */
   fine: { movimento: FineTiro; tempo: number } | null
+  /** Dov'è il pallone trattenuto dal portiere; null se segue la simulazione o il movimento dopo l'esito. */
+  tenuto: Vec3 | null
   pubblico: TempoPubblico
 }
 
@@ -64,6 +67,12 @@ const OPACITA_SCIA = 0.6
 const OPACITA_RETE = 0.6
 /** Di pallone e giocatori: con i fili sotto, il contrasto non scende sotto quello del prato liscio della 1.0.1. */
 export const OPACITA_OMBRA = 0.5
+/** Più chiara: quella del pallone deve restare la più evidente. */
+export const OPACITA_OMBRA_PORTIERE = 0.4
+/** Dentro l'ombra del portiere quella del pallone si confonderebbe (S12.4): lì si ripassa. */
+export const OPACITA_RIPASSO = 0.6
+/** Profondità minima sullo schermo dell'ombra del portiere, in px. */
+const MINIMO_OMBRA_PORTIERE = 6
 /** Triangolo che segue il pallone fuori inquadratura, e la sua distanza dal bordo della scena. */
 const LATO_INDICATORE = 16
 const MARGINE_INDICATORE = 8
@@ -77,6 +86,9 @@ const MINIMO_LINEA_AREA = 1
 /** Poco più largo del pallone: altrimenti l'ombra lo coprirebbe del tutto. */
 const RAGGIO_DISCHETTO = 0.15
 const RAGGIO_OMBRA_GIOCATORE = 0.25
+/** L'ombra del portiere: metà della profondità e quanto sporge oltre il corpo visto dall'alto. */
+const META_OMBRA_PORTIERE = 0.3
+const SPORGENZA_OMBRA = 0.1
 const AREE = [
   { larghezza: 18.32, profondita: 5.5 },
   { larghezza: 40.32, profondita: 16.5 },
@@ -101,8 +113,10 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
 
   const p = creaProiezione(vista.modalita, vista.partenza, larghezza, altezza)
   const { portiere, barriera, esito } = vista.istantanea
-  const { fine } = vista
-  const posizione = fine ? fine.movimento.posizione(fine.tempo) : vista.istantanea.pallone.posizione
+  const { tenuto } = vista
+  // Il pallone tenuto non prosegue: dopo l'esito lo muove solo il portiere
+  const fine = tenuto ? null : vista.fine
+  const posizione = tenuto ?? (fine ? fine.movimento.posizione(fine.tempo) : vista.istantanea.pallone.posizione)
   const visibile = fine ? visibili(fine.movimento, fine.tempo, p, misure) : { pallone: true, ombra: true }
 
   // Dipende solo da ciò che sta fermo durante un tiro: altro, qui, rifarebbe il prato a ogni fotogramma
@@ -142,7 +156,27 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   }
   // A terra anche durante il salto: mostra il distacco
   for (const piedi of barriera ?? []) disegnaOmbra(ctx, p, piedi, RAGGIO_OMBRA_GIOCATORE)
-  if (visibile.ombra) disegnaOmbra(ctx, p, posizione, misure.raggioPallone)
+  const ombraPortiere = portiere && contornoOmbraPortiere(p, portiere)
+  if (ombraPortiere) {
+    ctx.save()
+    escludiLineaPorta(ctx, p, larghezza, altezza)
+    riempiOmbra(ctx, ombraPortiere, OPACITA_OMBRA_PORTIERE)
+    ctx.restore()
+  }
+  if (visibile.ombra) {
+    const ombra = p.proiettaPoligono(cerchioATerra(posizione, misure.raggioPallone))
+    riempiOmbra(ctx, ombra, OPACITA_OMBRA)
+    // Lontane, quasi sempre: i ritagli costano
+    if (ombraPortiere && siIncrociano(ombra, ombraPortiere)) {
+      ctx.save()
+      escludiLineaPorta(ctx, p, larghezza, altezza)
+      ctx.beginPath()
+      ombraPortiere.forEach(({ x, y }) => ctx.lineTo(x, y))
+      ctx.clip('nonzero')
+      riempiOmbra(ctx, ombra, OPACITA_RIPASSO)
+      ctx.restore()
+    }
+  }
 
   const contornoPallone = visibile.pallone ? cerchioPallone(p, posizione, misure.raggioPallone) : null
   const elementi = [{ posizione: { x: 0, y: 0, z: 0 }, disegna: () => disegnaPali(ctx, p, misure, esito === 'Palo') }]
@@ -382,9 +416,53 @@ function disco(ctx: CanvasRenderingContext2D, { x, y }: Punto, raggio: number, c
 }
 
 function disegnaOmbra(ctx: CanvasRenderingContext2D, p: Proiezione, corpo: Vec3, raggio: number): void {
-  const punti = p.proiettaPoligono(cerchioATerra(corpo, raggio))
+  riempiOmbra(ctx, p.proiettaPoligono(cerchioATerra(corpo, raggio)), OPACITA_OMBRA)
+}
+
+/** Dice se due contorni possono sovrapporsi, dai rettangoli che li contengono. */
+function siIncrociano(a: readonly Punto[], b: readonly Punto[]): boolean {
+  return (['x', 'y'] as const).every((asse) => {
+    const [as, bs] = [a.map((q) => q[asse]), b.map((q) => q[asse])]
+    return Math.min(...as) < Math.max(...bs) && Math.min(...bs) < Math.max(...as)
+  })
+}
+
+/** Ellisse a terra sotto il corpo disegnato: quanto ne è staccata mostra la caduta (design §4). */
+function contornoOmbraPortiere(p: Proiezione, { capsula: { da, a, raggio } }: Portiere): Punto[] {
+  const centro = { x: (da.x + a.x) / 2, y: 0, z: 0 }
+  const metaLunga = Math.abs(a.x - da.x) / 2 + raggio + SPORGENZA_OMBRA
+  // Vista di lato la linea di porta è inclinata: lo spessore si misura di traverso
+  const [q, lungo, vicino, lontano] = [
+    centro,
+    { ...centro, x: centro.x + 1 },
+    { ...centro, z: META_OMBRA_PORTIERE },
+    { ...centro, z: -META_OMBRA_PORTIERE },
+  ].map((v) => p.proietta(v)) as [Punto, Punto, Punto, Punto]
+  const [ux, uy] = [lungo.x - q.x, lungo.y - q.y]
+  const spessore = Math.abs((vicino.x - lontano.x) * uy - (vicino.y - lontano.y) * ux) / Math.hypot(ux, uy)
+  const metaProfonda = META_OMBRA_PORTIERE * Math.max(1, MINIMO_OMBRA_PORTIERE / spessore)
+  const cerchio = cerchioATerra({ x: 0, y: 0, z: 0 }, 1)
+  return p.proiettaPoligono(cerchio.map(({ x, z }) => ({ x: centro.x + x * metaLunga, y: 0, z: z * metaProfonda })))
+}
+
+/**
+ * Da qui non si disegna più sulla linea di porta, che è già nel terreno: resta bianca con gli stessi bordi. Le regole di
+ * `clip` sono sempre indicate: senza, i test riconoscono il ridisegno della sola fascia del pubblico.
+ */
+function escludiLineaPorta(ctx: CanvasRenderingContext2D, p: Proiezione, larghezza: number, altezza: number): void {
+  // Un ritaglio per contorno: dove due si sovrappongono la regola pari-dispari li annullerebbe
+  for (const contorno of lineaFrontale(p, META_LINEA_PORTA, 0, LARGHEZZA_LINEA, MINIMO_LINEA_PORTA)) {
+    ctx.beginPath()
+    ctx.rect(0, 0, larghezza, altezza)
+    contorno.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
+    ctx.closePath()
+    ctx.clip('evenodd')
+  }
+}
+
+function riempiOmbra(ctx: CanvasRenderingContext2D, punti: readonly Punto[], opacita: number): void {
   ctx.save()
-  ctx.globalAlpha = OPACITA_OMBRA
+  ctx.globalAlpha = opacita
   ctx.fillStyle = COLORI.ombra
   ctx.beginPath()
   punti.forEach(({ x, y }) => ctx.lineTo(x, y))

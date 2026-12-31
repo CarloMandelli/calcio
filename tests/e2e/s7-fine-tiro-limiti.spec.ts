@@ -4,6 +4,7 @@ import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
+import { istanteEsito } from '../supporto/movimento'
 import { senzaPubblico } from '../supporto/pubblico'
 import { calcia, prossimoTiro } from '../supporto/serie'
 
@@ -38,10 +39,11 @@ for (const { seed, primo, attese } of SERIE) test(`S7.6 cinque tiri e "Rigioca",
     await calcia(page, ms, { u, v })
     const letti = await dati(page)
     const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
-    const previsto = simulaTiro(creaScenario('rigori', mescola(seed, indice)), comando)
+    const scenario = creaScenario('rigori', mescola(seed, indice))
+    const previsto = simulaTiro(scenario, comando)
 
     // 21 ms: un passo più un fotogramma, il ritardo massimo dell'esito
-    await page.clock.runFor(Math.ceil(previsto.tempo * 1000) + 21 + attesa)
+    await page.clock.runFor(Math.ceil(istanteEsito(scenario, comando) * 1000) + 21 + attesa)
     expect(await dati(page), `tiro ${indice}`).toMatchObject({ fase: 'esito', esito: previsto.esito })
     esiti.add(previsto.esito)
     for (const comando of ['#azione', '#pallone']) {

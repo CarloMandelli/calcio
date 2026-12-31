@@ -17,10 +17,19 @@ const MIRA = 5000
 /** Quanta parte del tempo può essere occupato il processore in mira (S15.19). */
 const PROCESSORE_MASSIMO = 0.25
 const DURATA_PROCESSORE = 10_000
-/** Tiri al 45 e al 55% di potenza che segnano anche con 10 punti in più o in meno: la pressione rallentata non è precisa. */
+/** Una mira breve, in ms: con quella più lunga i fotogrammi del solo pubblico pesano di più. */
+const MIRA_BREVE = 1500
+/**
+ * Tiri al 45 e al 55% di potenza che finiscono allo stesso modo anche con 10 punti in più o in meno: la pressione
+ * rallentata non è precisa. `frase` è quella di questa versione: distingue la presa dalla respinta (S16.23).
+ */
 const TIRI = [
-  { modalita: 'rigori', seed: 4, u: 0, v: 0, pressione: 540 },
-  { modalita: 'punizioni', seed: 1, u: 0.3, v: 0.3, pressione: 660 },
+  { nome: 'gol', modalita: 'rigori', seed: 4, u: 0, v: 0, pressione: 540, esito: 'Gol', frase: 'Il pallone è in rete.' },
+  { nome: 'gol', modalita: 'punizioni', seed: 1, u: 0.3, v: 0.3, pressione: 660, esito: 'Gol', frase: 'Il pallone è in rete.' },
+  { nome: 'presa', modalita: 'rigori', seed: 0, u: 0.3, v: 0.1, pressione: 540, esito: 'Parata', frase: 'Il portiere ha bloccato il pallone.' },
+  { nome: 'presa', modalita: 'punizioni', seed: 5, u: 0.3, v: 0.1, pressione: 540, esito: 'Parata', frase: 'Il portiere ha bloccato il pallone.' },
+  { nome: 'respinta', modalita: 'rigori', seed: 3, u: -0.5, v: -0.3, pressione: 540, esito: 'Parata', frase: 'Il portiere ha deviato il pallone.' },
+  { nome: 'respinta', modalita: 'punizioni', seed: 14, u: 0.2, v: -0.4, pressione: 540, esito: 'Parata', frase: 'Il portiere ha deviato il pallone.' },
 ] as const
 
 const VERSIONI = ['confronto', 'nuova'] as const
@@ -53,6 +62,8 @@ test.afterAll(async () => {
   if (cartella) rmSync(cartella, { recursive: true, force: true })
 })
 
+type Percentuali = { tutto: number; breve: number; dopo: number }
+
 /** Apre un tiro nelle condizioni di S12.7. */
 async function apri(browser: Browser, versione: Versione, tiro: (typeof TIRI)[number]) {
   const contesto = await browser.newContext()
@@ -66,10 +77,10 @@ async function apri(browser: Browser, versione: Versione, tiro: (typeof TIRI)[nu
   return { contesto, page, cdp }
 }
 
-/** Percentuali di intervalli fluidi: `tutto` dalla mira a 2 s dopo il gol, `gol` solo in questi ultimi. */
-async function misura(browser: Browser, versione: Versione, tiro: (typeof TIRI)[number]): Promise<{ tutto: number; gol: number }> {
+/** Percentuali di intervalli fluidi: `tutto` dalla mira a 2 s dopo l'esito, `breve` con meno mira, `dopo` solo dall'esito. */
+async function misura(browser: Browser, versione: Versione, tiro: (typeof TIRI)[number]): Promise<Percentuali> {
   const { contesto, page } = await apri(browser, versione, tiro)
-  const { esito, istanti, comparso } = await page.evaluate(
+  const { esito, frase, istanti, comparso, premuto } = await page.evaluate(
     async ({ u, v, pressione, mira }) => {
       const gioco = document.querySelector<HTMLElement>('#gioco')!
       const attendi = (ms: number) => new Promise((fatto) => setTimeout(fatto, ms))
@@ -82,13 +93,17 @@ async function misura(browser: Browser, versione: Versione, tiro: (typeof TIRI)[
       const istanti: number[] = []
       let esito = ''
       let comparso = 0
+      let frase = ''
       const finito = new Promise<void>((fatto) => {
         let fine = 0
         const fotogramma = (ora: number) => {
           // Il fotogramma che prepara il tiro successivo non conta
           if (fine && gioco.dataset.fase !== 'esito') return fatto()
           istanti.push(ora)
-          if (!fine && gioco.dataset.esito) [fine, comparso, esito] = [ora, istanti.length - 1, gioco.dataset.esito]
+          if (!fine && gioco.dataset.esito) {
+            ;[fine, comparso, esito] = [ora, istanti.length - 1, gioco.dataset.esito]
+            frase = document.querySelector('#esito .frase')!.textContent!
+          }
           if (fine && ora - fine >= 2000) return fatto()
           requestAnimationFrame(fotogramma)
         }
@@ -97,19 +112,22 @@ async function misura(browser: Browser, versione: Versione, tiro: (typeof TIRI)[
       invia('#pallone', 'pointerdown', u, v)
       invia('#pallone', 'pointerup', u, v)
       await attendi(mira)
+      const premuto = performance.now()
       invia('#tira', 'pointerdown')
       await attendi(pressione)
       invia('#tira', 'pointerup')
       await finito
-      return { esito, istanti, comparso }
+      return { esito, frase, istanti, comparso, premuto }
     },
     { u: tiro.u, v: tiro.v, pressione: tiro.pressione, mira: MIRA },
   )
   await contesto.close()
-  expect(esito, `${versione}: il tiro di prova deve segnare`).toBe('Gol')
+  expect(esito, `${versione}: il tiro di prova`).toBe(tiro.esito)
+  if (versione === 'nuova') expect(frase).toBe(tiro.frase)
   const intervalli = istanti.slice(1).map((t, i) => t - istanti[i]!)
   const fluidi = (quali: number[]) => (100 * quali.filter((ms) => ms <= FLUIDO).length) / quali.length
-  return { tutto: fluidi(intervalli), gol: fluidi(intervalli.slice(comparso)) }
+  const pocaMira = istanti.findIndex((t) => t >= premuto - MIRA_BREVE)
+  return { tutto: fluidi(intervalli), breve: fluidi(intervalli.slice(pocaMira)), dopo: fluidi(intervalli.slice(comparso)) }
 }
 
 /** Quanta parte del tempo è occupato il filo principale della pagina, disegno del canvas compreso, mentre si mira senza toccare. */
@@ -133,26 +151,27 @@ const mediana = (valori: number[]) => [...valori].sort((a, b) => a - b)[Math.flo
 
 for (const tiro of TIRI) {
   const modalita: Modalita = tiro.modalita
-  test(`S12.7 S15.17 ${modalita}: almeno il 95% degli intervalli dura fino a ${FLUIDO} ms o, se la 1.0.1 non ci arriva, al massimo 5 punti in meno`, async ({ browser }) => {
+  test(`S12.7 S15.17 S16.23 ${modalita}, ${tiro.nome}: almeno il 95% degli intervalli dura fino a ${FLUIDO} ms o, se la 1.0.1 non ci arriva, al massimo 5 punti in meno`, async ({ browser }) => {
     test.setTimeout(360_000)
-    const percentuali: Record<Versione, number[]> = { confronto: [], nuova: [] }
-    const dopoIlGol: Record<Versione, number[]> = { confronto: [], nuova: [] }
+    const misure: Record<Versione, Percentuali[]> = { confronto: [], nuova: [] }
     for (let giro = 0; giro < GIRI; giro++) {
       for (const versione of VERSIONI) {
-        const { tutto, gol } = await misura(browser, versione, tiro)
-        percentuali[versione].push(tutto)
-        dopoIlGol[versione].push(gol)
+        misure[versione].push(await misura(browser, versione, tiro))
       }
     }
-    for (const versione of VERSIONI) {
-      const valori = percentuali[versione]
-      console.log(`S12.7 ${modalita}, ${versione === 'nuova' ? 'questa versione' : TAG}: mediana ${mediana(valori).toFixed(1)}% (${valori.map((v) => v.toFixed(1)).join('; ')}), nei soli 2 s dopo il gol ${mediana(dopoIlGol[versione]).toFixed(1)}% (${dopoIlGol[versione].map((v) => v.toFixed(1)).join('; ')})`)
+    const descrivi = (versione: Versione, quale: keyof Percentuali) => {
+      const valori = misure[versione].map((m) => m[quale])
+      return `${mediana(valori).toFixed(1)}% (${valori.map((v) => v.toFixed(1)).join('; ')})`
     }
-    const confronto = mediana(percentuali.confronto)
-    expect(mediana(percentuali.nuova)).toBeGreaterThanOrEqual(confronto >= 95 ? 95 : confronto - 5)
+    for (const versione of VERSIONI) {
+      console.log(`S12.7 ${modalita}, ${tiro.nome}, ${versione === 'nuova' ? 'questa versione' : TAG}: mediana ${descrivi(versione, 'tutto')}, con ${MIRA_BREVE / 1000} s di mira ${descrivi(versione, 'breve')}, nei soli 2 s dopo l'esito ${descrivi(versione, 'dopo')}`)
+    }
+    const confronto = mediana(misure.confronto.map((m) => m.tutto))
+    expect(mediana(misure.nuova.map((m) => m.tutto))).toBeGreaterThanOrEqual(confronto >= 95 ? 95 : confronto - 5)
   })
 
-  test(`S15.19 ${modalita}: in mira il processore è occupato al massimo il ${100 * PROCESSORE_MASSIMO}% del tempo`, async ({ browser }) => {
+  // La mira è la stessa per ogni tiro della modalità
+  if (tiro.nome === 'gol') test(`S15.19 ${modalita}: in mira il processore è occupato al massimo il ${100 * PROCESSORE_MASSIMO}% del tempo`, async ({ browser }) => {
     test.setTimeout(120_000)
     const occupato = await processore(browser, 'nuova', tiro)
     const confronto = await processore(browser, 'confronto', tiro)

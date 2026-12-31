@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mescola } from '../../src/comune/casuale'
 import type { Comando } from '../../src/comune/tipi'
 import { percentuale, potenzaDopo } from '../../src/gioco/potenza'
-import { creaFineTiro } from '../../src/rendering/fine-tiro'
+import type { PortiereVisto } from '../../src/rendering/figura-portiere'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
@@ -10,7 +10,7 @@ import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 import { senzaPubblico } from '../supporto/pubblico'
 import { dopoLEsito, finoAllEsito } from '../supporto/serie'
-import { MISURE } from '../supporto/misure'
+import { tiroMostrato } from '../supporto/movimento'
 
 const FORMATI = [
   { width: 360, height: 640, potenza: { x: 200, y: 456, width: 144, height: 24 }, tira: { x: 200, y: 488, width: 144, height: 136 } },
@@ -395,15 +395,15 @@ for (const { seed, u, v, ms, atteso, portiere } of TIRI) {
 
     // Il disegno segue la simulazione: si guardano i colori dove dovrebbero essere pallone e petto del portiere
     const p = creaProiezione('rigori', { x: 0, y: 0.11, z: 11 }, 360, 368)
-    const petto = ({ portiere }: ReturnType<typeof simulato>) => {
-      const { da, a } = portiere!.capsula
-      return { x: da.x + (a.x - da.x) * 0.65, y: da.y + (a.y - da.y) * 0.65, z: 0 }
-    }
+    const { portiere: mossa, pallone } = tiroMostrato(creaScenario('rigori', mescola(seed, 0)), comando)
+    const maglia = ({ capsula: { da, a } }: PortiereVisto, quota: number, lato = 0) =>
+      p.proietta({ x: da.x + (a.x - da.x) * quota + lato, y: da.y + (a.y - da.y) * quota, z: 0 })
     await page.clock.runFor(250)
     const inVolo = simulato(seed, comando, 0.25)
     expect(await colore(page, p.proietta(inVolo.pallone.posizione)), 'pallone in volo').toEqual(PALLONE)
 
-    const durata = previsto.tempo * 1000
+    // Dopo una presa l'esito compare prima che la simulazione finisca (S16.12)
+    const durata = mossa.esito * 1000
     await page.clock.runFor(durata - 250 - 30)
     await attesoVolo(page, percentuale(comando.potenza))
     await page.clock.runFor(60)
@@ -411,20 +411,22 @@ for (const { seed, u, v, ms, atteso, portiere } of TIRI) {
     expect(durata).toBeLessThanOrEqual(6000)
 
     const fine = simulato(seed, comando)
-    const movimento = creaFineTiro(fine, MISURE)
     if (atteso !== 'Fuori') {
-      expect(await colore(page, p.proietta(movimento.posizione(0.02))), 'pallone alla fine').toEqual(PALLONE)
+      expect(await colore(page, p.proietta(pallone(mossa.esito + 0.02))), 'pallone alla fine').toEqual(PALLONE)
     }
     // Al centro il corpo resta verticale, ai lati si distende
     const { da, a } = fine.portiere!.capsula
     expect(a.x - da.x < -0.5 ? 'sinistra' : a.x - da.x > 0.5 ? 'destra' : 'centro').toBe(portiere)
-    expect(await colore(page, p.proietta(petto(fine))), 'maglia del portiere').toEqual(MAGLIA)
+    // Il petto; con una presa lo copre il pallone, e la maglia si guarda dopo, a movimento finito
+    if (!mossa.presa) expect(await colore(page, maglia(mossa.portiere(mossa.esito + 0.025), 0.65)), 'maglia del portiere').toEqual(MAGLIA)
 
     // Il pallone completa il movimento nel disegno; dopo 1,9 s tutto resta fermo
     await page.clock.runFor(1900)
-    // Due parate finiscono di lato, fuori dall'inquadratura
-    const arrivo = p.proietta(movimento.posizione(1.5))
-    expect(arrivo.x > 0 && arrivo.x < 360).toBe(![5, 9].includes(seed))
+    // Due parate finiscono di lato, fuori dall'inquadratura, se il pallone non è trattenuto
+    const arrivo = p.proietta(pallone(mossa.esito + 1.9))
+    expect(arrivo.x > 0 && arrivo.x < 360).toBe(mossa.presa !== null || ![5, 9].includes(seed))
+    // In piedi: una gamba, che nemmeno il pallone al petto copre
+    expect(await colore(page, maglia(mossa.portiere(mossa.fine), 0.2, 0.1)), 'maglia del portiere in piedi').toEqual(MAGLIA)
     if (atteso !== 'Fuori' && arrivo.x > 0 && arrivo.x < 360) {
       expect(await colore(page, arrivo), 'pallone fermo').toEqual(PALLONE)
     }

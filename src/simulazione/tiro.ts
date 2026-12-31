@@ -1,7 +1,5 @@
 import { capsuleAl, distanzaDalPiano, piediAl, type Barriera } from '../avversari/barriera'
-import { DURATA_PREPARAZIONE } from '../avversari/parametri'
 import {
-  fineTuffo,
   pianificaPortiere,
   portiereAl,
   portiereFermo,
@@ -55,14 +53,16 @@ export type Tiro = {
   /** Avanza di `DT`; a tiro finito non fa nulla. */
   passo(): void
   istantanea(): Istantanea
-  /**
-   * Il portiere `tempo` secondi dopo la partenza, anche oltre la fine del tiro: serve solo al disegno, che completa così il
-   * movimento già iniziato. Dopo una parata resta dov'è, e un tuffo non ancora iniziato non comincia. null a porta vuota.
-   */
-  portiereMostrato(tempo: number): Portiere | null
-  /** A tiro finito, secondi dalla partenza dopo i quali `portiereMostrato` non cambia più. */
-  fermoDa(): number
+  /** I tocchi avvenuti finora, in ordine. Servono solo al disegno: la simulazione non li rilegge. */
+  contatti(): readonly ContattoAvvenuto[]
+  /** Centro del pallone, senza costruire l'istantanea. */
+  pallone(): Vec3
+  /** Il movimento deciso dal portiere; null a porta vuota. */
+  piano: PianoPortiere | null
 }
+
+/** Un passo in cui il pallone ha toccato qualcosa: com'era all'inizio del passo e com'è alla fine. */
+export type ContattoAvvenuto = { tipo: Contatto; tempo: number; prima: Pallone; dopo: Pallone }
 
 /** Dice se il tiro è finito senza costruire l'istantanea, che ricalcola il portiere. */
 type TiroSimulato = Tiro & { finito(): boolean }
@@ -124,20 +124,13 @@ export function creaTiroDaPallone(
   let esito: Esito | null = null
   let arrivo: Vec3 | null = null
   let uscita: Uscita | null = null
+  const contatti: ContattoAvvenuto[] = []
 
   function concludi(punto: Vec3, oltreLinea: boolean) {
     arrivo = punto
     const gol = oltreLinea && Math.abs(punto.x) < LARGHEZZA_PORTA / 2 && punto.y < ALTEZZA_PORTA
     esito = gol ? 'Gol' : ultimoContatto === null ? 'Fuori' : ESITO_CONTATTO[ultimoContatto]
     if (esito === 'Fuori') uscita = oltreLinea ? uscitaOltreLinea(punto.x) : 'non-arrivato'
-  }
-
-  function fermoDa(): number {
-    const fine = passi * DT
-    if (piano === null || esito === 'Parata') return fine
-    if (fine >= piano.inizioTuffo) return Math.max(fine, fineTuffo(piano))
-    // Finisce solo di piegarsi: il pallone non arriva più
-    return Math.max(fine, Math.min(piano.inizioTuffo, piano.ritardo + DURATA_PREPARAZIONE))
   }
 
   return {
@@ -160,6 +153,7 @@ export function creaTiroDaPallone(
       )
         contatto = 'barriera'
       ultimoContatto = contatto ?? ultimoContatto
+      if (contatto !== null) contatti.push({ tipo: contatto, tempo: passi * DT, prima, dopo: { ...pallone } })
 
       const { posizione, velocita } = pallone
       if (posizione.z <= -RAGGIO_PALLONE) {
@@ -174,8 +168,9 @@ export function creaTiroDaPallone(
       if (tornaIndietro || fermo || passi * DT >= DURATA_MASSIMA) concludi({ ...posizione }, false)
     },
     finito: () => esito !== null,
-    portiereMostrato: (tempo) => piano && portiereAl(piano, esito === null ? tempo : Math.min(tempo, fermoDa())),
-    fermoDa,
+    contatti: () => contatti,
+    pallone: () => ({ ...pallone.posizione }),
+    piano,
     istantanea: () => ({
       tempo: passi * DT,
       pallone: {
@@ -215,7 +210,9 @@ export function avanzaFotogramma(tiro: Pick<Tiro, 'passo'>, residuo: number, sec
 export type Volo = {
   /** Fa passare il tempo reale di un fotogramma e dà ciò che va disegnato. */
   avanza(secondi: number): Istantanea
-} & Pick<Tiro, 'portiereMostrato' | 'fermoDa'>
+  /** Secondi dalla partenza dell'istante disegnato: un passo prima di quello simulato, fino all'esito. */
+  tempo(): number
+}
 
 /**
  * Un tiro seguito in tempo reale. Le posizioni sono interpolate tra gli ultimi due passi, altrimenti
@@ -237,8 +234,7 @@ export function creaVolo(tiro: Tiro): Volo {
       residuo = avanzaFotogramma(osservato, residuo, secondi)
       return attuale.esito === null ? interpolaIstantanee(precedente, attuale, residuo / DT) : attuale
     },
-    portiereMostrato: tiro.portiereMostrato,
-    fermoDa: tiro.fermoDa,
+    tempo: () => (attuale.esito === null ? Math.max(0, attuale.tempo - DT + residuo) : attuale.tempo),
   }
 }
 

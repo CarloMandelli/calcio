@@ -281,6 +281,8 @@ export function aggiornaSchermataGioco(
   stato: StatoGioco,
   gesti: Gesti,
   potenza: PotenzaMostrata,
+  /** Se il portiere ha trattenuto il pallone, o lo tratterrà: conta solo con l'esito. */
+  presa: boolean,
 ): void {
   const { gioco, titoli, tiriPerSerie, numeroTiro, gol, scena, risultato, modalitaGiocata, effetto, pallone, copia, esito } =
     schermata
@@ -296,7 +298,7 @@ export function aggiornaSchermataGioco(
     scena.setAttribute('aria-label', testi.scena)
   }
   // Solo quando cambia: riscriverlo ripeterebbe annuncio e dissolvenza
-  if (gioco.dataset.esito !== (stato.esito ?? '')) esito.innerHTML = contenutoEsito(stato.esito, stato.uscita)
+  if (gioco.dataset.esito !== (stato.esito ?? '')) esito.innerHTML = contenutoEsito(stato.esito, stato.uscita, presa)
   esponiStato(gioco, stato, potenza.percentuale)
   numeroTiro.textContent = `Tiro ${stato.tiro} di ${tiriPerSerie}`
   gol.textContent = `Gol ${stato.gol}`

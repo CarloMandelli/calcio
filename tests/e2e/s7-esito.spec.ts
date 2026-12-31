@@ -6,6 +6,7 @@ import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
+import { tiroMostrato } from '../supporto/movimento'
 import { riconosciFascia, ridisegniMassimi, senzaPubblico, type FinestraFascia } from '../supporto/pubblico'
 import { ATTESA, dopoLEsito, DOPPIO_TOCCO, finoAllaFine, finoAllEsito, finoAllUltimoEsito, prossimoTiro, traRigiocaE } from '../supporto/serie'
 
@@ -13,7 +14,8 @@ const PARTENZA = { x: 0, y: 0.11, z: 11 }
 
 const ESITI = [
   { esito: 'Gol', titolo: 'Gol!', frase: 'Il pallone è in rete.', fondo: 'rgb(91, 227, 138)', seed: 4, u: 0, v: 0, ms: 360 },
-  { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha deviato il pallone.', fondo: 'rgb(255, 197, 61)', seed: 1, u: 0, v: 0, ms: 360 },
+  { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha bloccato il pallone.', fondo: 'rgb(255, 197, 61)', seed: 1, u: 0, v: 0, ms: 360 },
+  { esito: 'Parata', titolo: 'Parata', frase: 'Il portiere ha deviato il pallone.', fondo: 'rgb(255, 197, 61)', seed: 0, u: 0.4, v: -0.2, ms: 600 },
   { esito: 'Palo', titolo: 'Palo', frase: 'Il pallone ha colpito il palo o la traversa.', fondo: 'rgb(255, 255, 255)', seed: 68, u: 0, v: 0, ms: 360 },
   { esito: 'Fuori', titolo: 'Fuori', frase: 'Sopra la traversa.', fondo: 'rgb(175, 193, 212)', seed: 1, u: -0.5, v: -0.5, ms: 1500 },
 ] as const
@@ -70,7 +72,7 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
     for (const { esito, titolo, frase, fondo, seed, u, v, ms } of ESITI) {
-      test(`S7.2 S7.3 S9.4 ${esito}: riquadro con titolo, frase, icona e segnale; resta 2 s`, async ({ page }) => {
+      test(`S7.2 S7.3 S9.4 ${esito}, "${frase}": riquadro con titolo, frase, icona e segnale; resta 2 s`, async ({ page }) => {
         await apri(page, seed)
         const riquadro = page.getByRole('status')
         await expect(riquadro).toHaveAttribute('id', 'esito')
@@ -81,7 +83,7 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
 
         // Il riquadro e data-esito cambiano nello stesso momento, entro 6 s. Vicino all'esito le letture sono ogni 10 ms:
         // più sotto serve sapere quando è comparso
-        const { tempo } = simulaTiro(creaScenario('rigori', mescola(seed, 0)), await comandoLetto(page, ms))
+        const { portiere } = tiroMostrato(creaScenario('rigori', mescola(seed, 0)), await comandoLetto(page, ms))
         let trascorsi = 0
         for (let passo = 50; trascorsi <= 6000; trascorsi += passo) {
           const letti = await page.evaluate(() => ({
@@ -94,7 +96,7 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
           expect(letti.gol).toBe(letti.esito === 'Gol' ? '1' : '0')
           expect(letti.uscita).toBe(letti.esito === 'Fuori' ? 'sopra' : '')
           if (letti.esito) break
-          passo = trascorsi + 50 < tempo * 1000 ? 50 : 10
+          passo = trascorsi + 50 < portiere.esito * 1000 ? 50 : 10
           await page.clock.runFor(passo)
         }
         expect(trascorsi).toBeLessThanOrEqual(6000)
@@ -135,12 +137,10 @@ for (const { width, height, scena, pannello, tira: misure } of FORMATI) {
         const p = creaProiezione('rigori', PARTENZA, width, scena)
         const palo = await colore(page, p.proietta({ x: -3.72, y: 1.2, z: 0 }))
         expect(palo).toEqual(esito === 'Palo' ? [255, 197, 61] : [255, 255, 255])
-        const tiro = creaTiro(creaScenario('rigori', mescola(seed, 0)), await comandoLetto(page, ms))
-        while (tiro.istantanea().esito === null) tiro.passo()
-        const { da, a, raggio } = tiro.istantanea().portiere!.capsula
+        // Il portiere si è rialzato. Di fianco alle gambe, 2,5 px oltre il bordo della capsula: più su ci sono le mani
+        const { da, a, raggio } = portiere.portiere(portiere.fine).capsula
         const l = Math.hypot(a.x - da.x, a.y - da.y)
-        // Di fianco al busto, 2,5 px oltre il bordo della capsula
-        const fianco = p.proietta({ x: (da.x + a.x) / 2, y: (da.y + a.y) / 2, z: 0 })
+        const fianco = p.proietta({ x: da.x + (a.x - da.x) * 0.2, y: da.y + (a.y - da.y) * 0.2, z: 0 })
         const scarto = raggio * p.scala({ x: 0, y: 0, z: 0 }) + 2.5
         const contorno = await colore(page, { x: fianco.x - ((a.y - da.y) / l) * scarto, y: fianco.y - ((a.x - da.x) / l) * scarto })
         if (esito === 'Parata') expect(contorno).toEqual([255, 255, 255])

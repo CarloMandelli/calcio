@@ -1,18 +1,15 @@
 import { expect, test, type Page } from '@playwright/test'
 import { mescola } from '../../src/comune/casuale'
-import type { Vec3 } from '../../src/comune/tipi'
-import { interpola } from '../../src/comune/vettori'
 import { DT } from '../../src/fisica/costanti'
 import { percentuale, potenzaDopo } from '../../src/gioco/potenza'
-import { creaFineTiro } from '../../src/rendering/fine-tiro'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
-import { creaTiro, simulaTiro } from '../../src/simulazione/tiro'
+import { simulaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
 import { dito, type PuntoSchermo } from '../supporto/gesti'
 import { riconosciFascia, type FinestraFascia } from '../supporto/pubblico'
 import { finoAllEsito, prossimoTiro } from '../supporto/serie'
-import { MISURE } from '../supporto/misure'
+import { tiroMostrato } from '../supporto/movimento'
 
 type Disegno = { t: number; x: number; y: number }
 type Finestra = FinestraFascia & { palloni: Disegno[]; esitoVisto: number }
@@ -119,42 +116,31 @@ for (const [ritmo, durate] of Object.entries(RITMI)) for (const primo of PRIMI_S
       const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
       const scenario = creaScenario('rigori', mescola(seed, 0))
       const previsto = simulaTiro(scenario, comando)
+      // Dopo una presa l'esito compare prima che la simulazione finisca (S16.12)
+      const { portiere, pallone } = tiroMostrato(scenario, comando)
       const fotogramma = Math.max(16, ...(durate ?? []))
       // Fino all'esito, poi fino a un istante prima che si prepari il tiro successivo
-      await page.clock.runFor(Math.ceil(previsto.tempo * 1000) + fotogramma + 5)
+      await page.clock.runFor(Math.ceil(portiere.esito * 1000) + fotogramma + 5)
       expect(await dati(page), caso).toMatchObject({ fase: 'esito', esito: previsto.esito, tiro: '1' })
       await page.clock.runFor(await page.evaluate(() => Math.floor((window as Finestra).esitoVisto + 1999 - performance.now())))
       expect((await dati(page)).fase, caso).toBe('esito')
       esiti.add(previsto.esito)
 
-      const tiro = creaTiro(scenario, comando)
-      const passi: Vec3[] = [tiro.istantanea().pallone.posizione]
-      while (tiro.istantanea().esito === null) {
-        tiro.passo()
-        passi.push(tiro.istantanea().pallone.posizione)
-      }
       const { palloni, esitoVisto } = await page.evaluate(() => {
         const { palloni, esitoVisto } = window as Finestra
         return { palloni, esitoVisto }
       })
       expect(palloni.filter(({ t }) => t < esitoVisto).length, caso).toBeGreaterThan(5)
       // L'esito compare al primo fotogramma utile
-      const ritardo = esitoVisto - partenza - previsto.tempo * 1000
+      const ritardo = esitoVisto - partenza - portiere.esito * 1000
       expect(ritardo, caso).toBeGreaterThan(-1)
       expect(ritardo, caso).toBeLessThanOrEqual(fotogramma + 5)
       // Poi si ridisegna solo per il movimento finale e la scia, che durano al massimo 1,9 s
       expect(palloni.at(-1)!.t - esitoVisto, caso).toBeLessThanOrEqual(1900 + fotogramma + 5)
 
-      const movimento = creaFineTiro(tiro.istantanea(), MISURE)
       palloni.forEach(({ t, x, y }, i) => {
         // Il disegno interpola tra gli ultimi due passi: è indietro di un passo, anche nel movimento finale
-        const secondi = Math.max(0, (t - partenza) / 1000 - DT)
-        const passo = secondi / DT
-        const n = Math.floor(passo)
-        const dopo = passi[n + 1]
-        const atteso = p.proietta(
-          dopo ? interpola(passi[n]!, dopo, passo - n) : movimento.posizione(Math.max(0, secondi - previsto.tempo)),
-        )
+        const atteso = p.proietta(pallone(Math.max(0, (t - partenza) / 1000 - DT)))
         expect(Math.hypot(x - atteso.x, y - atteso.y), `${caso}, fotogramma ${i}`).toBeLessThanOrEqual(1)
       })
     }

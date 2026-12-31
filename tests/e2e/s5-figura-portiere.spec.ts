@@ -3,44 +3,43 @@ import { mescola } from '../../src/comune/casuale'
 import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
-import { creaTiro } from '../../src/simulazione/tiro'
 import { apriTiro } from '../supporto/apertura'
-import { dito } from '../supporto/gesti'
-import { finoAllEsito } from '../supporto/serie'
+import { tiroMostrato } from '../supporto/movimento'
+import { calcia } from '../supporto/serie'
 
 const FORMATI = [
   { width: 360, height: 640, scena: 368 },
   { width: 390, height: 844, scena: 540 },
 ]
 
-// Tiri centrali in cui il pallone finisce lontano dalle mani e dalla testa
+// Il portiere completa la posa mentre il pallone sta ancora arrivando: allo stacco dalla simulazione (S16) comincia a cadere
 const TIRI = [
-  { portiere: 'sinistra', seed: 4 },
-  { portiere: 'destra', seed: 1 },
-  { portiere: 'centro', seed: 0 },
+  { portiere: 'sinistra', seed: 56, u: 0.5, v: 0, ms: 700 },
+  { portiere: 'destra', seed: 11, u: -0.5, v: -0.3, ms: 700 },
+  { portiere: 'centro', seed: 56, u: 0, v: 0, ms: 900 },
 ] as const
-const MS = 900
+/** #7DD3F5 */
+const GUANTI = [125, 211, 245]
 
 for (const { width, height, scena } of FORMATI) {
   test.describe(`${width} × ${height}`, () => {
     test.use({ viewport: { width, height }, screen: { width, height } })
 
-    for (const { portiere, seed } of TIRI) {
-      test(`S5 a posa completata, a ${portiere}, i guanti bianchi sono oltre la testa`, async ({ page }) => {
+    for (const { portiere, seed, u, v, ms } of TIRI) {
+      test(`S5 a posa completata, a ${portiere}, i guanti azzurri sono oltre la testa`, async ({ page }) => {
         await page.clock.install({ time: 0 })
         await apriTiro(page, { seed })
         await page.clock.pauseAt(60_000)
-        const r = (await page.locator('#tira').boundingBox())!
-        const centro = { x: r.x + r.width / 2, y: r.y + r.height / 2 }
-        const d = dito(page, undefined, '#tira')
-        await d.appoggia(centro)
-        await page.clock.runFor(MS)
-        await d.alza(centro)
-        await finoAllEsito(page)
-
-        const tiro = creaTiro(creaScenario('rigori', mescola(seed, 0)), { u: 0, v: 0, potenza: potenzaDopo(MS) })
-        while (tiro.istantanea().esito === null) tiro.passo()
-        const { capsula, posa } = tiro.istantanea().portiere!
+        await calcia(page, ms, { u, v })
+        const letti = await page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
+        const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
+        const { corpo, portiere: mossa, svolto } = tiroMostrato(creaScenario('rigori', mescola(seed, 0)), comando)
+        // Il disegno è indietro di un passo più, al massimo, un fotogramma
+        const completata = svolto.piano!.inizioTuffo + 0.2
+        await page.clock.runFor(Math.ceil(1000 * completata) + 21)
+        expect(mossa.stacco - completata, 'non è ancora lo stacco').toBeGreaterThan(0.022)
+        // Potrebbe muoversi ancora di lato: conta l'istante dell'ultimo fotogramma
+        const { capsula, posa } = corpo(completata + 0.012)
         const { da, a, raggio } = capsula
         expect(posa).toBe(1)
         expect(a.x - da.x < -0.5 ? 'sinistra' : a.x - da.x > 0.5 ? 'destra' : 'centro').toBe(portiere)
@@ -70,8 +69,8 @@ for (const { width, height, scena } of FORMATI) {
           )
         }, punti)
         expect(colori).toEqual({
-          guantoSinistro: [255, 255, 255],
-          guantoDestro: [255, 255, 255],
+          guantoSinistro: GUANTI,
+          guantoDestro: GUANTI,
           testa: [255, 217, 184],
         })
       })

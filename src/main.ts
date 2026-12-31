@@ -38,11 +38,13 @@ import {
   portaFocusAlTitolo,
   type Gesti,
 } from './rendering/interfaccia'
+import { creaMovimentoPortiere, type MovimentoPortiere } from './rendering/movimento-portiere'
 import type { MisureCampo } from './rendering/porta'
 import { finoAllaTacca, tacca, type TempoPubblico } from './rendering/pubblico'
 import { disegnaScena, type Strati, type Vista } from './rendering/scena'
 import { creaScia } from './rendering/scia'
 import { creaStrato } from './rendering/strato'
+import { svolgi } from './simulazione/svolgimento'
 import { creaTiro, creaVolo, istantaneaIniziale, piediBarriera, type Istantanea, type Volo } from './simulazione/tiro'
 
 const MISURE_CAMPO: MisureCampo = {
@@ -68,6 +70,8 @@ function avviaGioco(radice: HTMLElement): void {
   /** null finché non si sceglie la modalità. */
   let istantanea: Istantanea | null = null
   let volo: Volo | null = null
+  /** Come finirà il tiro in corso e che cosa farà il portiere: si sa dal rilascio, ma si mostra solo a suo tempo. */
+  let previsto: { finale: Istantanea; portiere: MovimentoPortiere } | null = null
   /** Secondi mostrati dalla partenza del tiro: continuano dopo l'esito, per il movimento finale. */
   let tempoTiro = 0
   /** Dall'esito in poi. */
@@ -104,7 +108,8 @@ function avviaGioco(radice: HTMLElement): void {
 
   function aggiorna() {
     const potenza = stato.fase === 'scelta' ? 0 : stato.comando.potenza
-    aggiornaSchermataGioco(schermata, stato, gesti, { percentuale: percentuale(potenza), annulla: siAnnulla(potenza) })
+    const mostrata = { percentuale: percentuale(potenza), annulla: siAnnulla(potenza) }
+    aggiornaSchermataGioco(schermata, stato, gesti, mostrata, previsto?.portiere.presa != null)
   }
   /** Con il movimento ridotto è sempre fermo, anche al gol; sotto "Ruota il telefono" si sospende (D47). */
   const pubblicoAnimato = () => !movimentoRidotto() && inVerticale()
@@ -117,21 +122,22 @@ function avviaGioco(radice: HTMLElement): void {
     if (stato.fase === 'scelta' || !istantanea) return
     const { scenario } = stato
     const { modalita, partenza } = scenario
+    const t = tempoMostrato()
+    const portiere = previsto?.portiere
     // Dopo l'esito la simulazione è finita, ma il portiere completa il movimento e i giocatori a metà del salto tornano a
-    // terra (design §4)
-    const mostrata = movimento
-      ? {
-          ...istantanea,
-          portiere: volo?.portiereMostrato(tempoMostrato()) ?? null,
-          barriera: piediBarriera(scenario, tempoMostrato()),
-        }
-      : istantanea
+    // terra (design §4). Il portiere se ne stacca già al tocco o alla fine del tuffo (S16)
+    const mostrata = {
+      ...istantanea,
+      portiere: portiere && (movimento || t >= portiere.stacco) ? portiere.portiere(t) : istantanea.portiere,
+      barriera: movimento ? piediBarriera(scenario, t) : istantanea.barriera,
+    }
     const vista: Vista = {
       modalita,
       partenza,
       istantanea: mostrata,
       scia: scia.punti(),
       fine: movimento && { movimento, tempo: secondiDallaFine() },
+      tenuto: portiere?.pallone(t) ?? null,
       pubblico: statoPubblico(),
     }
     taccaVista = tacca(vista.pubblico)
@@ -163,8 +169,9 @@ function avviaGioco(radice: HTMLElement): void {
   function secondiDallaFine() {
     return Math.max(0, tempoTiro - DT - (istantanea?.tempo ?? 0))
   }
-  /** Dopo l'esito, secondi dalla partenza del tiro che la scena mostra. */
+  /** Secondi dalla partenza del tiro che la scena mostra. */
   function tempoMostrato() {
+    if (!movimento) return volo?.tempo() ?? 0
     return (istantanea?.tempo ?? 0) + secondiDallaFine()
   }
   function barrieraATerra() {
@@ -172,7 +179,11 @@ function avviaGioco(radice: HTMLElement): void {
     return tempoMostrato() >= fineSalto(stato.scenario.barriera)
   }
   function portiereFermo() {
-    return volo === null || tempoMostrato() >= volo.fermoDa()
+    return previsto === null || tempoMostrato() >= previsto.portiere.fine
+  }
+  /** Il portiere ha il pallone in mano. */
+  function palloneTenuto() {
+    return (previsto?.portiere.pallone(tempoMostrato()) ?? null) !== null
   }
   function chiediFotogramma() {
     clearTimeout(attesaPubblico)
@@ -204,26 +215,36 @@ function avviaGioco(radice: HTMLElement): void {
    * ferma quando la pagina è nascosta.
    */
   function avanzaScena(secondi: number) {
+    // Sotto "Ruota il telefono" l'esito non si vede: movimento e attesa riprendono insieme in verticale
+    if (stato.fase === 'esito' && !inVerticale()) {
+      chiediFotogramma()
+      return
+    }
     const passati = Math.min(secondi, FOTOGRAMMA_MASSIMO)
     tempoTiro += passati
-    // Sotto "Ruota il telefono" l'esito non si vede: l'attesa riprende in verticale
-    if (stato.fase === 'esito' && inVerticale()) esitoVisto += passati
+    if (stato.fase === 'esito') esitoVisto += passati
     if (stato.fase === 'volo' && volo) {
       istantanea = volo.avanza(secondi)
+      // Dopo una presa l'esito si mostra appena il pallone è bloccato (D54): è quello del tiro già svolto
+      if (previsto?.portiere.presa && istantanea.tempo >= previsto.portiere.esito - DT / 2) {
+        istantanea = { ...previsto.finale, tempo: previsto.portiere.esito }
+      }
       if (istantanea.esito !== null) {
-        movimento = creaFineTiro(istantanea, MISURE_CAMPO, !movimentoRidotto())
+        movimento = creaFineTiro(istantanea, MISURE_CAMPO, !movimentoRidotto(), previsto?.portiere.spinta)
         esitoVisto = 0
         stato = riduci(stato, { tipo: 'concludi', esito: istantanea.esito, uscita: istantanea.uscita })
         aggiorna()
       }
     }
     if (!scenaFerma) {
-      scia.invecchia(passati)
-      lasciaScia()
+      // Con il pallone in mano la scia si dissolve in metà tempo e non si allunga più (D55)
+      const tenuto = palloneTenuto()
+      scia.invecchia(tenuto ? 2 * passati : passati)
+      if (!tenuto) lasciaScia()
       disegna()
       scenaFerma =
         movimento !== null &&
-        secondiDallaFine() >= movimento.durata &&
+        (tenuto || secondiDallaFine() >= movimento.durata) &&
         portiereFermo() &&
         barrieraATerra() &&
         scia.punti().length === 0
@@ -249,6 +270,7 @@ function avviaGioco(radice: HTMLElement): void {
     cancelAnimationFrame(fotogrammaRichiesto)
     stato = riduci(stato, evento)
     volo = null
+    previsto = null
     movimento = null
     if (stato.fase !== 'scelta') istantanea = istantaneaIniziale(stato.scenario)
     scia.svuota()
@@ -266,6 +288,10 @@ function avviaGioco(radice: HTMLElement): void {
     stato = riduci(stato, evento)
     if (stato.fase === 'volo') {
       volo = creaVolo(creaTiro(stato.scenario, stato.comando))
+      const svolto = svolgi(stato.scenario, stato.comando)
+      const { posizione } = creaFineTiro(svolto.finale, MISURE_CAMPO, false)
+      const portiere = creaMovimentoPortiere(svolto, { ridotto: movimentoRidotto() }, posizione)
+      previsto = portiere && { finale: svolto.finale, portiere }
       tempoTiro = 0
       scenaFerma = false
       ultimoIstante = performance.now()

@@ -130,7 +130,7 @@ for (const { width, height, scena } of FORMATI) {
           for (const [elemento, tinta, minimo] of [
             ['pallone', '#F4F6F8', 4.5],
             ['maglia', '#FFC53D', 3],
-            ['guanti', '#FFFFFF', 3],
+            ['guanti', '#7DD3F5', 3],
           ] as const) {
             expect(contrasto(luminanzaDi(tinta), m.riquadro), `${quando}: ${elemento}`).toBeGreaterThanOrEqual(minimo)
           }

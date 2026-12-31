@@ -2,13 +2,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { mescola } from '../../src/comune/casuale'
 import { interpola } from '../../src/comune/vettori'
 import { potenzaDopo } from '../../src/gioco/potenza'
-import { creaFineTiro, visibili, type Situazione } from '../../src/rendering/fine-tiro'
+import { visibili, type Situazione } from '../../src/rendering/fine-tiro'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { creaTiro } from '../../src/simulazione/tiro'
 import { apriRegistrando as apri, scartoPortiere, type Finestra, type Punto } from '../supporto/disegni'
 import { dito } from '../supporto/gesti'
 import { MISURE } from '../supporto/misure'
+import { tiroMostrato } from '../supporto/movimento'
 import { ridisegniMassimi, senzaPubblico } from '../supporto/pubblico'
 import { ATTESA, dopoLEsito } from '../supporto/serie'
 
@@ -34,16 +35,17 @@ const TIRI: Tiro[] = [
   { nome: 'palo che torna in campo', situazione: 'C', rete: false, seed: 2, u: 0.5, v: -0.378, ms: 900 },
   { nome: 'parata respinta', situazione: 'C', rete: false, seed: 0, u: 0.5, v: 0.2, ms: 360 },
   { nome: 'parata trattenuta', situazione: 'D', rete: false, seed: 228, u: 0.4, v: -0.6, ms: 360 },
+  { nome: 'palo fermo sulla traversa', situazione: 'D', rete: false, seed: 620116, u: -0.02, v: -0.72, ms: 311 },
 ]
 
 const dati = (page: Page) => page.locator('#gioco').evaluate((e) => ({ ...(e as HTMLElement).dataset }))
 const immagine = (page: Page) => page.locator('#scena').evaluate((e) => (e as HTMLCanvasElement).toDataURL())
 const quantiDisegni = (page: Page) => page.evaluate(() => (window as Finestra).fotogrammi.length)
 
-/** Tira e dà il tiro simulato, il movimento atteso e l'istante della partenza. */
+/** Tira e dà la fine simulata, il movimento atteso, quando compare l'esito e l'istante della partenza. */
 async function tira(page: Page, { nome, u, v, ms, seed, situazione }: Tiro, { indice = 0, ridotto = false } = {}) {
-  const pallone = (await page.locator('#pallone').boundingBox())!
-  const punto = { x: pallone.x + (pallone.width / 2) * (1 + u), y: pallone.y + (pallone.height / 2) * (1 - v) }
+  const area = (await page.locator('#pallone').boundingBox())!
+  const punto = { x: area.x + (area.width / 2) * (1 + u), y: area.y + (area.height / 2) * (1 - v) }
   await dito(page).appoggia(punto)
   await dito(page).alza(punto)
   const r = (await page.locator('#tira').boundingBox())!
@@ -62,16 +64,14 @@ async function tira(page: Page, { nome, u, v, ms, seed, situazione }: Tiro, { in
   })
   const letti = await dati(page)
   const comando = { u: Number(letti.u), v: Number(letti.v), potenza: potenzaDopo(ms) }
-  const tiro = creaTiro(creaScenario('rigori', mescola(seed, indice)), comando)
-  while (tiro.istantanea().esito === null) tiro.passo()
-  const finale = tiro.istantanea()
-  const movimento = creaFineTiro(finale, MISURE, !ridotto)
+  const { svolto: { finale }, portiere, fine: movimento, pallone, corpo } = tiroMostrato(creaScenario('rigori', mescola(seed, indice)), comando, { ridotto })
   expect(movimento.situazione).toBe(situazione)
   if (nome.startsWith('parata')) expect(finale.esito).toBe('Parata')
-  return { tiro, finale, movimento, partenza, comando }
+  // Dopo una presa l'esito compare prima della fine della simulazione (S16.12)
+  return { finale, movimento, portiere, pallone, corpo, esito: portiere.esito, partenza, comando }
 }
 
-/** Fino a `ms` dopo la fine della simulazione. */
+/** Fino a `ms` dopo la comparsa dell'esito. */
 const finoA = (page: Page, tempo: number, ms: number) => page.clock.runFor(Math.round(tempo * 1000 + ms))
 
 async function registrati(page: Page) {
@@ -99,20 +99,20 @@ for (const { width, height, scena } of FORMATI) {
       test(`S7.1 S7.2 S7.3 ${caso.nome}: situazione ${caso.situazione}`, async ({ page }) => {
         await senzaPubblico(page)
         await apri(page, caso.seed)
-        const { tiro, finale, movimento, partenza } = await tira(page, caso)
+        const { finale, movimento, portiere, pallone, corpo, esito, partenza } = await tira(page, caso)
         // 1,9 s di movimento più un passo e un fotogramma; poi ferma finché si prepara il tiro successivo
-        await finoA(page, finale.tempo, 1930)
+        await finoA(page, esito, 1930)
         const ferma = await immagine(page)
         const disegni = await quantiDisegni(page)
         await finoAPrimaDelNuovoTiro(page)
         expect((await immagine(page)) === ferma, 'scena ferma da 1,93 s dopo l\'esito').toBe(true)
         expect(await quantiDisegni(page)).toBe(disegni)
 
-        // data-esito appena la simulazione finisce, con il riquadro
+        // data-esito appena la simulazione finisce, o il pallone è bloccato, con il riquadro
         const { fotogrammi, esitoVisto } = await registrati(page)
         expect((await dati(page)).esito).toBe(finale.esito)
         await expect(page.locator('#esito .titolo')).toBeVisible()
-        const ritardo = esitoVisto - partenza - finale.tempo * 1000
+        const ritardo = esitoVisto - partenza - esito * 1000
         expect(ritardo).toBeGreaterThan(-1)
         expect(ritardo).toBeLessThanOrEqual(21)
 
@@ -123,24 +123,28 @@ for (const { width, height, scena } of FORMATI) {
         const dopo = fotogrammi.filter((f) => f.esito !== '')
         expect(dopo.length).toBeGreaterThan(20)
         const fermo = dopo.at(-1)!.portiere
-        if (finale.esito === 'Parata') expect(tiro.fermoDa()).toBe(finale.tempo)
         const mossi: number[] = []
+        // Prima dell'esito il portiere segue la simulazione fino allo stacco, poi il suo movimento
+        for (const f of fotogrammi.filter((f) => f.esito === '')) {
+          const t = Math.max(0, (f.t - partenza) / 1000 - DT)
+          expect(scartoPortiere(f, corpo(t), p), `portiere a ${t} dalla partenza`).toBeLessThan(0.1)
+          expect(f.parata, 'bordo bianco solo con l\'esito').toBe(false)
+        }
         for (const f of dopo) {
-          const t = Math.max(0, (f.t - partenza) / 1000 - DT - finale.tempo)
-          const attesi = visibili(movimento, t, p, MISURE)
+          const t = Math.max(0, (f.t - partenza) / 1000 - DT - esito)
+          const attesi = portiere.presa ? { pallone: true } : visibili(movimento, t, p, MISURE)
           // Ai bordi delle regole basta un millisecondo di differenza
-          if ([-0.002, 0.002].every((e) => visibili(movimento, Math.max(0, t + e), p, MISURE).pallone === attesi.pallone)) {
+          if (portiere.presa || [-0.002, 0.002].every((e) => visibili(movimento, Math.max(0, t + e), p, MISURE).pallone === attesi.pallone)) {
             expect(f.pallone !== null, `pallone disegnato a ${t}`).toBe(attesi.pallone)
           }
-          if (f.pallone) expect(distanza(f.pallone, p.proietta(movimento.posizione(t))), `pallone a ${t}`).toBeLessThan(1)
+          if (f.pallone) expect(distanza(f.pallone, p.proietta(pallone(esito + t))), `pallone a ${t}`).toBeLessThan(1)
           if (caso.situazione === 'B') {
             for (const q of [f.pallone, f.ombra]) if (q) expect(inPorta(q), `in porta a ${t}`).toBe(false)
           }
-          if (caso.situazione === 'D') expect(f.pallone).toEqual(dopo[0]!.pallone)
-          // Il portiere completa il tuffo iniziato e poi è fermo: dopo una parata, dal primo fotogramma
-          expect(scartoPortiere(f, tiro.portiereMostrato(finale.tempo + t)!, p), `portiere a ${t}`).toBeLessThan(0.1)
-          const resto = tiro.fermoDa() - finale.tempo
-          if (resto === 0 || t > resto + 0.002) expect(f.portiere === fermo, `portiere fermo a ${t}`).toBe(true)
+          // Il portiere cade, si rialza ed è fermo, con ogni esito
+          expect(scartoPortiere(f, corpo(esito + t), p), `portiere a ${t}`).toBeLessThan(0.1)
+          if (esito + t > portiere.fine + 0.002) expect(f.portiere === fermo, `portiere fermo a ${t}`).toBe(true)
+          expect(f.parata).toBe(finale.esito === 'Parata')
           if (f.rete !== '') mossi.push(t)
         }
         expect(fotogrammi.filter((f) => f.esito === '').every((f) => f.rete === '')).toBe(true)
