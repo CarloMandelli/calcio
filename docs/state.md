@@ -1,6 +1,6 @@
 # Stato
 Fase: scena più realistica e animata (D37-D61); online la versione 1.0.14 con il tuffo nuovo (suite E2E sul sito verde)
-Card corrente: #59 (aspetto di portiere e barriera), PR #71 aperta, tester OK sulla 1.0.17; in corso lo sviluppatore: test:prese secondo D63, ottava parte WebKit, test dei limiti di D64 (S17.7). Poi unire, deploy e prova dell'utente sull'iPhone
+Card corrente: #59 (aspetto di portiere e barriera), PR #71, tester OK, versione 1.0.20 con CI verde; ultimo ritocco dello sviluppatore: conteggio (b) di S17.7 nel test (D64). Poi unire, deploy, suite E2E sul sito e prova dell'utente sull'iPhone
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #59 (aspetto di portiere e barriera, S17 approvata), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
