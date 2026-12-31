@@ -213,15 +213,16 @@ function ingombro(portiere: Portiere): { sporgenza: number; quota: number } {
   return { sporgenza, quota }
 }
 
-it('S5 per ogni posa la figura sta nella capsula, con al massimo 0,10 m di sporgenza, e mai sotto terra', () => {
+// In due parti: insieme, su una macchina lenta della CI, superano i 30 s
+it.each([0, 10])('S5 per ogni posa la figura sta nella capsula, con al massimo 0,10 m di sporgenza, e mai sotto terra: dieci seed da %i', (primo) => {
   let sporgenza = 0
   let quota = Infinity
   const pose = new Set<number>()
   for (const c of TIRI)
-    for (let seed = 0; seed < 20; seed++) {
+    for (let seed = primo; seed < primo + 10; seed++) {
       const tiro = creaTiro(creaScenario('rigori', seed), c)
-      for (let passo = 0; tiro.istantanea().esito === null; passo++) {
-        const portiere = tiro.istantanea().portiere!
+      for (let passo = 0, ora = tiro.istantanea(); ora.esito === null; passo++, ora = tiro.istantanea()) {
+        const portiere = ora.portiere!
         // In preparazione e a tuffo finito basta un passo ogni 3
         if (passo % 3 === 0 || (portiere.posa > 0 && portiere.posa < 1)) {
           const visto = ingombro(portiere)
