@@ -1,6 +1,6 @@
 # Architettura
 
-Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; nel codice dalla PR #65, versione 1.0.7, con le differenze indicate. **[E32]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.7 con il pubblico della #58; nel codice dalla PR #68, versione 1.0.12, con le differenze indicate. **[E33]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.12 con il tuffo della #66; nel codice dalla PR #70, versione 1.0.14, con le differenze indicate. **[CI31]**: letto nei log della CI, PR #65. **[CI32]**: lo stesso, PR #68. **[CI33]**: PR #70 e pubblicazione della 1.0.14. **[E34]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.14 con le figure della #59; nel codice dalla PR #71, versione 1.0.16: le tabelle danno i valori del codice, salvo dove è scritto prototipo. **[CI34]**: PR #71, due corse.
+Fonte: `docs/spec.md`. Etichette: **[V]** verificato il 2026-12-26 con prove usa e getta, **[S]** stima o scelta da confermare durante lo sviluppo. **[P27]**: misurato il 2026-12-27 su una copia usa e getta di `src/` con le regole nuove dei §4 e §5. Sono nel codice dalle card #34, #35 e #12. **[P29]**: misurato il 2026-12-29 su una copia usa e getta del ramo `card/12`, con barriera e portiere delle punizioni scritti secondo i §4-§6; nel codice dalle card #13 e #14. **[P30]**: misurato il 2026-12-30 su una copia usa e getta di `src/` con il tuffo a tempo del §5 (D26); nel codice dalla card #53, che conferma i valori. **[CI29]**: letto il 2026-12-29 nei log della CI, PR #45 e #46. **[CI30]**: letto il 2026-12-30 nei log della CI, sette corse della #53, della #17 e di `main`. **[E30]**: misurato il 2026-12-30 su una copia usa e getta della versione 1.0.1 con l'erba della #60. Nel codice dalla PR #64, versione 1.0.3, con gli stessi valori. **[E31]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.3 con la porta della #62; nel codice dalla PR #65, versione 1.0.7, con le differenze indicate. **[E32]**: misurato il 2026-12-30 su una copia usa e getta della 1.0.7 con il pubblico della #58; nel codice dalla PR #68, versione 1.0.12, con le differenze indicate. **[E33]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.12 con il tuffo della #66; nel codice dalla PR #70, versione 1.0.14, con le differenze indicate. **[CI31]**: letto nei log della CI, PR #65. **[CI32]**: lo stesso, PR #68. **[CI33]**: PR #70 e pubblicazione della 1.0.14. **[E34]**: misurato il 2026-12-31 su una copia usa e getta della 1.0.14 con le figure della #59; nel codice dalla PR #71, versione 1.0.16: le tabelle danno i valori del codice, salvo dove è scritto prototipo. **[CI34]**: PR #71, due corse. **[CI35]**: PR #71, corse delle versioni 1.0.19 e 1.0.20, con WebKit in otto parti.
 
 ## 1. Stack
 
@@ -46,6 +46,7 @@ tests/
   e2e/                       *.spec.ts
   a-richiesta/               punizioni-fuori-griglia.test.ts: S8.5, fuori da npm test (dalla #53, §8);
                              prese.test.ts: S16.9 e S16.13 (dalla #66, §8);
+                             tocco.test.ts: S17.7 (dalla #59, §8);
                              fluidita.spec.ts: S12.7, S15.17, S15.19, S16.23, S17.25
   supporto/                  griglia, misura della difficoltà, stato pronto, canvas finto, sagome e figure, gesti e
                              serie Playwright
@@ -685,7 +686,7 @@ creaGiocatori(creaCanvas: () => HTMLCanvasElement): Giocatori
 
 **Rapporto con le sagome.** Le capsule non cambiano, e con loro contatti, presa, pallone tenuto e S16.9, che si misura tra pallone e **capsula** disegnata. **[V]** Sviluppatore, 200.000 tiri per modalità contro la 1.0.14: nessuna differenza in stacco, presa o respinta, tempi, corpo, pallone tenuto ed esito.
 - La figura si adatta alla sagoma, non il contrario. Il portiere in piedi è alto 2,10 m perché la sagoma lo è: più basso, il pallone rimbalzerebbe sopra la testa.
-- Le mani lungo il corpo, a 0,49 dell'altezza e 0,62 da piegato, stanno in `figura-portiere.ts` e le legge anche il movimento: cambiarle vuol dire rilanciare i test di S16 e `test:prese`.
+- Le mani lungo il corpo, a 0,49 dell'altezza e 0,62 da piegato, stanno in `figura-portiere.ts` e le legge anche il movimento: cambiarle vuol dire rilanciare i test di S16, `test:prese` e `test:tocco`.
 - Le regole della presa **non** si ricavano dalla figura: vedi "Presa o respinta".
 - A braccia tese i guanti arrivano oltre il polso, fino in punta alla capsula: senza, la punta resterebbe scoperta.
 - Al centro, dove la capsula è più larga, spalle, busto e piedi si allargano un po', i gomiti si aprono e le mani si avvicinano.
@@ -704,7 +705,7 @@ creaGiocatori(creaCanvas: () => HTMLCanvasElement): Giocatori
 
 - **I margini sono stretti:** 0,2 punti in piedi, 0,5 da piegato e per il giocatore 4. S17.7 decide la corporatura: braccia, vita, pantaloncini e gambe non si assottigliano senza rimisurare con `s17-figure.test.ts`, che dura pochi secondi.
 - **Casi accettati dall'utente (D62).** Al centro la sagoma è larga 0,60 m e alta 2,50, più di un uomo a braccia alzate: qualche pallone è respinto appena fuori dal corpo. Tra due teste vicine, sopra le spalle, restano circa 0,27 m e il pallone, largo 0,22, è respinto lo stesso.
-- Nel tuffo le spalle, 0,50 m, sono più larghe della sagoma, 0,40: un pallone che passa accanto può sovrapporsi al bordo della figura, al massimo di 0,07 m e in meno del 3% di questi passaggi (`s5-tocco-visibile`).
+- Nel tuffo le spalle, 0,50 m, sono più larghe della sagoma, 0,40: un pallone che passa accanto può sovrapporsi al bordo della figura, al massimo di 0,07 m e in meno del 3% di questi passaggi (`s5-tocco-visibile`, rigori). I limiti di S17.7 (D64) si contano invece su tutti i tiri, portiere e barriera insieme: vedi §8.
 
 **Giocatori come immagini pronte.** Ridisegnarli sulla scena a ogni fotogramma non regge: nel prototipo le punizioni scendevano a 86-89% di intervalli fluidi. In tiro ogni giocatore è rigido, quindi:
 - ha un'immagine per posto, preparata una volta e copiata a pixel interi. La chiave è quella del terreno più le posizioni `x` e `z` di tutta la barriera;
@@ -962,11 +963,13 @@ Tempi di `npm test`, solo Vitest. La CI ha 4 processori e quindi 3 worker **[S]*
 | Con la #47, 627 test (PR #50) | - | - | job `unit` intero 162-175 s |
 | Con il tuffo a tempo e la #17, 727-729 test **[CI30]** | - | - | 95-192 s; job `unit` intero 103-203 s |
 | Con le figure della #59, 972 test **[CI34]** | - | - | `npm test` intero 206-231 s; job `unit` 219-239 s |
+| Con i test del tester, 977 test, 1.0.20 **[CI35]** | - | - | job `unit` intero 255 s |
 
 - In CI conta soprattutto la macchina assegnata: gli stessi 447 test sono durati da 39 a 67 s. I 47 test di `s6-punizioni` pesano 1,6 s: i 68,5 s non sono un peggioramento dovuto alla card.
 - **[CI29]** In CI S8.1 dura 11-27 s, S8.4 13-32 s, S8.2 16-44 s per zona. **[CI30]** Con il tuffo a tempo: S8.1 8-19 s, S8.4 13-36 s, S8.2 16-50 s per zona, S5.14 6-19 s per i rigori e 3-13 s per ogni partenza delle punizioni. Il margine sui 60 s di S8.2 è di circa 10 s.
 - **S8.2 [P29]:** 73.000-85.000 tiri per zona, 8-11 s per zona in locale, circa 27 s di calcolo in tutto.
-- **`npm test` non va diviso in più job.** **[CI30]** Il job `unit` dura 103-203 s, il job WebKit più lento 206-258 s: in tutte e sette le corse è ancora WebKit a decidere l'attesa, nel caso più stretto per 22 s. **[CI34]** Con la #59: `unit` 219-239 s, WebKit 293-304. Si divide, con `vitest run --shard` in una matrice come per gli E2E, solo se `unit` diventa il job più lento o se un test di difficoltà supera in CI i 60 s. `npm test` completo in locale resta un comando solo.
+- **`npm test` resta in un job solo, per ora.** **[CI35]** `unit` è il job più lento, 255 s contro i 227 di WebKit: dividerlo accorcerebbe l'attesa di soli 28 s, e il job è sotto l'obiettivo di 300.
+- **Si divide in due**, con `vitest run --shard` in una matrice, se `unit` supera 300 s in due corse o un test di difficoltà supera in CI i 60 s. Essere il job più lento non basta più. In locale `npm test` resta completo.
 
 ### Portiere: riconoscere la zona e provare i tempi (D26)
 **Zona scelta.** Non si legge più a 0,3 s dal calcio: lì il portiere può essere ancora in preparazione. Un solo aiuto in `tests/supporto/portiere.ts` ricava il piano con `pianificaPortiere` e guarda `portiereAl(piano, 10)`, cioè il corpo a tuffo finito: verticale è centro, inclinato è un lato. Non si aspetta l'istantanea finale: se il tiro finisce prima, il tuffo è a metà. I test non leggono `piano.zona` da solo, che non prova il movimento.
@@ -1196,7 +1199,7 @@ I tiri di prova sono un campione della griglia di S8, a seed fissi, in entrambe 
 | Oltre 0,30 s, senza gol | 1 su 50.000, cioè 8 | 3 casi, fino a 7,5 cm | 1, fino a 20,6 cm; 2 |
 
 - I tre limiti valgono ciascuno per conto suo. I casi oltre 0,30 s **non hanno più un tetto di profondità a parte**: vale quello generale di 0,30 m (D63).
-- Il caso da 20,6 cm (rigori, seed 175483, 0,34 s) è identico nella 1.0.14. Nella PR #71 il test ha ancora il vecchio tetto di 0,10 m, quindi nei rigori fallisce: lo sviluppatore lo toglie dopo la verifica.
+- Il caso da 20,6 cm (rigori, seed 175483, 0,34 s) è identico nella 1.0.14. È ammesso da D63: con la 1.0.20 `npm run test:prese` passa per intero.
 - Sulla griglia i limiti restano più stretti: 0,10 m e nessun caso senza gol. Nella presa nessuna eccezione, in entrambe le prove.
 - Si rilancia se cambiano `movimento-portiere.ts`, `LIMITI`, il portiere simulato o il lancio.
 - `disegni.ts` distingue l'ombra del portiere da quella del pallone dall'opacità. `riconosciFascia` riconosce il ridisegno della sola fascia da un `clip` senza regola su `#scena`: ogni altro ritaglio deve indicarla (`'evenodd'`, `'nonzero'`).
@@ -1211,8 +1214,11 @@ I tiri di prova sono un campione della griglia di S8, a seed fissi, in entrambe 
 | S17.2, S17.4 | `s17-figure.spec.ts` | In mira, nei quattro formati, rigore e tre zone: tinta di ogni pezzo in luce e in ombra. Le tinte attese sono scritte nel test |
 | S17.5 | `s17-figure.test.ts` (U), `s7-serie`, `s6-punizioni` | U: ogni coppia differisce in due aspetti; il posto decide il giocatore, da ogni partenza e nel salto. E: carnagione di ciascuno, anche nel tiro successivo |
 | S17.6, S17.7 | `s17-figure.test.ts` (U) | Copertura, sporgenza e varchi nelle pose della tabella e nel tuffo a sei valori di `posa`; sporgenza, prato e varchi su tiri veri fino allo stacco. In piedi sporge al massimo di 0,07 m. Una prova toglie un braccio e metà busto e pretende che il varco si trovi |
+| S17.6, S17.7 sul pallone che passa accanto (D64) | `s17-tocco.test.ts` (U) | 4.000 tiri per modalità. Nel tuffo: mai oltre 0,10 m, per non più di due fotogrammi, e il pallone respinto è sulla figura. In tutto il tiro, portiere e barriera: i limiti di S17.7 |
+| S17.7, campione intero (D64) | `tests/a-richiesta/tocco.test.ts`, `npm run test:tocco` | 40.000 tiri per modalità: vedi sotto |
 | S17.8 | `s17-figure.test.ts` (U) | Tiri veri, tutte le pose di S16: stessi pezzi e materiali, nessuno scatto di contorni e ombre a 10⁻⁵ s di distanza, anche allo stacco; scarpe intere sul prato; misure da chinato. Ginocchia: `s16-caduta` |
 | S17.3, S17.8, S17.10 | `s17-figure.spec.ts` | Tinte e testa anche in volo, a terra e in piedi con il pallone |
+| S17.8, S17.5, S6.6 | `s17-figure-pose.spec.ts` | Stesse tinte di capelli, pelle e divisa in ogni posa; nel salto i giocatori sono gli stessi pixel che a terra, solo più in alto; dopo la rotazione del telefono le figure sono identiche |
 | S17.9 | `s16-*`, `s5-*` | Soglie di S16 invariate |
 | S17.10 | `s17-figure.spec.ts`, `s13-prato`, `s15-pubblico` | Testa: almeno metà dei punti del contorno a 3:1 contro lo sfondo accanto, letto dagli strati di terreno e pubblico. Bordo della barriera: chiaro in almeno il 98% dei punti, anche tra due vicini. Maglia, guanti in luce e in ombra e bordo contro i riquadri peggiori |
 | S17.11 | `s6-figura-barriera.test.ts`, `s16-tuffo.spec.ts` | Ombre a terra, come prima |
@@ -1225,7 +1231,9 @@ I tiri di prova sono un campione della griglia di S8, a seed fissi, in entrambe 
 - In aria lo scarto ammesso per i giocatori è 0,75 px invece di 0,1, perché le immagini si copiano a pixel interi; a terra resta 0,1.
 - `s5-tocco-visibile` è cambiato in due punti: per chi è al centro il pallone può fermarsi fino a 2,5 px dalla figura, prima 1,5 (D62); un pallone che passa accanto può sovrapporsi fino a 0,07 m, prima 0, in meno del 3% dei casi.
 
-**Tempi in CI.** 416 test per motore, da 410; i sei nuovi durano in WebKit 3-14 s l'uno. Unit test: 972.
+**Pallone che passa accanto, limiti di D64.** `tests/supporto/tocco.ts` conta i tiri in cui il pallone, senza toccare la sagoma, si sovrappone a portiere, barriera o almeno uno dei due. Ammessi, per modalità: 2 tiri su 100, 5 su 1.000 oltre 0,05 m, mai oltre 0,10 m. In `npm test` restano 4.000 tiri per modalità; `test:tocco` ne prova 40.000 e si rilancia se cambiano le figure, il tuffo, il salto della barriera o il lancio.
+
+**Tempi in CI.** 425 test per motore, da 410 prima della #59. Unit test: 977.
 
 ## 9. Contratto npm e pubblicazione
 
@@ -1237,6 +1245,7 @@ I tiri di prova sono un campione della griglia di S8, a seed fissi, in entrambe 
 | `npm run build` | `tsc --noEmit && vite build`, output in `dist/` |
 | `npm run test:difficolta` | `vitest run --mode difficolta --reporter=verbose`, solo S8.5, a richiesta |
 | `npm run test:prese` (#66) | `vitest run --mode prese --reporter=verbose`, S16.9 e S16.13 sulla griglia e S16.9 su 400.000 tiri per modalità; circa un quarto d'ora, a richiesta |
+| `npm run test:tocco` (#59) | `vitest run --mode tocco --reporter=verbose`, S17.7 su 40.000 tiri per modalità, a richiesta |
 | `npm run test:fluidita` (#60) | `playwright test --config playwright.fluidita.config.ts`: S12.7 con gol, presa, respinta e barriera, S15.19, a richiesta |
 | `prepare` (S11) | attiva l'hook della versione; lo esegue npm da solo con `npm ci` e `npm install` |
 
@@ -1309,10 +1318,10 @@ A differenza dello script di partenza, se non può aumentare il numero ferma il 
 - S11.7 e la seconda parte di S11.3 sono manuali.
 
 ### CI
-Il workflow è `.github/workflows/deploy.yml`: dieci job di prova in parallelo, `unit` e nove E2E, poi `deploy`. Prima della #33 un job unico durava circa 13 minuti.
+Il workflow è `.github/workflows/deploy.yml`: undici job di prova in parallelo, `unit` e dieci E2E, poi `deploy`. Prima della #33 un job unico durava circa 13 minuti.
 
 1. Job `unit`: `npm ci`, `npm test`, `npm run build` e, su `main`, caricamento di `dist` per Pages.
-2. Nove job `e2e`: Chromium in 2 parti, WebKit in 7. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno gira nell'immagine ufficiale di Playwright, che contiene già i browser, ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
+2. Dieci job `e2e`: Chromium in 2 parti, WebKit in 8. WebKit su Linux disegna senza scheda grafica ed è più lento. Ognuno gira nell'immagine ufficiale di Playwright, che contiene già i browser, ed esegue `npm run test:e2e -- --project=<browser> --shard=<parte>/<parti>`. Nella matrice devono esserci tutte le parti di ogni browser, altrimenti dei test non girano. `fail-fast: false`, così un errore non nasconde gli altri.
 3. `timeout-minutes: 8` su tutti i job (#47): il doppio della durata normale del più lento. Prima dell'immagine di Playwright un'installazione lenta lo superava: vedi "Browser già pronti".
 4. `deploy` richiede `unit` ed `e2e` insieme: nulla si pubblica se manca un pezzo.
 5. `paths-ignore` su `push` e `pull_request` per `docs/**`, `**/*.md` e `.claude/**`: nessun test legge quei file. Se l'elenco cambia, cambia anche in `.githooks/pre-commit`.
@@ -1323,22 +1332,20 @@ Il workflow è `.github/workflows/deploy.yml`: dieci job di prova in parallelo, 
 Playwright divide per **numero** di test, non per durata, e quelli lunghi sono vicini (`s3-tiro-limiti`, `s7-*`): parti uguali durerebbero tempi molto diversi. Prima della #37, con 3 parti uguali, il job più lento era arrivato a 376 s. I pesi stanno in un solo punto, nel passo che lancia i test:
 ```yaml
 env:
-  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '86:32:52:71:41:49:85' || '1:1' }}
+  PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '85:39:50:54:61:29:42:65' || '1:1' }}
 ```
-Sette parti WebKit, in secondi, avvio del contenitore compreso:
+Otto parti WebKit, in secondi, avvio del contenitore compreso **[CI35]**:
 
-| Corsa | unit | Chromium 1/2 | 2/2 | WebKit 1/7 | 2/7 | 3/7 | 4/7 | 5/7 | 6/7 | 7/7 | Più lento, E2E |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| PR #70 **[CI33]** | 254 | 168 | 219 | 197 | 221 | 174 | 226 | 164 | 190 | 210 | 226 |
-| `main`, stesso codice **[CI33]** | 144 | 207 | 160 | 180 | 176 | 184 | 200 | 173 | 233 | 214 | 233 |
-| PR #71, pesi della #66 **[CI34]** | 219 | 239 | 221 | 254 | 220 | 156 | **304** | 272 | 191 | 214 | 304 |
-| PR #71, pesi nuovi **[CI34]** | 239 | 192 | 209 | 193 | 191 | **293** | 189 | 164 | 274 | 292 | 293 |
+| Corsa, PR #71 | unit | Chromium 1/2 | 2/2 | WebKit 1/8 | 2/8 | 3/8 | 4/8 | 5/8 | 6/8 | 7/8 | 8/8 | Più lento, E2E |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1.0.19 | 309, un test oltre i 30 s | 166 | 229 | 181 | 258 | 187 | 227 | 217 | 183 | 226 | 214 | 258 |
+| 1.0.20 | 255 | 192 | 188 | 227 | 215 | 168 | 183 | 220 | 214 | 187 | 205 | 227 |
 
-Con i pesi nuovi il più lento sta a 7 s dall'obiettivo di 300, e tre parti superano 4 min 30 s. **[CI34]** Conta la macchina, non la divisione: la somma delle durate dei test è uguale nelle due corse (circa 2.620 s), ma gli stessi sei test di `s17-figure` sono durati 31 s in una e 57 nell'altra. Altri pesi quindi non bastano; un'ottava parte, che porterebbe la durata media da circa 230 a 205 s **[S]**, è proposta e non ancora decisa.
+Con sette parti il più lento era arrivato a 304 s e, ricalcolati i pesi, a 293 **[CI34]**: la somma delle durate era uguale nelle due corse, quindi altri pesi non bastavano e si è aggiunta l'ottava. Nella 1.0.20 sono stati alleggeriti gli unit test più lenti di figure e caduta.
 
-- I pesi si sono ricalcolati nella #60, dove i test dell'erba avevano portato un job a 313 s, nella #62, nella #58, con la sesta parte (262 s la più lenta), nella #66, con la settima, e nella #59, dove una parte era arrivata a 304 s.
+- I pesi si sono ricalcolati nella #60, dove i test dell'erba avevano portato un job a 313 s, nella #62, nella #58, con la sesta parte (262 s la più lenta), nella #66, con la settima, e nella #59, con l'ottava.
 - La stessa parte varia fino a 68 s tra due corse dello stesso commit (103 s nella #37): la macchina pesa più della divisione, quindi i pesi non si ritoccano per una corsa sola.
-- **[V]** Con Playwright 1.66.1 le sette parti contengono tutti i test, 416 per motore dalla #59, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
+- **[V]** Con Playwright 1.66.1 le otto parti contengono tutti i test, 425 per motore dalla #59, senza doppioni. I pesi spostano solo i confini: pesi superati rendono la divisione meno equa ma non fanno saltare test. Se il loro numero non è quello delle parti, Playwright si ferma con un errore.
 - `PWTEST_SHARD_WEIGHTS` non è documentata: va ricontrollata quando si aggiorna Playwright. Se sparisse, si torna a parti uguali. Scartato l'elenco dei file per job: un file nuovo dimenticato non girerebbe.
 - **Quando ricalcolare i pesi:** se un job supera 4 min 30 s con un avvio normale, circa 30 s. Si prendono dai log le durate dei test nell'ordine dell'elenco (`--list`) e si scelgono i confini che danno somme simili; ogni peso è il numero di test della parte. Se nemmeno così si resta sotto 5 minuti, si aggiunge una parte. I pochi test delle rifiniture e della #17 non lo richiedono da soli.
 - I job in più non costano: il repository è pubblico. Restano validi `npm test` e `npm run test:e2e` completi in locale.
