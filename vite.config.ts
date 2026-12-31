@@ -6,6 +6,8 @@ const A_RICHIESTA: Record<string, string> = {
   difficolta: 'tests/a-richiesta/punizioni-fuori-griglia.test.ts',
   // S16.9 e S16.13
   prese: 'tests/a-richiesta/prese.test.ts',
+  // S17.7
+  tocco: 'tests/a-richiesta/tocco.test.ts',
 }
 
 export default defineConfig(({ mode }) => ({

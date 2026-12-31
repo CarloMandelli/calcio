@@ -3,19 +3,7 @@ import { figuraPortiere } from '../../src/rendering/figura-portiere'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { comandiFuoriGriglia } from '../supporto/griglia'
 import { tiroMostrato } from '../supporto/movimento'
-import { dalContorno, dentroIlContorno, type Punto } from '../supporto/sagome'
-
-/** Scritto qui e non importato. */
-const RAGGIO = 0.11
-const DT = 1 / 240
-
-/** Di quanto il pallone, visto di fronte, è sopra la figura: negativo se è staccato. */
-function sopra(q: Punto, figura: ReturnType<typeof figuraPortiere>): number {
-  const distanze = figura
-    .filter(({ contorno }) => contorno.length > 2)
-    .map(({ contorno }) => dalContorno(q, contorno) * (dentroIlContorno(q, contorno) ? -1 : 1))
-  return RAGGIO - Math.min(...distanze)
-}
+import { contaSovrapposizioni, DT, RAGGIO, sopra } from '../supporto/tocco'
 
 // `s5-tocco-visibile` prova solo i rigori e un istante per tiro: qui le due modalità, fuori griglia, e quanto dura
 it.each(['rigori', 'punizioni'] as const)('S17.6 S17.7 %s: nel tuffo un pallone che passa accanto sfiora la figura di rado, per poco e per non più di due fotogrammi', (modalita) => {
@@ -53,4 +41,15 @@ it.each(['rigori', 'punizioni'] as const)('S17.6 S17.7 %s: nel tuffo un pallone 
   // Nella 1.0.14 erano 5 su 9.141 nei rigori e 50 su 6.448 nelle punizioni
   expect(staccati / toccati, `${staccati} palloni respinti lontano dalla figura`).toBeLessThan(0.005)
   expect(sfiorati / TIRI, `${sfiorati} tiri`).toBeLessThan(0.02)
+})
+
+// Un decimo del campione di S17.7: quello intero, da 40.000 tiri, è in `npm run test:tocco`
+it.each(['rigori', 'punizioni'] as const)('S17.7 %s: un pallone che passa accanto a portiere e barriera si sovrappone alla figura di rado', (modalita) => {
+  const TIRI = 4000
+  const { portiere, barriera, insieme } = contaSovrapposizioni(modalita, TIRI)
+  expect(portiere.vicini).toBeGreaterThan(TIRI / 20)
+  if (modalita === 'punizioni') expect(barriera.vicini).toBeGreaterThan(TIRI / 20)
+  expect(insieme.sopra / TIRI, `${insieme.sopra} tiri`).toBeLessThanOrEqual(2 / 100)
+  expect(insieme.oltre5 / TIRI, `${insieme.oltre5} tiri`).toBeLessThanOrEqual(5 / 1000)
+  expect(insieme.massimo).toBeLessThanOrEqual(0.1)
 })

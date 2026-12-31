@@ -1,12 +1,10 @@
 import { expect, it } from 'vitest'
 import { creaCasuale, mescola } from '../../src/comune/casuale'
-import type { Comando, Modalita, Vec3 } from '../../src/comune/tipi'
+import type { Modalita, Vec3 } from '../../src/comune/tipi'
 import { portiereAl } from '../../src/avversari/portiere'
-import { potenzaDopo } from '../../src/gioco/potenza'
 import { creaScenario } from '../../src/simulazione/scenario'
 import { prevediArrivoTiro } from '../../src/simulazione/tiro'
-import { puntoValido } from '../../src/fisica/lancio'
-import { comandiGriglia } from '../supporto/griglia'
+import { comandiGriglia, comandoComeNelGioco } from '../supporto/griglia'
 import { dentroIlCorpo, misuraMovimento, misuraUrti, tiroMostrato, type TiroMostrato } from '../supporto/movimento'
 import { PARTENZE } from '../supporto/punizioni'
 
@@ -85,16 +83,8 @@ it.each(CASI)('S16.9 S16.13 $modalita: quota di prese ed eccezioni sulla griglia
 
 const CAMPIONE = 400_000
 
-/** Un tiro come lo farebbe un giocatore: punto a due decimali nel cerchio valido, pressione di 200-1199 ms interi. */
-function comandoComeNelGioco(casuale: () => number): Comando {
-  const raggio = 0.8 * Math.sqrt(casuale())
-  const angolo = 2 * Math.PI * casuale()
-  const aDueDecimali = (n: number) => Math.round(100 * n) / 100
-  const punto = puntoValido(aDueDecimali(raggio * Math.cos(angolo)), aDueDecimali(raggio * Math.sin(angolo)))
-  return { ...punto, potenza: potenzaDopo(200 + Math.floor(1000 * casuale())) }
-}
-
-// D61: dopo l'esito, senza presa, il pallone visibile entra nel corpo solo di rado
+// D61, D63: dopo l'esito, senza presa, il pallone visibile entra nel corpo solo di rado. I casi oltre 0,30 s hanno solo
+// un limite di frequenza: per la profondità valgono quelli di tutti gli altri
 it.each(['rigori', 'punizioni'] as const)('S16.9 %s: compenetrazioni dopo l\'esito su 400.000 tiri come nel gioco', (modalita) => {
   const casuale = creaCasuale(mescola(59, modalita === 'rigori' ? 0 : 1))
   const conto = { gol: 0, altri: 0, oltre10: 0, aLungo: 0 }
@@ -129,7 +119,6 @@ it.each(['rigori', 'punizioni'] as const)('S16.9 %s: compenetrazioni dopo l\'esi
   expect(conto.oltre10 / CAMPIONE).toBeLessThanOrEqual(1 / 5000)
   expect(Math.max(massimi.gol, massimi.altri)).toBeLessThanOrEqual(0.3)
   expect(conto.aLungo / CAMPIONE).toBeLessThanOrEqual(1 / 50_000)
-  expect(massimi.aLungo).toBeLessThanOrEqual(0.1)
   expect(massimi.presa).toBeLessThanOrEqual(0.02)
 }, 1_800_000)
 
