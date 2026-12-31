@@ -1,10 +1,10 @@
 # Stato
 Fase: scena più realistica e animata (D37-D61); online la versione 1.0.14 con il tuffo nuovo (suite E2E sul sito verde)
-Card corrente: #66 (tuffo), PR #70 unita, tester OK dopo la revisione di S16.9 (D61); si chiude dopo la prova dell'utente sull'iPhone. L'utente è vicino al limite settimanale: non avviare la #59 finché non lo dice
+Card corrente: #59 (aspetto di portiere e barriera), avviata su richiesta dell'utente il 2026-12-31; passo in corso: architetto (allineamento alla #66 e parte nuova), poi designer, poi sviluppatore
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
-Ordine: #66 (prova dell'utente), #59 (aspetto di portiere e barriera, S17 approvata), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
-Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55), #56 (PR #57), #60 (PR #64), #62 (PR #65), #58 (PR #68)
+Ordine: #59 (aspetto di portiere e barriera, S17 approvata), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
+Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55), #56 (PR #57), #60 (PR #64), #62 (PR #65), #58 (PR #68), #66 (PR #70)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
 - S8 per i rigori è rispettato dopo la #35 (S8.1 69,6%, S8.3 33,2%, S8.4 68,4%); S8.2 si misura nella #14, soglie da non allargare.
