@@ -78,14 +78,14 @@ export function dentroIlCorpo({ capsula: { da, a, raggio } }: Pick<PortiereMostr
 /** Centri delle parti del corpo di cui S16.2 limita lo spostamento. */
 function punti(p: PortiereMostrato): { corpo: PuntoFigura[]; estremi: PuntoFigura[]; mani: PuntoFigura[] } {
   const figura = figuraPortiere(p)
-  const centro = (nome: 'testa' | 'busto' | 'pantaloncini') => {
-    const { contorno } = figura.find((parte) => parte.nome === nome)!
+  const centro = (nome: 'viso' | 'busto' | 'bacino') => {
+    const { contorno } = figura.find(({ parte }) => parte === nome)!
     const [xs, ys] = [contorno.map(({ x }) => x), contorno.map(({ y }) => y)]
     return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
   }
   return {
-    corpo: [p.centro, centro('busto'), centro('pantaloncini')],
-    estremi: [centro('testa'), misuraFigura(p).base],
+    corpo: [p.centro, centro('busto'), centro('bacino')],
+    estremi: [centro('viso'), misuraFigura(p).base],
     mani: [...(p.mani ?? maniLungoIlCorpo(p))],
   }
 }

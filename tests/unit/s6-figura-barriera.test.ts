@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { capsuleAl, fineSalto } from '../../src/avversari/barriera'
 import type { Vec3 } from '../../src/comune/tipi'
 import type { Capsula } from '../../src/fisica/contatti'
-import { figuraBarriera, type ParteGiocatore } from '../../src/rendering/figura-barriera'
+import { figuraBarriera } from '../../src/rendering/figura-barriera'
+import type { PezzoIn } from '../../src/rendering/figura-umana'
 import { creaProiezione } from '../../src/rendering/proiezione'
 import { creaScenario, type ScenarioPunizione } from '../../src/simulazione/scenario'
 import { creaTiro, istantaneaIniziale, piediBarriera, type Istantanea } from '../../src/simulazione/tiro'
@@ -28,7 +29,7 @@ describe('Figura dei giocatori: design §4', () => {
         const capsule = capsuleAl(scenario.barriera, tempo)
         const figure = figuraBarriera(barriera!)
         expect(figure).toHaveLength(scenario.barriera.giocatori.length)
-        // Contorni e capsula sono convessi: bastano i vertici
+        // La capsula è convessa: bastano i vertici
         figure.forEach((parti, i) => {
           for (const q of parti.flatMap((p) => p.contorno)) {
             massima = Math.max(massima, sporgenza(q, capsule[i]!))
@@ -50,25 +51,31 @@ describe('Figura dei giocatori: design §4', () => {
     expect(figure).toHaveLength(quanti)
     figure.forEach((parti, i) => {
       const g = piedi[i]!
-      const misura = ({ nome, contorno }: ParteGiocatore) => {
+      const misura = ({ parte, contorno }: PezzoIn<Vec3>) => {
         const quote = contorno.map((q) => q.y - 0.4)
         const lati = contorno.map((q) => (q.x - g.x) * -barriera.normale.z + (q.z - g.z) * barriera.normale.x)
         // Nel piano della barriera
         for (const q of contorno) {
           expect((q.x - g.x) * barriera.normale.x + (q.z - g.z) * barriera.normale.z).toBeCloseTo(0, 9)
         }
-        return [nome, ...[Math.min(...quote), Math.max(...quote), Math.min(...lati), Math.max(...lati)].map((n) => Number(n.toFixed(6)) + 0)]
+        return [parte, ...[Math.min(...quote), Math.max(...quote), Math.min(...lati), Math.max(...lati)].map((n) => Number(n.toFixed(6)) + 0)]
       }
-      expect(parti.map(misura)).toEqual([
-        ['gambe', 0, 0.54, -0.2, 0.2],
-        ['linea', 0, 0.54, 0, 0],
-        ['pantaloncini', 0.54, 0.86, -0.22, 0.22],
-        ['busto', 0.86, 1.46, -0.25, 0.25],
-        ['linea', 0.84, 1.25, -0.15, 0],
-        ['linea', 0.84, 1.25, 0, 0.15],
-        ['testa', 1.48, 1.8, -0.16, 0.16],
-        ['mani', 0.75, 0.93, -0.09, 0.09],
-      ])
+      const misure = Object.fromEntries(parti.map((parte) => [misura(parte)[0], misura(parte).slice(1)]))
+      // Design §4: le quote sono in proporzione all'altezza, le larghezze e la testa no
+      const altezza = [1.8, 1.76, 1.79, 1.75][i]!
+      const quota = (y: number) => Number(((y * altezza) / 1.8).toFixed(6))
+      expect(misure).toMatchObject({
+        'scarpa sinistra': [0, 0.08, -0.21, -0.05],
+        'scarpa destra': [0, 0.08, 0.05, 0.21],
+        busto: [quota(0.88), expect.closeTo(quota(1.45) + 0.08, 5), -0.25, 0.25],
+        viso: [expect.closeTo(altezza - 0.268, 5), altezza, -0.118, 0.118],
+        // Le maniche arrivano al 55% del braccio
+        'manica destra': [expect.closeTo(quota(1.274) - 0.077, 2), expect.any(Number), expect.any(Number), expect.any(Number)],
+      })
+      // Unite davanti al bacino
+      const [sinistra, destra] = [misure['mano sinistra'] as number[], misure['mano destra'] as number[]]
+      expect((sinistra[0]! + sinistra[1]!) / 2).toBeCloseTo(quota(0.88), 5)
+      expect(sinistra[3]!).toBeGreaterThan(destra[2]!)
     })
   })
 })
@@ -153,8 +160,9 @@ describe('Disegno della barriera nella scena', () => {
           const posizione = { x: g.x + verso * 0.5 * normale.x, y: 1, z: g.z + verso * 0.5 * normale.z }
           const forme = riempimenti(scenario, { ...ferma, pallone: { ...ferma.pallone, posizione } }).map((f) => f.colore)
           const pallone = forme.indexOf('#F4F6F8')
-          const busti = forme.flatMap((c, i) => (c === '#566B80' ? [i] : []))
-          expect(busti).toHaveLength(giocatori.length)
+          // L'ultima forma di ogni giocatore è la fascia in ombra della mano destra, della sua carnagione
+          const busti = ['#D0A380', '#E3B08A', '#6E452C', '#B9855F'].slice(0, giocatori.length).map((c) => forme.lastIndexOf(c)).sort((a, b) => a - b)
+          expect(Math.min(...busti)).toBeGreaterThan(-1)
           const davanti = busti.filter((i) => i < pallone).length
           // Chi gli sta accanto può essere un po' più avanti o più indietro: conta il giocatore sulla sua strada
           const suo = busti[[...giocatori].sort((a, b) => a.z - b.z).indexOf(g)]!
@@ -184,22 +192,29 @@ describe('Disegno della barriera nella scena', () => {
     const scenario = creaScenario('punizioni', 0, partenza)
     const ferma = istantaneaIniziale(scenario)
     const tratti = (istantanea: Istantanea, colore: string) =>
-      disegnaPerFinta(scenario, istantanea).forme.filter((f) => f.tipo === 'tratto' && f.colore === colore && f.spessore > 1)
+      disegnaPerFinta(scenario, istantanea).forme.filter((f) => f.tipo === 'tratto' && f.colore === colore && f.spessore > 2 && f.contorni.length > 1)
     const pallone = { ...ferma.pallone, posizione: { x: 0, y: 0.11, z: 8 } }
+    const p = creaProiezione('punizioni', partenza, LARGHEZZA, ALTEZZA)
     for (const quota of [0, 0.2, 0.45]) {
       const colpita: Istantanea = { ...ferma, pallone, esito: 'Barriera', barriera: ferma.barriera!.map((g) => ({ ...g, y: quota })) }
+      // Un solo tracciato per giocatore, attorno a tutti i suoi pezzi; il filo del portiere gira solo attorno al viso
       const chiari = tratti(colpita, '#F4F6F8')
       const bordo = tratti(colpita, '#FFC53D')
-      expect(chiari).toHaveLength(4 * quanti)
-      // Gli stessi contorni: ciò che sporge è la differenza tra i due mezzi spessori
-      const contorni = (forme: Forma[]) => forme.map((f) => JSON.stringify(f.punti)).sort()
+      expect(chiari).toHaveLength(quanti)
+      const contorni = (forme: Forma[]) => forme.map((f) => f.punti.map(({ x, y }) => `${x.toFixed(6)} ${y.toFixed(6)}`).join()).sort()
       expect(contorni(bordo)).toEqual(contorni(chiari))
-      for (const { spessore } of chiari) expect(spessore).toBe(2)
-      for (const { spessore } of bordo) expect(spessore / 2 - 2 / 2).toBe(3)
+      for (const { spessore } of chiari) expect(spessore / 2).toBe(1.5)
+      for (const { spessore } of bordo) expect(spessore / 2 - 1.5).toBe(3)
+      // Le immagini si copiano a pixel interi, tutte d'un pezzo: al massimo 1 px da dove la prospettiva li metterebbe
+      figuraBarriera(colpita.barriera!).forEach((parti) => {
+        const attesi = parti.flatMap(({ contorno }) => contorno.map(p.proietta))
+        const scarto = (f: Forma) => Math.max(...attesi.map((q, i) => Math.hypot(q.x - f.punti[i]!.x, q.y - f.punti[i]!.y)))
+        expect(Math.min(...chiari.map(scarto))).toBeLessThan(1)
+      })
       // Prima di ogni giocatore: non ne copre nessuno
       const { forme } = disegnaPerFinta(scenario, colpita)
       const ultimoBordo = forme.map((f) => f.tipo === 'tratto' && f.colore === '#FFC53D').lastIndexOf(true)
-      expect(ultimoBordo).toBeLessThan(forme.findIndex((f) => f.tipo === 'tratto' && f.colore === '#F4F6F8'))
+      expect(forme.slice(0, ultimoBordo).some((f) => f.colore === '#566B80'), 'nessun giocatore sotto il bordo').toBe(false)
     }
     // Senza quell'esito non c'è
     for (const esito of [null, 'Parata', 'Fuori'] as const) expect(tratti({ ...ferma, pallone, esito }, '#FFC53D')).toEqual([])

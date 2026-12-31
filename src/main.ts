@@ -27,6 +27,7 @@ import {
   movimentoRidotto,
   osservaOrientamento,
 } from './piattaforma/dispositivo'
+import { creaGiocatori } from './rendering/disegno-figure'
 import { creaPubblico } from './rendering/figura-pubblico'
 import { creaFineTiro, type FineTiro } from './rendering/fine-tiro'
 import {
@@ -92,6 +93,7 @@ function avviaGioco(radice: HTMLElement): void {
     rete: creaStrato(creaCanvas),
     tribuna: creaStrato(creaCanvas),
     pubblico: creaPubblico(creaCanvas),
+    giocatori: creaGiocatori(creaCanvas),
   }
   /** Istante dell'ultimo avanzamento di scena e pubblico. */
   let ultimoIstante = 0

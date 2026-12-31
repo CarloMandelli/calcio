@@ -189,7 +189,7 @@ describe('Casi particolari', () => {
       expect(libera.y).toBeGreaterThan(0.2)
       // Il gomito piegato è solo quello della mano a terra
       expect(p.gomiti[verso > 0 ? 0 : 1]).toBe(0)
-      expect(figuraPortiere(p).filter(({ nome }) => nome === 'braccio').length).toBeGreaterThanOrEqual(2)
+      expect(figuraPortiere(p).filter(({ parte }) => parte.startsWith('braccio')).length).toBe(2)
       // Si rialza dov'è: il centro si sposta al massimo di 0,35 m
       expect(Math.abs(m.portiere(m.fine).centro.x - m.portiere(m.inizioRialzata).centro.x)).toBeLessThanOrEqual(0.35 + EPS)
     }
@@ -200,9 +200,9 @@ describe('Casi particolari', () => {
     for (const raccolta of [0, 0.2, 0.6, 1]) {
       const y = 0.95 - 0.4 * raccolta
       const p = { capsula: { da: { x: 0, y: 0.15, z: 0 }, a: { x: 0, y: y + 0.95, z: 0 }, raggio: 0.2 }, posa: 0, preparazione: 0, raccolta }
-      const xs = figuraPortiere(p).filter(({ nome }) => nome === 'gambe').flatMap(({ contorno }) => contorno.map(({ x }) => x))
+      const xs = figuraPortiere(p).filter(({ parte }) => /^(gamba|calzettone|scarpa|pantaloncino)/.test(parte)).flatMap(({ contorno }) => contorno.map(({ x }) => x))
       expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(0.52)
-      const testa = figuraPortiere(p).find(({ nome }) => nome === 'testa')!
+      const testa = figuraPortiere(p).find(({ parte }) => parte === 'viso')!
       expect(Math.max(...testa.contorno.map((q) => q.y))).toBeCloseTo(misuraFigura(p).altezza, 9)
     }
   })

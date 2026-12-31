@@ -1,8 +1,8 @@
 import type { Modalita, Vec3 } from '../comune/tipi'
 import { sommaScalata } from '../comune/vettori'
 import type { Istantanea } from '../simulazione/tiro'
-import { figuraBarriera, type ParteGiocatore } from './figura-barriera'
-import { figuraPortiere, type Parte, type PortiereVisto } from './figura-portiere'
+import { disegnaPortiere, type Giocatori } from './disegno-figure'
+import type { PortiereVisto } from './figura-portiere'
 import type { Pubblico } from './figura-pubblico'
 import { siDisegna, visibili, type FineTiro } from './fine-tiro'
 import { lineaFrontale } from './linea-campo'
@@ -15,24 +15,19 @@ import { creaRete } from './rete'
 import { DURATA_SCIA, type PuntoScia } from './scia'
 import type { Area, Strato } from './strato'
 
-/** Design §4; i colori del prato sono in prato.ts, quelli di pali e traversa in porta.ts, quelli della tribuna in figura-pubblico.ts. */
+/**
+ * Design §4; i colori del prato sono in prato.ts, quelli di pali e traversa in porta.ts, quelli della tribuna in
+ * figura-pubblico.ts, quelli di portiere e giocatori in aspetto-figure.ts e disegno-figure.ts.
+ */
 export const COLORI = {
   cieloAlto: '#0F2436',
   cieloBasso: '#1D4060',
   linee: '#FFFFFF',
   rete: '#AFC1D4',
-  maglia: '#FFC53D',
-  testa: '#FFD9B8',
-  guanti: '#7DD3F5',
-  magliaBarriera: '#14202E',
-  pantalonciniBarriera: '#566B80',
-  bordoBarriera: '#F4F6F8',
   pallone: '#F4F6F8',
   bordo: '#14202E',
   ombra: '#0B2A16',
   scia: '#FFFFFF',
-  portiereParata: '#FFFFFF',
-  barrieraColpita: '#FFC53D',
   indicatore: '#FFFFFF',
 } as const
 
@@ -52,17 +47,10 @@ export type Vista = {
 }
 
 /** Ciò che si conserva tra un fotogramma e l'altro: le parti ferme e la tribuna, che cambia solo ogni tanto. */
-export type Strati = { terreno: Strato; rete: Strato; tribuna: Strato; pubblico: Pubblico }
+export type Strati = { terreno: Strato; rete: Strato; tribuna: Strato; pubblico: Pubblico; giocatori: Giocatori }
 
 const DENSITA_MASSIMA = 2
 const BORDO = 1.5
-const BORDO_BARRIERA = 2
-/** Braccia e divisione delle gambe dei giocatori. */
-const LINEA_BARRIERA = 1
-/** Contorno del portiere dopo una parata. */
-const BORDO_PARATA = 3
-/** Contorno dell'intera barriera quando devia il pallone. */
-const BORDO_DEVIAZIONE = 3
 const OPACITA_SCIA = 0.6
 const OPACITA_RETE = 0.6
 /** Di pallone e giocatori: con i fili sotto, il contrasto non scende sotto quello del prato liscio della 1.0.1. */
@@ -182,18 +170,16 @@ export function disegnaScena(canvas: HTMLCanvasElement, misure: MisureCampo, vis
   const elementi = [{ posizione: { x: 0, y: 0, z: 0 }, disegna: () => disegnaPali(ctx, p, misure, esito === 'Palo') }]
   if (portiere) {
     // Alla stessa profondità dei pali: resta davanti perché l'ordinamento è stabile.
-    elementi.push({ posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere, esito === 'Parata') })
+    elementi.push({ posizione: portiere.centro, disegna: () => disegnaPortiere(ctx, p, portiere, portiere.centro.z, esito === 'Parata') })
   }
   if (barriera) {
-    const figure = figuraBarriera(barriera)
+    const copia = (posto: number, segnale = false) => strati.giocatori.copia(ctx, p, barriera, posto, chiave, segnale)
     if (esito === 'Barriera') {
       // Dietro a tutti i giocatori: non copre nessuno
       const lontano = barriera.reduce((a, b) => (b.z < a.z ? b : a))
-      elementi.push({ posizione: lontano, disegna: () => disegnaContornoBarriera(ctx, p, figure) })
+      elementi.push({ posizione: lontano, disegna: () => barriera.forEach((_, posto) => copia(posto, true)) })
     }
-    figure.forEach((parti, i) => {
-      elementi.push({ posizione: barriera[i]!, disegna: () => disegnaGiocatore(ctx, p, parti) })
-    })
+    barriera.forEach((piedi, posto) => elementi.push({ posizione: piedi, disegna: () => copia(posto) }))
   }
   if (contornoPallone) {
     elementi.push({ posizione, disegna: () => disco(ctx, contornoPallone.centro, contornoPallone.raggio, COLORI.pallone) })
@@ -306,102 +292,6 @@ function disegnaRete(ctx: CanvasRenderingContext2D, p: Proiezione, fili: readonl
   // Vista di lato la rete piega ad angolo acuto: senza limite gli spigoli diventano punte
   ctx.miterLimit = 2
   ctx.stroke()
-  ctx.restore()
-}
-
-const COLORI_PORTIERE: Record<Exclude<Parte['nome'], 'divisione'>, string> = {
-  braccio: COLORI.maglia,
-  gambe: COLORI.maglia,
-  pantaloncini: COLORI.bordo,
-  busto: COLORI.maglia,
-  testa: COLORI.testa,
-  guanto: COLORI.guanti,
-  guanti: COLORI.guanti,
-}
-
-function disegnaPortiere(ctx: CanvasRenderingContext2D, p: Proiezione, portiere: Portiere, parata: boolean): void {
-  const parti = figuraPortiere(portiere)
-  const traccia = (contorno: Parte['contorno']) => {
-    ctx.beginPath()
-    for (const { x, y } of contorno) {
-      const punto = p.proietta({ x, y, z: portiere.centro.z })
-      ctx.lineTo(punto.x, punto.y)
-    }
-  }
-  ctx.save()
-  ctx.lineJoin = 'round'
-  if (parata) {
-    // Sotto la figura: ne resta visibile solo il contorno esterno.
-    ctx.strokeStyle = COLORI.portiereParata
-    ctx.lineWidth = BORDO + 2 * BORDO_PARATA
-    for (const { nome, contorno } of parti) {
-      if (nome === 'divisione') continue
-      traccia(contorno)
-      ctx.closePath()
-      ctx.stroke()
-    }
-  }
-  ctx.strokeStyle = COLORI.bordo
-  ctx.lineWidth = BORDO
-  for (const { nome, contorno } of parti) {
-    traccia(contorno)
-    if (nome !== 'divisione') {
-      ctx.closePath()
-      ctx.fillStyle = COLORI_PORTIERE[nome]
-      ctx.fill()
-    }
-    ctx.stroke()
-  }
-  ctx.restore()
-}
-
-const COLORI_GIOCATORE: Record<Exclude<ParteGiocatore['nome'], 'linea'>, string> = {
-  gambe: COLORI.magliaBarriera,
-  pantaloncini: COLORI.pantalonciniBarriera,
-  busto: COLORI.magliaBarriera,
-  testa: COLORI.testa,
-  mani: COLORI.testa,
-}
-
-function tracciaParte(ctx: CanvasRenderingContext2D, p: Proiezione, { contorno }: ParteGiocatore): void {
-  ctx.beginPath()
-  for (const vertice of contorno) {
-    const punto = p.proietta(vertice)
-    ctx.lineTo(punto.x, punto.y)
-  }
-}
-
-/** Dalle stesse parti dei giocatori, quindi li segue nel salto; ne resta visibile solo ciò che sta oltre il bordo chiaro. */
-function disegnaContornoBarriera(ctx: CanvasRenderingContext2D, p: Proiezione, figure: readonly ParteGiocatore[][]): void {
-  ctx.save()
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = COLORI.barrieraColpita
-  ctx.lineWidth = BORDO_BARRIERA + 2 * BORDO_DEVIAZIONE
-  for (const parte of figure.flat()) {
-    if (parte.nome === 'linea' || parte.nome === 'mani') continue
-    tracciaParte(ctx, p, parte)
-    ctx.closePath()
-    ctx.stroke()
-  }
-  ctx.restore()
-}
-
-function disegnaGiocatore(ctx: CanvasRenderingContext2D, p: Proiezione, parti: readonly ParteGiocatore[]): void {
-  ctx.save()
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = COLORI.bordoBarriera
-  for (const parte of parti) {
-    const { nome } = parte
-    tracciaParte(ctx, p, parte)
-    if (nome !== 'linea') {
-      ctx.closePath()
-      ctx.fillStyle = COLORI_GIOCATORE[nome]
-      ctx.fill()
-    }
-    if (nome === 'mani') continue
-    ctx.lineWidth = nome === 'linea' ? LINEA_BARRIERA : BORDO_BARRIERA
-    ctx.stroke()
-  }
   ctx.restore()
 }
 
