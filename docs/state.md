@@ -1,6 +1,6 @@
 # Stato
 Fase: scena più realistica e animata (D37-D61); online la versione 1.0.14 con il tuffo nuovo (suite E2E sul sito verde)
-Card corrente: #59 (aspetto di portiere e barriera), PR #71 aperta, versione 1.0.16, CI verde; passi in corso: tester, product-owner su S16.9 (un rigore su 400.000 fino a 20,6 cm, uguale nella 1.0.14), designer per allineare i valori
+Card corrente: #59 (aspetto di portiere e barriera), PR #71 aperta, versione 1.0.16, CI verde; in corso tester e designer. Da fare prima di unire: sviluppatore toglie da test:prese il tetto di 0,10 m sui casi oltre 0,30 s (D63); architetto allinea architettura.md, circa righe 1201-1213, a D63 e al campione ora nel repository
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
 Ordine: #59 (aspetto di portiere e barriera, S17 approvata), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
