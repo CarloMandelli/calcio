@@ -46,10 +46,13 @@ it.each(['rigori', 'punizioni'] as const)('S17.6 S17.7 %s: nel tuffo un pallone 
 // Un decimo del campione di S17.7: quello intero, da 40.000 tiri, è in `npm run test:tocco`
 it.each(['rigori', 'punizioni'] as const)('S17.7 %s: un pallone che passa accanto a portiere e barriera si sovrappone alla figura di rado', (modalita) => {
   const TIRI = 4000
-  const { portiere, barriera, insieme } = contaSovrapposizioni(modalita, TIRI)
+  const { portiere, barriera, insieme, tutte } = contaSovrapposizioni(modalita, TIRI)
   expect(portiere.vicini).toBeGreaterThan(TIRI / 20)
   if (modalita === 'punizioni') expect(barriera.vicini).toBeGreaterThan(TIRI / 20)
   expect(insieme.sopra / TIRI, `${insieme.sopra} tiri`).toBeLessThanOrEqual(2 / 100)
   expect(insieme.oltre5 / TIRI, `${insieme.oltre5} tiri`).toBeLessThanOrEqual(5 / 1000)
-  expect(insieme.massimo).toBeLessThanOrEqual(0.1)
+  // Anche quelle poco prima di un tocco
+  expect(tutte.sopra / TIRI, `${tutte.sopra} tiri`).toBeLessThanOrEqual(3 / 100)
+  expect(tutte.oltre5 / TIRI, `${tutte.oltre5} tiri`).toBeLessThanOrEqual(5 / 1000)
+  expect(tutte.massimo).toBeLessThanOrEqual(0.1)
 })

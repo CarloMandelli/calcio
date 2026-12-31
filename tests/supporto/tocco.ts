@@ -60,13 +60,14 @@ function sullaBarriera(s: Scenario, { svolto: { contatti, finale }, pallone }: T
 }
 
 /**
- * S17.7 su `quanti` tiri come nel gioco: quanti si sovrappongono a portiere, barriera o almeno uno dei due, senza mai
- * toccarne la sagoma. `massimo` comprende anche gli istanti prima di un tocco.
+ * S17.7 su `quanti` tiri come nel gioco: quanti si sovrappongono a portiere, barriera o almeno uno dei due (`insieme`),
+ * senza mai toccarne la sagoma. `tutte` aggiunge quelli che si sovrappongono a una figura prima di toccarla. Ogni tiro
+ * conta una volta, con la sua profondità massima; `massimo` comprende sempre gli istanti prima di un tocco.
  */
 export function contaSovrapposizioni(modalita: Modalita, quanti: number) {
   const casuale = creaCasuale(mescola(64, modalita === 'rigori' ? 0 : 1))
   const nuovo = () => ({ vicini: 0, sopra: 0, oltre5: 0, massimo: -Infinity })
-  const conti = { portiere: nuovo(), barriera: nuovo(), insieme: nuovo() }
+  const conti = { portiere: nuovo(), barriera: nuovo(), insieme: nuovo(), tutte: nuovo() }
   for (let seed = 0; seed < quanti; seed++) {
     const s = creaScenario(modalita, mescola(seed, 0))
     const tiro = tiroMostrato(s, comandoComeNelGioco(casuale))
@@ -80,12 +81,13 @@ export function contaSovrapposizioni(modalita: Modalita, quanti: number) {
       ['portiere', accanto.portiere],
       ['barriera', accanto.barriera],
       ['insieme', Math.max(accanto.portiere, accanto.barriera)],
+      ['tutte', Math.max(misure.portiere, misure.barriera)],
     ] as const) {
       if (quanto > -Infinity) conti[chi].vicini++
       if (quanto > 0) conti[chi].sopra++
       if (quanto > 0.05) conti[chi].oltre5++
     }
   }
-  conti.insieme.massimo = Math.max(conti.portiere.massimo, conti.barriera.massimo)
+  conti.insieme.massimo = conti.tutte.massimo = Math.max(conti.portiere.massimo, conti.barriera.massimo)
   return conti
 }
