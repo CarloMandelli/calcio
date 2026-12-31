@@ -1,5 +1,5 @@
 # Stato
-Fase: scena più realistica e animata (D37-D61); in pubblicazione la versione 1.0.14 con il tuffo nuovo
+Fase: scena più realistica e animata (D37-D61); online la versione 1.0.14 con il tuffo nuovo (suite E2E sul sito verde)
 Card corrente: #66 (tuffo), PR #70 unita, tester OK dopo la revisione di S16.9 (D61); si chiude dopo la prova dell'utente sull'iPhone. L'utente è vicino al limite settimanale: non avviare la #59 finché non lo dice
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
