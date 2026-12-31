@@ -1,9 +1,9 @@
 # Stato
-Fase: scena più realistica e animata (D37-D61); online la versione 1.0.14 con il tuffo nuovo (suite E2E sul sito verde)
-Card corrente: #59 (aspetto di portiere e barriera), PR #71, tester OK, versione 1.0.20 con CI verde; ultimo ritocco dello sviluppatore: conteggio (b) di S17.7 nel test (D64). Poi unire, deploy, suite E2E sul sito e prova dell'utente sull'iPhone
+Fase: scena più realistica e animata (D37-D64); online la versione 1.0.21 con le nuove figure di portiere e barriera (suite E2E sul sito verde: 838 superati, 12 saltati)
+Card corrente: #59 (aspetto di portiere e barriera), PR #71 unita, tester OK; si chiude dopo la prova dell'utente sull'iPhone. Poi #69, che parte solo quando l'utente lo dice
 Tentativi: 0
 Blocchi: nessuno. Dichiarato alla consegna: Android non provato su telefono reale, coperto solo dai test automatici con Chromium (D33); lettori di schermo reali non provati
-Ordine: #59 (aspetto di portiere e barriera, S17 approvata), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
+Ordine: #59 (prova dell'utente), #69 (movimento sul posto), #61, #67 (effetti sonori), #63 (icona: risposte dell'utente già nella card); le ultime tre in New
 Card finite: #1 (PR #18), #2 (PR #19), #3 (PR #20), #4 (PR #21), #5 (PR #22), #6 (PR #23), #7 (PR #24), #8 (PR #25), #26 (PR #28), #9 (PR #29), #27 (PR #30), #10 (PR #31), #11 (PR #32), #33 (PR #38), #34 (PR #40), #35 (PR #41), #36 (PR #42), #12 (PR #43), #13 (PR #44), #14 (PR #45), #15 (PR #46), #37 (PR #48), #16 (PR #49), #47 (PR #50), #51 (PR #52), #53 (PR #54), #17 (PR #55), #56 (PR #57), #60 (PR #64), #62 (PR #65), #58 (PR #68), #66 (PR #70)
 Note:
 - Specifica approvata dall'utente il 2026-12-26, compresa D04 (nessun comando di mira).
@@ -39,7 +39,7 @@ Note:
 - Id nel Project della #63: PVTI_lAHOAPLM184BxONHzhWjNlo. Oggi il gioco non ha un'icona; da chiedere all'utente dove va, soggetto e nome breve per la schermata Home.
 - Id nel Project: #66 PVTI_lAHOAPLM184BxONHzhWnd4w, #67 PVTI_lAHOAPLM184BxONHzhWpfQw. Per la #66: misurare la quota di prese e il ritardo della scritta dopo una presa; se si nota, chiedere all'utente.
 - Modelli, scelta dell'utente del 2026-12-31: product-owner e pianificatore usano Sonnet 5.6, gli altri agenti Opus 5.6. Per i compiti brevi si avviano agenti nuovi invece di riprendere quelli con conversazioni lunghe.
-- Prima della #59 l'architetto allinea docs/architettura.md alla #66. Dal rapporto dello sviluppatore: ripasso dell'ombra a 0,60 (§2, §8); tuffo completato se l'esito arriva prima dello stacco; nel tuffo lungo dopo "Barriera" caduta a 12,5 m/s²; più modi di cadere per evitare il pallone (attesa 0,20 s, braccia raccolte, 7,2 m/s², rialzata sul posto); movimento-portiere e figura-portiere importano da avversari e fisica; 7 parti WebKit, pesi 87:32:43:86:36:50:76, 410 test per motore; comando `npm run test:prese`; S16.9 con i limiti di D61. Il designer: dopo "Parata", a meno di 0,45 m dalla porta, il pallone in aria si scosta in avanti (design §4, situazione D).
 - Id nel Project: #59 PVTI_lAHOAPLM184BxONHzhWh73g, #69 PVTI_lAHOAPLM184BxONHzhWzKUw. Modelli scritti nei file degli agenti (opus e sonnet).
 - L'utente vuole che sia l'orchestratore a dirgli quando aprire una nuova chat, solo a lavoro fermo e salvato.
 - Per la #69, dall'architetto: margini stretti di S17.7 (0,2 punti in piedi, 0,5 da piegato e per il giocatore 4) e di S17.6 (0,03 m in piedi, 0,018 da piegato, meno degli 0,06 di S17.14 per le mani): misurare subito, se non reggono decide il product-owner. `copia` in disegno-figure.ts ridisegna tutta la barriera per ogni giocatore: da sistemare lì.
+- Prova della #59, da chiedere all'utente: figure più realistiche e giocatori diversi tra loro; portiere, barriera e pallone distinti, anche nelle punizioni; tuffo, presa e rialzata coerenti; scatti; bordo bianco attorno alla testa con "Parata"; pallone che sembra passare sopra una spalla (D64, scelta del progetto) o respinto nel vuoto (D62). Difetti minori accettati dal designer: gomito di sotto tagliato a terra con il pallone, guanti davanti al viso nella raccolta.
