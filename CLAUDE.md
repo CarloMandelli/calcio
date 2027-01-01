@@ -7,12 +7,13 @@ Il brief è in `docs/brief.md`. Lingua di documenti, card e commenti: italiano.
 |---|---|
 | docs/spec.md (requisiti e criteri di accettazione) | product-owner |
 | docs/decisioni.md (una riga per decisione: data, domanda, scelta, motivo) | product-owner |
-| docs/architettura.md | architetto |
-| docs/design.md | designer |
+| docs/architettura/ (un file per argomento, elenco in index.md) | architetto |
+| docs/design/ (un file per argomento, elenco in index.md) | designer |
 | docs/state.md (fase, card corrente, tentativi, blocchi) | orchestratore |
 | Kanban GitHub (Issue + Project) | pianificatore; l'orchestratore sposta le card |
 
 ## Regole
+- Di `docs/architettura/` e `docs/design/` leggi prima `index.md`, poi solo i file che servono. Chi aggiunge, toglie o rinomina un file aggiorna `index.md`; oltre i 15-20 KB il file si divide per argomento.
 - Ogni agente fa solo il proprio ruolo e scrive solo i propri file.
 - Un agente non parla con l'utente: chiude la risposta con `ESITO: OK`, `ESITO: DOMANDA_PO <domanda>` o `ESITO: BUG <numero issue>`.
 - Ogni card ha criteri di accettazione verificabili.
